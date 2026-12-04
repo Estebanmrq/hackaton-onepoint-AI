@@ -39,6 +39,11 @@
       "Bash(cd:*)",
       "Bash(git ls-files:*)",
       "Bash(git log:*)",
+      "Bash(scripts/fix.sh:*)",
+      "Bash(./scripts/fix.sh:*)",
+      "Bash(bash scripts/fix.sh:*)",
+      "Edit(.fixes/**)",
+      "Write(.fixes/**)",
       "Read",
       "Grep",
       "Glob",
@@ -49,7 +54,11 @@
       "Bash(npm install:*)",
       "Bash(npm ci:*)",
       "Bash(rm -rf:*)",
-      "Bash(git push:*)"
+      "Bash(git push:*)",
+      "Edit(projets/**)",
+      "Write(projets/**)",
+      "Edit(target/**)",
+      "Write(target/**)"
     ]
   }
 }

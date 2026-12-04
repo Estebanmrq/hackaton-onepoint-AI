@@ -54,3 +54,10 @@ En mode non interactif (`claude -p`), une commande refusée fait perdre un tour.
 - Regrouper les occurrences d'un même problème (même règle, même cause) en **un seul finding**. Les autres emplacements sont listés dans `evidence`.
 - Une vulnérabilité de dépendance = un finding par paquet (pas un par CVE). Les CVE vont dans `references`.
 - Rédiger en français (`title`, `remediation`). Garder les identifiants techniques tels quels.
+
+## 6. Correctifs proposés (`/fix`) : le code réel n'est jamais modifié
+
+- Les correctifs se font **uniquement** dans `.fixes/<audit>/`, une copie jetable du projet (dépôt git local, branche `fix/<audit>`), préparée par `scripts/fix.sh prepare`.
+- `projets/` et `target/` sont en lecture seule : c'est interdit dans `.claude/settings.json`, et `scripts/fix.sh` refuse de commiter si le vrai projet a changé.
+- Un commit par finding, via `scripts/fix.sh commit <audit> <ID> "<message>"`, qui exporte le diff dans `results/<audit>/fixes/` et le **vérifie par un outil** quand c'est possible (Semgrep, API OSV). Sinon, le correctif est marqué « non vérifié ».
+- Correctif minimal et local : pas de refactoring, pas de nouvelle dépendance, comportement fonctionnel conservé.

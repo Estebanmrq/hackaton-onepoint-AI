@@ -4,7 +4,7 @@
 |---|---|
 | Cible | `target/NodeGoat` (https://github.com/OWASP/NodeGoat.git @ c5cb68a) |
 | Scan | 2026-12-04T09:23:19Z |
-| Rapport généré | 2026-12-04T09:34:44Z |
+| Rapport généré | 2026-12-04T10:30:22Z |
 | Findings retenus | **44** |
 
 ## Résumé exécutif
@@ -511,7 +511,7 @@ Remplacer <strong>Reminder:</strong> et <strong>Asset Allocations for …</stron
 
 <a id="a11y-006"></a>
 
-#### 🟡 A11Y-006 : Titre de page (<title>) identique sur toutes les pages applicatives
+#### 🟡 A11Y-006 : Titre de page (&lt;title>) identique sur toutes les pages applicatives
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -532,7 +532,7 @@ login.html : <title>Login - RetireEasy</title>. signup.html : <title>Sign up - R
 
 <a id="a11y-007"></a>
 
-#### 🟡 A11Y-007 : Ni lien d'évitement ni zone <main> : la navigation latérale est à traverser sur chaque page
+#### 🟡 A11Y-007 : Ni lien d'évitement ni zone &lt;main> : la navigation latérale est à traverser sur chaque page
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -659,7 +659,7 @@ Exemple : <input type="text" class="form-control" id="firstName" name="firstName
 
 <a id="a11y-013"></a>
 
-#### 🟡 A11Y-013 : Page d'erreur interne sans attribut lang sur <html>
+#### 🟡 A11Y-013 : Page d'erreur interne sans attribut lang sur &lt;html>
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|

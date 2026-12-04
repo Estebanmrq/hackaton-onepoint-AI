@@ -8,11 +8,13 @@
 - Affiche le dernier rapport de chacun : résumé, compteurs, findings validés par scripts/report.py.
 - « Lancer l'audit » démarre `claude -p "/audit <dépôt>"` en arrière-plan et suit son déroulement en
   direct (scanners, sous-agents, validation) à partir du flux stream-json.
+- « Proposer des correctifs » lance `claude -p "/fix <dépôt>"` : l'agent fixer corrige une COPIE du projet
+  (.fixes/<audit>/, un commit par finding) ; l'interface affiche les commits et leurs diffs. Le code réel n'est pas modifié.
 - Garde l'historique des audits dans history/<run>/ : meta.json + copie des résultats
   (le journal complet events.jsonl reste local, il est ignoré par git).
 
-Tests sans consommer de quota : AUDIT_UI_REPLAY=<journal stream-json> rejoue un audit déjà fait
-au lieu de lancer claude ; AUDIT_UI_HISTORY=<dossier> isole l'historique.
+Tests sans consommer de quota : AUDIT_UI_REPLAY=<journal stream-json> (et AUDIT_UI_REPLAY_FIX pour /fix)
+rejoue un journal au lieu de lancer claude ; AUDIT_UI_HISTORY=<dossier> isole l'historique.
 
 Importer un journal existant dans l'historique :
     uv run ui/server.py --import <journal.jsonl> projets/audit-finale [--status interrupted]
@@ -40,7 +42,9 @@ UI = ROOT / "ui"
 RESULTS = ROOT / "results"
 PROJECT_DIRS = {"projets": True, "target": False}  # dossier -> commité ?
 HISTORY = Path(os.environ.get("AUDIT_UI_HISTORY", ROOT / "history"))
-REPLAY = os.environ.get("AUDIT_UI_REPLAY")
+REPLAY = os.environ.get("AUDIT_UI_REPLAY")          # journal rejoué à la place de /audit
+REPLAY_FIX = os.environ.get("AUDIT_UI_REPLAY_FIX")  # journal rejoué à la place de /fix
+KINDS = {"audit": "/audit", "fix": "/fix"}
 MODELS = {"sonnet": "Sonnet : rapide, économe en quota", "opus": "Opus : le plus précis, consomme beaucoup de quota"}
 SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "__pycache__", ".venv"}
 SNAPSHOT_FILES = ["REPORT.md", "executive_summary.md", "security.json", "a11y.json", "green.json"]
@@ -121,6 +125,15 @@ def audit_summary(audit: str, with_findings: bool = False) -> dict | None:
             "has_report": (RESULTS / audit / "REPORT.md").exists()}
 
 
+def load_fixes(audit: str, with_diffs: bool = False) -> dict | None:
+    fixes = R.load_fixes(audit)
+    if fixes and with_diffs:
+        for f in fixes["fixes"]:
+            d = RESULTS / audit / "fixes" / f.get("diff", "")
+            f["diff_text"] = d.read_text(encoding="utf-8", errors="replace")[:200_000] if d.is_file() else ""
+    return fixes
+
+
 def list_projects() -> list[dict]:
     out = []
     for base, committed in PROJECT_DIRS.items():
@@ -133,7 +146,8 @@ def list_projects() -> list[dict]:
             audit = audit_name(p.name)
             out.append({"name": p.name, "path": f"{base}/{p.name}", "audit": audit, "committed": committed,
                         "description": repo_description(p), "stats": repo_stats(p),
-                        "last": audit_summary(audit)})
+                        "last": audit_summary(audit),
+                        "fixes_count": len((load_fixes(audit) or {}).get("fixes", []))})
     return out
 
 
@@ -162,19 +176,23 @@ def describe(name: str, inp: dict) -> str:
     return name
 
 
-def parse_run(events_path: Path) -> dict:
-    """Reconstitue le déroulement d'un audit : étapes, sous-agents, événements, coût."""
-    phases = {k: "todo" for k in ("scan", "agents", "report", "summary")}
+PHASE_KEYS = {"audit": ("scan", "agents", "report", "summary"), "fix": ("prepare", "agents", "finalize")}
+
+
+def parse_run(events_path: Path, kind: str = "audit") -> dict:
+    """Reconstitue le déroulement d'un run (/audit ou /fix) : étapes, sous-agents, événements, coût."""
+    phases = {k: "todo" for k in ("scan", "agents", "report", "summary", "prepare", "finalize")}
     agents: dict[str, dict] = {}
     events: list[dict] = []
     watched: dict[str, str] = {}  # tool_use_id Bash/Write → étape
+    commits: dict[str, str] = {}  # tool_use_id d'un « fix.sh commit » → auteur (sa sortie dit si le correctif est vérifié)
     info = {"model": None, "started_at": None, "last_at": None, "cost_usd": None, "denials": 0, "finished": False}
 
     def add(ts, who, kind, text):
         events.append({"ts": ts, "who": who, "kind": kind, "text": text})
 
     if not events_path.exists():
-        return {"phases": phases, "agents": [], "events": [], **info}
+        return {"phases": {k: phases[k] for k in PHASE_KEYS[kind]}, "agents": [], "events": [], **info}
     for line in events_path.open(encoding="utf-8", errors="replace"):
         try:
             e = json.loads(line)
@@ -209,7 +227,17 @@ def parse_run(events_path: Path) -> dict:
                         agents[parent]["calls"] += 1
                         agents[parent]["last"] = text
                     cmd = inp.get("command", "") if name == "Bash" else ""
-                    if "scan.sh" in cmd:
+                    if "fix.sh prepare" in cmd:
+                        phases["prepare"] = "running"
+                        watched[c["id"]] = "prepare"
+                    elif "fix.sh finalize" in cmd:
+                        phases["finalize"] = "running"
+                        watched[c["id"]] = "finalize"
+                    elif "fix.sh commit" in cmd:
+                        m = re.search(r"fix\.sh commit \S+ (\S+)", cmd)
+                        text = f"Commit du correctif {m.group(1) if m else ''}"
+                        commits[c["id"]] = who
+                    elif "scan.sh" in cmd:
                         phases["scan"] = "running"
                         watched[c["id"]] = "scan"
                     elif "report.py" in cmd and "--check" not in cmd and parent not in agents:
@@ -230,6 +258,12 @@ def parse_run(events_path: Path) -> dict:
                     content = c.get("content")
                     msg = content if isinstance(content, str) else json.dumps(content, ensure_ascii=False)
                     add(ts, who, "error", msg[:240])
+                if tid in commits and not c.get("is_error"):
+                    content = c.get("content")
+                    out = content if isinstance(content, str) else " ".join(
+                        x.get("text", "") for x in content or [] if isinstance(x, dict))
+                    line = next((l for l in out.splitlines() if l.startswith("✓")), out.strip()[:300])
+                    add(ts, commits[tid], "done", rel(line)[:300])
                 if tid in watched and phases[watched[tid]] == "running":
                     # scan.sh lancé en arrière-plan : la fin arrive par task_notification
                     if not (watched[tid] == "scan" and "background" in str(c.get("content", "")).lower()):
@@ -264,7 +298,7 @@ def parse_run(events_path: Path) -> dict:
 
     if agents and all(a["state"] != "running" for a in agents.values()):
         phases["agents"] = "failed" if any(a["state"] == "failed" for a in agents.values()) else "done"
-    return {"phases": phases, "agents": list(agents.values()), "events": events[-400:], **info}
+    return {"phases": {k: phases[k] for k in PHASE_KEYS[kind]}, "agents": list(agents.values()), "events": events[-400:], **info}
 
 
 # --------------------------------------------------------------------------- historique
@@ -307,7 +341,8 @@ def snapshot(audit: str, d: Path) -> dict | None:
 
 def finalize(d: Path, exit_code: int | None, cancelled: bool, forced_status: str | None = None) -> dict:
     meta = read_meta(d)
-    run = parse_run(d / "events.jsonl")
+    kind = meta.get("kind", "audit")
+    run = parse_run(d / "events.jsonl", kind)
     if forced_status:
         status = forced_status
     elif cancelled:
@@ -321,32 +356,44 @@ def finalize(d: Path, exit_code: int | None, cancelled: bool, forced_status: str
     meta.update(status=status, exit_code=exit_code, ended_at=ended,
                 cost_usd=run["cost_usd"], model_id=run["model"], permission_denials=run["denials"],
                 agents={a["type"]: a["state"] for a in run["agents"]})
-    if status in ("done", "interrupted"):
+    if status in ("done", "interrupted") and kind == "audit":
         snap = snapshot(meta["audit"], d)
         if snap:
             meta.update(snap)
+    if status in ("done", "interrupted") and kind == "fix":
+        src = RESULTS / meta["audit"] / "fixes"
+        if src.is_dir():
+            shutil.copytree(src, d / "fixes", dirs_exist_ok=True)
+            fx = (R.load_fixes(meta["audit"]) or {}).get("fixes", [])
+            meta["fixes"] = {k: sum(1 for f in fx if f.get("verification", {}).get("status") == k)
+                             for k in ("verified", "not_fixed", "untested")}
+            meta["fixes"]["total"] = len(fx)
     write_meta(d, meta)
     return meta
 
 
-def start_run(project: dict, model: str) -> dict:
+def start_run(project: dict, model: str, kind: str = "audit") -> dict:
     with LOCK:
         proc = CURRENT["proc"]
         if proc is not None and proc.poll() is None:
             raise RuntimeError(f"un audit est déjà en cours ({CURRENT['id']}) : un seul à la fois")
-        run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + project["audit"]
+        run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + project["audit"] + ("-fix" if kind == "fix" else "")
         d = HISTORY / run_id
         d.mkdir(parents=True)
-        meta = {"id": run_id, "project": project["path"], "audit": project["audit"], "model": model,
-                "replay": bool(REPLAY), "started_at": now_iso(), "status": "running"}
+        replay = REPLAY_FIX if kind == "fix" else REPLAY
+        meta = {"id": run_id, "kind": kind, "project": project["path"], "audit": project["audit"], "model": model,
+                "replay": bool(replay), "started_at": now_iso(), "status": "running"}
         write_meta(d, meta)
-        if REPLAY:
-            cmd = [sys.executable, str(UI / "replay.py"), REPLAY]
+        if replay:
+            cmd = [sys.executable, str(UI / "replay.py"), replay]
+        elif REPLAY or REPLAY_FIX:
+            shutil.rmtree(d)
+            raise RuntimeError(f"mode rejeu : pas de journal à rejouer pour {KINDS[kind]} (AUDIT_UI_REPLAY{'_FIX' if kind == 'fix' else ''})")
         else:
             if not shutil.which("claude"):
                 shutil.rmtree(d)
                 raise RuntimeError("la commande claude est introuvable dans le PATH")
-            cmd = ["claude", "-p", f"/audit {project['path']}", "--model", model,
+            cmd = ["claude", "-p", f"{KINDS[kind]} {project['path']}", "--model", model,
                    "--output-format", "stream-json", "--verbose"]
         env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
         out = (d / "events.jsonl").open("w", encoding="utf-8")
@@ -426,7 +473,7 @@ class Handler(BaseHTTPRequestHandler):
             if CURRENT["id"] and CURRENT["proc"] is not None and CURRENT["proc"].poll() is None:
                 running = read_meta(HISTORY / CURRENT["id"])
             return self.send(200, {"projects": list_projects(), "running": running, "models": MODELS,
-                                   "replay": bool(REPLAY)})
+                                   "replay": bool(REPLAY or REPLAY_FIX)})
         if path == "/api/runs":
             return self.send(200, list_runs())
         m = re.fullmatch(r"/api/projects/(.+)", path)
@@ -435,6 +482,7 @@ class Handler(BaseHTTPRequestHandler):
             if not p:
                 return self.error(404, "projet inconnu")
             p["last"] = audit_summary(p["audit"], with_findings=True)
+            p["fixes"] = load_fixes(p["audit"], with_diffs=True)
             p["runs"] = [r for r in list_runs() if r.get("project") == p["path"]]
             return self.send(200, p)
         m = re.fullmatch(r"/api/runs/([^/]+)", path)
@@ -442,13 +490,14 @@ class Handler(BaseHTTPRequestHandler):
             d = run_dir(m.group(1))
             if not d:
                 return self.error(404, "audit inconnu")
-            return self.send(200, {"meta": read_meta(d), **parse_run(d / "events.jsonl")})
+            meta = read_meta(d)
+            return self.send(200, {"meta": meta, **parse_run(d / "events.jsonl", meta.get("kind", "audit"))})
         m = re.fullmatch(r"/api/runs/([^/]+)/report", path)
         if m:
             d = run_dir(m.group(1))
-            f = d / "results" / "REPORT.md" if d else None
-            if not f or not f.exists():
-                return self.error(404, "pas de rapport pour cet audit")
+            f = next((x for x in (d / "results" / "REPORT.md", d / "fixes" / "FIXES.md") if x.exists()), None) if d else None
+            if not f:
+                return self.error(404, "pas de rapport pour ce run")
             return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
         m = re.fullmatch(r"/api/report/([A-Za-z0-9._-]+)", path)
         if m:
@@ -468,12 +517,17 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/runs":
             project = project_by_path(str(body.get("project", "")))
             model = body.get("model", "sonnet")
+            kind = body.get("kind", "audit")
             if not project:
                 return self.error(400, "projet inconnu")
+            if kind not in KINDS:
+                return self.error(400, "type de run inconnu (audit ou fix)")
+            if kind == "fix" and not project["last"]:
+                return self.error(409, "ce projet n'a pas encore été audité : lance d'abord l'audit")
             if model not in MODELS:
                 return self.error(400, f"modèle inconnu (attendu : {', '.join(MODELS)})")
             try:
-                return self.send(201, start_run(project, model))
+                return self.send(201, start_run(project, model, kind))
             except RuntimeError as e:
                 return self.error(409, str(e))
         m = re.fullmatch(r"/api/runs/([^/]+)/cancel", path)
@@ -498,7 +552,7 @@ def main() -> int:
         if r.get("status") == "running":
             finalize(HISTORY / r["id"], None, False, "interrupted")
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    mode = " (mode rejeu : aucun appel à claude)" if REPLAY else ""
+    mode = " (mode rejeu : aucun appel à claude)" if REPLAY or REPLAY_FIX else ""
     print(f"Interface d'audit : http://127.0.0.1:{args.port}{mode}", flush=True)
     try:
         srv.serve_forever()
