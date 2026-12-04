@@ -1,0 +1,194 @@
+{
+  "axe": "green",
+  "target": "projets/audit-finale",
+  "notes": "J'ai lu l'inventaire scan.sh (images, JS/CSS, dépendances npm) et tout le code servi : server.js, db.js, routes/, views/, public/js/carte.js, public/css/style.css. Aucun bundle JS/CSS de plus de 100 Ko dans le dépôt. Limites : aucune mesure à l'exécution (pas de serveur lancé, pas de Lighthouse), les tailles npm viennent du registre (paquet décompressé), le poids des ressources CDN (Leaflet, Font Awesome) est estimé et non mesuré, et les avatars affichés dépendent de la valeur `avatar` en base.",
+  "findings": [
+    {
+      "id": "GREEN-001",
+      "axe": "green",
+      "severity": "high",
+      "title": "Image d'accroche PNG de 3,3 Mo chargée sur la page d'accueil",
+      "file": "views/index.ejs",
+      "line": 4,
+      "evidence": "scan.sh : public/img/campus.png, 3408485 octets (3328 Ko), format png.\nviews/index.ejs:4 : <img src=\"/public/img/campus.png\" alt=\"Parking du campus de Beaulieu au petit matin\">\nC'est une photo, en haut de la page d'accueil (route GET /). Elle n'a ni srcset, ni width/height, ni format moderne.",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Convertir en WebP ou AVIF, redimensionner à la largeur d'affichage maximale (environ 1600 px) et viser moins de 200 Ko. Servir plusieurs tailles avec <picture>/srcset et sizes=\"100vw\", et ajouter width/height pour éviter les décalages de mise en page.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Contenus : compression et format adapté des images",
+        "https://web.dev/articles/serve-images-webp"
+      ]
+    },
+    {
+      "id": "GREEN-002",
+      "axe": "green",
+      "severity": "high",
+      "title": "Avatars PNG de 0,8 à 1,2 Mo affichés en 48 px dans la liste des trajets",
+      "file": "views/index.ejs",
+      "line": 25,
+      "evidence": "scan.sh : public/img/avatars/membre-2.png 1248 Ko, membre-1.png 1079 Ko, membre-3.png 840 Ko (png).\nviews/index.ejs:25 : <img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\"> (une image par trajet de la liste principale)\npublic/css/style.css:38-40 : .avatar { width: 48px; height: 48px; ... }\nAussi dans views/trajet.ejs:4 : <img src=\"/public/img/avatars/<%= trajet.avatar %>\" alt=\"\" class=\"avatar-grand\">\nLe nom du fichier vient de la base (colonne membres.avatar). Il n'y a pas de loading=\"lazy\".",
+      "source": "scan.sh",
+      "confidence": "likely",
+      "remediation": "Générer des vignettes de 96x96 px (pour le 2x) en WebP ou AVIF, quelques Ko chacune, et les servir dans la liste. Garder une version moyenne pour .avatar-grand. Ajouter width=\"48\" height=\"48\" et loading=\"lazy\" aux avatars de la liste.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Contenus : images redimensionnées à la taille d'affichage",
+        "https://web.dev/articles/serve-responsive-images"
+      ]
+    },
+    {
+      "id": "GREEN-003",
+      "axe": "green",
+      "severity": "high",
+      "title": "Géocodage HTTP séquentiel pour chaque trajet de la liste (N+1), résultat jamais affiché",
+      "file": "routes/trajets.js",
+      "line": 25,
+      "evidence": "routes/trajets.js:25-26 :\n    for (const trajet of liste) {\n      trajet.position = await coordonnees(trajet.depart);\nOr coordonnees() fait un axios.get(process.env.GEOCODAGE_URL, ...) (ligne 9). Cela donne un appel réseau externe par trajet, en série, à chaque affichage de la page d'accueil. trajet.position n'est utilisé nulle part dans views/index.ejs.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Supprimer l'appel, puisque position n'est pas affiché. S'il faut des coordonnées, les calculer une fois à la création du trajet et les stocker en base (colonnes lat/lon), ou les mettre en cache par adresse (Map en mémoire). À défaut, géocoder les adresses distinctes en lot avec Promise.all.",
+      "references": [
+        "creedengo GCI72 — Avoid SQL request in loop"
+      ]
+    },
+    {
+      "id": "GREEN-004",
+      "axe": "green",
+      "severity": "high",
+      "title": "Polling toutes les 2 s de /api/places, sans arrêt quand l'onglet est masqué",
+      "file": "public/js/carte.js",
+      "line": 7,
+      "evidence": "public/js/carte.js:7-14 :\n  setInterval(function () {\n    fetch(\"/api/places/\" + zonePlaces.dataset.trajet)\n    ...\n  }, 2000);\nAucun écouteur visibilitychange, aucun backoff. Chaque onglet ouvert sur une page trajet envoie 30 requêtes HTTP et 30 lectures SQLite par minute, sans limite de durée.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Rafraîchir à la demande (au moment de la réservation) ou porter l'intervalle à 30 s ou plus, avec un backoff. Mettre en pause sur document.hidden (événement visibilitychange). Pour du temps réel, préférer Server-Sent Events.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Back-end / Architecture : limiter les échanges réseau et les rafraîchissements automatiques"
+      ]
+    },
+    {
+      "id": "GREEN-005",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Leaflet chargé en bloquant sur toutes les pages pour une carte masquée (display:none)",
+      "file": "views/partials/entete.ejs",
+      "line": 10,
+      "evidence": "views/partials/entete.ejs:7 : <link rel=\"stylesheet\" href=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.css\">\nviews/partials/entete.ejs:10 : <script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script> (dans <head>, sans defer/async)\nviews/partials/entete.ejs:20 : <div id=\"carte-fond\" class=\"carte-fond\"></div>\npublic/css/style.css:21-22 : .carte-fond { display: none; ...}\npublic/js/carte.js:2-3 : L.map(\"carte-fond\")... L.tileLayer(\"https://tile.openstreetmap.org/{z}/{x}/{y}.png\" ...).addTo(carte);\nLa bibliothèque et la carte sont initialisées sur chaque page, alors que la carte n'est jamais visible.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Retirer la carte de fond masquée, leaflet.css et leaflet.js de l'en-tête commun. Si une carte est utile, ne charger Leaflet que sur la page concernée, avec defer, et l'initialiser seulement quand le conteneur est visible.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Front-end : ne charger que les ressources nécessaires à la page",
+        "https://web.dev/articles/render-blocking-resources"
+      ]
+    },
+    {
+      "id": "GREEN-006",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Font Awesome complet (all.css et ses polices) chargé sur toutes les pages pour 2 icônes",
+      "file": "views/partials/entete.ejs",
+      "line": 8,
+      "evidence": "views/partials/entete.ejs:8 : <link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.css\">\nIcônes utilisées dans tout le projet : views/partials/entete.ejs:16 <i class=\"fa-solid fa-car\"></i> et ligne 17 <i class=\"fa-solid fa-user\"></i>.\nall.css (version non minifiée) déclare toutes les familles d'icônes et leurs polices web.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer les deux icônes par des SVG inline (quelques centaines d'octets) et supprimer le lien vers Font Awesome. À défaut, utiliser un sous-ensemble (kit ou fontawesome.min.css avec solid.min.css seulement).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Front-end : limiter les polices et ressources tierces"
+      ]
+    },
+    {
+      "id": "GREEN-007",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Fichiers statiques servis sans cache HTTP ni compression",
+      "file": "server.js",
+      "line": 12,
+      "evidence": "server.js:12 : app.use(express.static(__dirname));\nIl n'y a ni option maxAge/immutable, ni middleware compression : server.js ne contient aucun require(\"compression\"), et compression n'est pas dans package.json. Les images de plusieurs Mo, le CSS et le JS sont donc revalidés à chaque visite et le HTML/CSS/JS part sans gzip ni brotli.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Servir seulement le dossier public : app.use(\"/public\", express.static(path.join(__dirname, \"public\"), { maxAge: \"7d\" })), avec des noms de fichiers versionnés pour un cache long. Activer la compression (middleware compression, ou gzip/brotli au niveau du reverse proxy).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Back-end : mise en cache et compression des ressources",
+        "https://web.dev/articles/http-cache"
+      ]
+    },
+    {
+      "id": "GREEN-008",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Liste des trajets sans pagination et requêtes SELECT * / t.*",
+      "file": "routes/trajets.js",
+      "line": 17,
+      "evidence": "routes/trajets.js:17-18 : \"SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id \" + \"WHERE t.depart LIKE '%\" + ville + \"%' ORDER BY t.date\" (ni LIMIT ni OFFSET, m.email est sélectionné mais jamais affiché)\nAutres occurrences : routes/trajets.js:34 SELECT t.*, ... WHERE t.id = ? ; routes/trajets.js:38 SELECT * FROM commentaires WHERE trajet_id = ? (sans limite) ; routes/compte.js:12 SELECT * FROM membres WHERE email = ? AND mot_de_passe = ?\nLe filtre facultatif s'applique en JavaScript sur toutes les lignes (ligne 23) au lieu d'une clause WHERE.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Lister explicitement les colonnes utilisées (t.id, t.depart, t.arrivee, t.date, t.prix, m.prenom, m.avatar), ajouter LIMIT ? OFFSET ? avec une pagination dans la vue, et faire les filtres prix/places en SQL. Paginer aussi les commentaires.",
+      "references": [
+        "creedengo GCI74 — Avoid SELECT * FROM",
+        "creedengo GCI24 — Limit the number of returns for a SQL query",
+        "creedengo GCI13 — Prefer API collections with pagination"
+      ]
+    },
+    {
+      "id": "GREEN-009",
+      "axe": "green",
+      "severity": "medium",
+      "title": "moment (4,1 Mo, plus maintenu) utilisé pour un seul formatage de date",
+      "file": "routes/trajets.js",
+      "line": 27,
+      "evidence": "scan.sh : moment 2.29.3, size_kb 4130, known_heavy_alternative \"dayjs, date-fns ou Intl natif\".\nUsage unique dans le projet : routes/trajets.js:3 const moment = require(\"moment\"); et ligne 27 trajet.dateLisible = moment(trajet.date).format(\"dddd D MMMM [à] HH[h]mm\");",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Remplacer par l'API native : new Intl.DateTimeFormat(\"fr-FR\", { weekday: \"long\", day: \"numeric\", month: \"long\", hour: \"2-digit\", minute: \"2-digit\" }).format(new Date(trajet.date)), puis retirer moment de package.json.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Architecture : limiter les dépendances",
+        "https://momentjs.com/docs/#/-project-status/"
+      ]
+    },
+    {
+      "id": "GREEN-010",
+      "axe": "green",
+      "severity": "low",
+      "title": "axios utilisé pour un seul GET, alors que fetch est natif dans Node 18+",
+      "file": "routes/trajets.js",
+      "line": 9,
+      "evidence": "scan.sh : axios 0.27.2, known_heavy_alternative \"fetch natif\" (taille non fournie par le registre).\nUsage unique : routes/trajets.js:2 const axios = require(\"axios\"); et lignes 9-11 const { data } = await axios.get(process.env.GEOCODAGE_URL, { params: { q: adresse, key: process.env.GEOCODAGE_CLE } });",
+      "source": "scan.sh",
+      "confidence": "likely",
+      "remediation": "Utiliser fetch natif : const url = new URL(process.env.GEOCODAGE_URL); url.search = new URLSearchParams({ q: adresse, key: process.env.GEOCODAGE_CLE }); const data = await (await fetch(url)).json(); puis retirer axios (ou supprimer l'appel, voir GREEN-003).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Architecture : limiter les dépendances"
+      ]
+    },
+    {
+      "id": "GREEN-011",
+      "axe": "green",
+      "severity": "low",
+      "title": "Iframe OpenStreetMap sans loading=\"lazy\" en bas de la page trajet",
+      "file": "views/trajet.ejs",
+      "line": 16,
+      "evidence": "views/trajet.ejs:16 : <iframe src=\"https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13\" width=\"100%\" height=\"300\"></iframe>\nL'iframe est placée après le bloc des places et le bouton Réserver. La carte embarquée (HTML, JS, tuiles) est chargée même si l'utilisateur ne fait pas défiler la page.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter loading=\"lazy\" à l'iframe, ou la remplacer par une image statique avec un lien « Ouvrir la carte ».",
+      "references": [
+        "https://web.dev/articles/iframe-lazy-loading"
+      ]
+    },
+    {
+      "id": "GREEN-012",
+      "axe": "green",
+      "severity": "low",
+      "title": "Session créée et réécrite à chaque requête (resave et saveUninitialized à true)",
+      "file": "server.js",
+      "line": 15,
+      "evidence": "server.js:13-16 :\napp.use(session({\n  ...\n  resave: true,\n  saveUninitialized: true,\nToute visite, y compris celle d'un robot ou d'un visiteur anonyme, crée une session. Chaque requête, y compris le polling de GREEN-004, la réécrit dans le store.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Passer à resave: false et saveUninitialized: false pour ne créer une session qu'à la connexion. Monter le middleware session après les fichiers statiques et l'exclure de /api/places.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Back-end : limiter les traitements serveur inutiles"
+      ]
+    }
+  ]
+}

@@ -1,13 +1,15 @@
-**Risque global critique** : en l'état, un visiteur anonyme peut exécuter du code sur le serveur et lire la base de données. L'application ne doit pas être exposée sur un réseau avant correction.
+**Risque global : critique.** N'importe quel visiteur, sans compte, peut exécuter du code sur le serveur (SEC-001), lire la table des membres, mots de passe compris, via une injection SQL (SEC-002) et télécharger la base SQLite et le code source servis comme fichiers statiques (SEC-003). L'audit retient 42 problèmes : 3 critical, 14 high, 17 medium et 8 low.
 
-**3 actions prioritaires :**
-1. Supprimer l'`eval()` sur le filtre de recherche (SEC-001) et paramétrer la requête SQL de recherche (SEC-002).
-2. Ne plus servir la racine du projet comme dossier statique, car la base et le code source sont téléchargeables (SEC-003).
-3. Retirer le `.env` du dépôt et changer la clé d'API et le secret de session exposés (SEC-005).
+**Les 3 actions prioritaires :**
+1. Fermer les trois accès sans authentification : supprimer l'`eval()` (SEC-001), passer la recherche en requête paramétrée (SEC-002) et ne servir que `public/` (SEC-003).
+2. Révoquer la clé d'API et le secret de session commités dans `.env` (SEC-005), échapper les commentaires (SEC-004, XSS stocké) et mettre à jour ejs 3.1.6 (SEC-008).
+3. Alléger la page d'accueil : remplacer l'image de 3,3 Mo et les avatars de 1 Mo (GREEN-001, GREEN-002), supprimer le polling toutes les 2 s (GREEN-004) et les appels de géocodage en boucle (GREEN-003).
 
-**État par axe** (38 findings : 3 critical, 14 high, 17 medium, 4 low) :
-- **Sécurité** : 15 findings, dont 3 critical et 6 high (injections, XSS stocké SEC-004, IDOR SEC-006, dépendances vulnérables SEC-007 et SEC-008, mots de passe mal hachés SEC-009).
-- **Accessibilité** : 11 findings, aucun critique et 4 high. La navigation n'a pas de nom accessible (A11Y-001), le focus clavier est invisible, et la disponibilité des places n'est indiquée que par la couleur.
-- **Green IT** : 12 findings, aucun critique et 4 high. Images très lourdes (GREEN-001, 3,3 Mo), appels de géocodage en série inutiles, et une requête vers le serveur toutes les 2 s, même quand l'onglet est masqué.
+**État par axe :**
+- **Sécurité** : 15 findings (3 critical, 5 high, 6 medium, 1 low). S'y ajoutent un IDOR sur les profils (SEC-006), des mots de passe en SHA-1 sans sel (SEC-007) et 5 dépendances vulnérables trouvées par l'API OSV.
+- **Accessibilité** : 14 findings (5 high, 7 medium, 2 low). Les champs de recherche n'ont pas d'étiquette (A11Y-001), la navigation est faite d'icônes seules (A11Y-002), des informations passent uniquement par la couleur (A11Y-003, A11Y-004) et le focus clavier est supprimé (A11Y-005).
+- **Green IT** : 13 findings (4 high, 4 medium, 5 low). L'essentiel du poids vient des images, du polling et de bibliothèques chargées sur toutes les pages pour un usage minime (moment, Leaflet, Font Awesome, axios).
 
-**Limites** : l'analyse est statique, le site n'a pas été lancé. OSV-Scanner n'a pas pu tourner faute de lockfile, et c'est l'API OSV qui a analysé les dépendances de `package.json`. Trivy n'a rien remonté. Plusieurs findings graves viennent de la lecture du code (confiance `likely`). Aucun finding n'a été rejeté à la validation.
+**Limites :** il n'y a pas de lockfile, donc Trivy et OSV-Scanner ne voient pas les dépendances. Les versions du `package.json` ont été vérifiées via l'API OSV. L'analyse est statique : le site n'a pas été lancé. Aucun finding n'a été rejeté par la validation.
+
+_Résumé rédigé à partir de ce rapport après l'interruption du run, juste avant l'étape « résumé » de `/audit`._

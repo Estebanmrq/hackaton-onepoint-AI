@@ -1,102 +1,120 @@
 # Critique : `projets/audit-finale`
 
-> Contre-expertise produite par l'agent `critic`. Elle ne remplace pas REPORT.md : elle conteste ses choix et ceux du projet.
+> Contre-expertise produite par l'agent `critic` sur l'audit du `2026-12-04T09:36:19.955Z`. Elle ne remplace pas REPORT.md : elle conteste ses choix et ceux du projet.
 
 ## Verdict
 
-Une maquette présentée comme une plateforme : le bouton Réserver appelle une route qui n'existe pas, et la page d'accueil dépend d'un géocodage dont la moindre erreur peut arrêter le processus. L'équipe a fait confiance au client (code JavaScript dans un paramètre d'URL, racine du projet publiée) et n'a posé ni gestion d'erreurs, ni lockfile, ni test. À changer d'abord : supprimer l'`eval()` et l'exposition de la racine, puis retirer le géocodage du rendu de la page d'accueil.
+Ce projet est une maquette présentée comme une plateforme : on ne peut pas réserver, la racine du dépôt est la racine web et le navigateur envoie du code au serveur. Les dépendances sont figées sur des versions trouées, sans lockfile, sans test et sans filet d'erreur. Fermer les trois accès anonymes, puis empêcher qu'une seule requête fasse tomber le processus, passe avant tout le reste ; le correctif proposé pour `eval()` ouvre justement une telle porte.
 
 ## Partie 1 : choix techniques
 
-### C1 : un fournisseur tiers tient l'interrupteur du serveur
+### C1 : le produit annoncé n'existe pas
 
-- **Le choix** : callbacks `async` dans Express 4, appel HTTP externe pendant le rendu, aucun `try/catch`, aucun middleware d'erreur.
-- **Preuve** : `routes/trajets.js:19`, `db.all(sql, async function (err, lignes) {` ; `routes/trajets.js:26`, `trajet.position = await coordonnees(trajet.depart);` ; `.env:4`, `GEOCODAGE_URL=https://api.geocodage.example/v1/search`
-- **Pourquoi c'est un mauvais choix** : un rejet dans ce callback n'est capté par personne, et Node 15 ou plus arrête alors le processus par défaut. Dès qu'un trajet est listé, un géocodage en échec suffit ; le domaine `.example` configuré est réservé et ne se résout pas (déduction statique, rien n'a été exécuté).
-- **À la place** : supprimer l'appel (`position` n'est pas affiché). Sinon, `try/catch` avec `next(err)`, délai d'expiration et géocodage à l'écriture.
-- **Lien avec l'audit** : GREEN-003 n'y voit qu'un gaspillage réseau. La disponibilité n'est couverte par aucun des trois axes.
+- **Le choix** : livrer des boutons, des liens et une table sans le code serveur derrière.
+- **Preuve** : `public/js/carte.js:18`, `fetch("/api/reserver/" + id, { method: "POST" }).then(function () { location.reload(); });`. Aucune route `/api/reserver` dans `server.js` ni `routes/`. La table `reservations` (`db.js:10`) n'est jamais utilisée. `README.md:3-4` promet pourtant que « les conducteurs publient leurs trajets, les passagers » réservent.
+- **Pourquoi c'est un mauvais choix** : la fonction centrale d'un covoiturage répond 404, et la page se recharge comme si tout allait bien. Aucune route ne publie de trajet ni ne crée de compte, et le lien `/compte` (`views/partials/entete.ejs:17`) n'a pas de route GET.
+- **À la place** : écrire la route de réservation (session obligatoire, décrément atomique de `places`) et traiter les réponses non 2xx côté client, ou retirer le bouton et corriger le README.
+- **Lien avec l'audit** : A11Y-012 propose de poster un formulaire vers `/api/reserver/` sans voir que la route n'existe pas. Le reste n'est couvert par aucun des trois axes.
 
-### C2 : le produit annoncé n'est pas là
+### C2 : aucune gestion d'erreur autour d'un serveur à processus unique
 
-- **Le choix** : livrer l'interface de fonctionnalités qui n'ont pas de serveur.
-- **Preuve** : `public/js/carte.js:18`, `fetch("/api/reserver/" + id, { method: "POST" }).then(function () { location.reload(); });` ; `views/partials/entete.ejs:17`, `<a href="/compte"><i class="fa-solid fa-user"></i></a>` ; `routes/compte.js:24`, `res.send("Si le compte existe, un lien a été envoyé.");` ; `README.md:3`, `Plateforme de covoiturage du campus de Beaulieu : les conducteurs publient leurs trajets, les passagers`
-- **Pourquoi c'est un mauvais choix** : aucune route `/api/reserver`, `GET /compte`, de publication de trajet ou d'envoi de courriel n'existe dans `server.js` et `routes/`. La page se recharge après un 404 comme si la réservation avait réussi, et le message de réinitialisation est faux.
-- **À la place** : implémenter la réservation (authentifiée, décrément atomique des places) ou retirer le bouton et les liens ; vérifier `r.ok` côté client.
-- **Lien avec l'audit** : A11Y-006 recommande de transformer en `<button>` un contrôle qui ne fait rien. SEC-011 note l'absence de consommation du jeton, sans plus.
+- **Le choix** : des callbacks sqlite transformés en `async`, un appel réseau dedans, aucun `try/catch`, aucun gestionnaire d'erreurs, aucun superviseur.
+- **Preuve** : `routes/trajets.js:19`, `db.all(sql, async function (err, lignes) {` puis `routes/trajets.js:26`, `trajet.position = await coordonnees(trajet.depart);`. `package.json:7`, `"start": "node server.js"`.
+- **Pourquoi c'est un mauvais choix** : un géocodeur en panne ou une réponse sans `resultats` (`routes/trajets.js:12`) produit un rejet non géré. À partir de Node 15, le processus s'arrête par défaut.
+- **À la place** : handlers `async` avec accès base promisifié, `try/catch` ou wrapper vers `next(err)`, middleware d'erreur final, redémarrage supervisé.
+- **Lien avec l'audit** : SEC-002 mentionne l'absence de gestionnaire d'erreurs. Le plantage lui-même n'est qu'une ligne dans les notes de l'axe sécurité.
 
-### C3 : le navigateur envoie du code, le serveur obéit
+### C3 : la racine du projet sert de dossier web, de dossier de données et de coffre à secrets
 
-- **Le choix** : le contrat de l'API de recherche est une expression JavaScript écrite dans le HTML.
-- **Preuve** : `views/index.ejs:12`, `<option value="trajet.prix <= 3">3 € ou moins</option>`
-- **Pourquoi c'est un mauvais choix** : SEC-001 n'est pas un `eval()` oublié, c'est le format d'échange choisi. Le filtrage se fait en plus en mémoire, après avoir chargé toutes les lignes.
-- **À la place** : paramètres typés (`prixMax`, `placesMin`), validés puis passés en paramètres SQL.
-- **Lien avec l'audit** : SEC-001, SEC-002, GREEN-008
+- **Le choix** : un seul répertoire pour le code, la base, le `.env` et les fichiers publics.
+- **Preuve** : `server.js:12`, `app.use(express.static(__dirname));` et `db.js:3`, `const db = new sqlite3.Database("./covoit.db");`
+- **Pourquoi c'est un mauvais choix** : SEC-003 n'est qu'un symptôme. La base suit le répertoire de lancement, et tout fichier ajouté à la racine devient public sauf s'il commence par un point. Sans `.gitignore`, le `.env` part avec le reste (SEC-005).
+- **À la place** : `public/` seul exposé, base dans un `data/` désigné par une variable d'environnement et un chemin absolu, `.gitignore` et `.env.example`.
+- **Lien avec l'audit** : SEC-003, SEC-005.
 
-### C4 : le dossier du projet est le site web
+### C4 : le client dicte la logique, le serveur obéit
 
-- **Le choix** : code, `package.json`, base SQLite et dépendances vivent dans la racine publiée.
-- **Preuve** : `server.js:12`, `app.use(express.static(__dirname));` ; `db.js:3`, `const db = new sqlite3.Database("./covoit.db");`
-- **Pourquoi c'est un mauvais choix** : tout fichier non caché ajouté au projet devient public. Le chemin de la base dépend en plus du répertoire de lancement : démarré d'ailleurs, le serveur crée une base vide.
-- **À la place** : publier uniquement `public/` sous `/public`, et mettre la base dans un dossier de données configuré par chemin absolu.
-- **Lien avec l'audit** : SEC-003, GREEN-007
+- **Le choix** : le HTML envoie des expressions JavaScript comme valeurs de filtre, et l'URL désigne le compte à modifier.
+- **Preuve** : `views/index.ejs:12`, `<option value="trajet.prix <= 3">3 € ou moins</option>` et `routes/compte.js:30`, `[req.body.prenom, req.body.telephone, req.params.id], function (err) {`
+- **Pourquoi c'est un mauvais choix** : SEC-001 et SEC-006 sont la même décision : aucune frontière de confiance entre le navigateur et le serveur. Aucune entrée n'est validée en type, avec `extended: true` (`server.js:11`) qui fabrique des objets à la demande.
+- **À la place** : des clés de filtre, l'identité prise dans la session, et une validation de type sur chaque champ de `req.query` et `req.body`.
+- **Lien avec l'audit** : SEC-001, SEC-006, SEC-014.
 
-### C5 : versions figées à la main, rien de reproductible
+### C5 : versions figées au numéro près, sans lockfile
 
-- **Le choix** : versions exactes et anciennes, pas de lockfile, pas de champ `engines`.
-- **Preuve** : `package.json:10`, `"axios": "0.27.2",` ; `package.json:6`, `"scripts": {`
-- **Pourquoi c'est un mauvais choix** : les dépendances directes ne bougent jamais, les transitives changent à chaque installation. OSV-Scanner n'a rien pu analyser, et la version de Node (qui conditionne `fetch` natif et le comportement de C1) est inconnue.
-- **À la place** : commiter `package-lock.json`, installer avec `npm ci`, déclarer `engines.node`, automatiser les mises à jour.
-- **Lien avec l'audit** : SEC-007, SEC-008, SEC-014, SEC-015, GREEN-009, GREEN-010
+- **Le choix** : sept dépendances épinglées à des versions anciennes, aucun `package-lock.json`.
+- **Preuve** : `package.json:10`, `"axios": "0.27.2",` et `package.json:12`, `"ejs": "3.1.6",`
+- **Pourquoi c'est un mauvais choix** : on cumule les deux défauts. Les paquets directs ne reçoivent aucun correctif, les transitives changent à chaque installation, et Trivy comme OSV-Scanner n'ont rien à lire.
+- **À la place** : lockfile commité, `npm ci`, plages `^` et mise à jour automatisée.
+- **Lien avec l'audit** : SEC-008, SEC-012, SEC-013, SEC-014, SEC-015.
 
-### C6 : aucun filet
+### C6 : une configuration de poste de développement, sans autre mode
 
-- **Le choix** : le seul script est le démarrage ; aucun test, aucune CI ni journalisation d'erreurs dans la cible.
-- **Preuve** : `package.json:7`, `"start": "node server.js"`
-- **Pourquoi c'est un mauvais choix** : un bouton qui appelle une route absente (C2) aurait été vu par un seul test de parcours. En cas d'arrêt (C1), rien n'est prévu pour diagnostiquer.
-- **À la place** : tests HTTP sur les routes, CI avec `npm ci`, tests et audit des dépendances, middleware d'erreur journalisé.
-- **Lien avec l'audit** : aucun : non couvert par les trois axes
+- **Le choix** : secret de repli en dur, cookie ouvert, sessions en mémoire, aucune distinction dev/prod.
+- **Preuve** : `server.js:14`, `secret: process.env.SESSION_SECRET || "covo***",` et `server.js:17`, `cookie: { secure: false, httpOnly: false },`
+- **Pourquoi c'est un mauvais choix** : l'application démarre sans configuration, avec un secret public, au lieu de refuser. « Projet pédagogique : ne pas déployer. » (`README.md:6`) n'est pas un contrôle.
+- **À la place** : échec au démarrage si `SESSION_SECRET` manque, options de cookie sûres par défaut, store persistant.
+- **Lien avec l'audit** : SEC-005, SEC-010, GREEN-012.
 
-### C7 : une sécurité par valeurs de repli
+### C7 : deux cartes chargées, aucune utile
 
-- **Le choix** : `.env` commité, secret recopié dans le code, session configurée au plus permissif, stockage en mémoire par défaut.
-- **Preuve** : `server.js:14`, `secret: process.env.SESSION_SECRET || "covo***",` ; `server.js:17`, `cookie: { secure: false, httpOnly: false },`
-- **Pourquoi c'est un mauvais choix** : l'application démarre sans protester avec un secret public. Faute d'option `store`, les sessions restent dans le `MemoryStore`, perdu au redémarrage et non prévu pour la production ; `saveUninitialized: true` l'alimente à chaque visiteur.
-- **À la place** : refuser de démarrer sans secret, utiliser un store persistant, `saveUninitialized: false`.
-- **Lien avec l'audit** : SEC-005, SEC-010, GREEN-012
+- **Le choix** : Leaflet depuis un CDN pour une carte en `display: none`, puis une iframe OpenStreetMap fixe, et un géocodage dont le résultat est jeté.
+- **Preuve** : `public/js/carte.js:2`, `var carte = L.map("carte-fond").setView([48.1173, -1.6383], 15);` et `views/trajet.ejs:16`, `bbox=-1.66,48.10,-1.62,48.13`
+- **Pourquoi c'est un mauvais choix** : trois mécanismes cartographiques, zéro information sur le trajet. En prime, `carte.js` mêle la carte, le polling et la réservation : si le CDN Leaflet tombe, la ligne 2 lève une erreur et le reste du script ne s'exécute plus.
+- **À la place** : supprimer Leaflet et le géocodage, garder au plus une image statique avec un lien.
+- **Lien avec l'audit** : GREEN-003, GREEN-005, GREEN-013.
 
 ## Partie 2 : contre-expertise de l'audit
+
+Solide : SEC-001, SEC-002, SEC-003, SEC-004 et SEC-006 sont réels et se lisent directement dans le code. Les findings d'images (GREEN-001, GREEN-002) sont mesurés.
 
 ### Faux positifs probables
 | ID | Pourquoi | Preuve |
 |---|---|---|
-| SEC-012 (confiance seulement) | Le défaut est réel à la lecture, mais le `confirmed` repose sur une règle Semgrep générique qui constate l'absence de `csurf` sur la ligne de création de l'application. L'exploitation dépend du comportement `SameSite` du navigateur, que le finding ne discute pas : `likely` suffit. | `server.js:8`, `const app = express();` |
-
-Aucun autre faux positif franc relevé. En revanche, la remédiation de A11Y-009 est fausse : `<%= erreur %>` afficherait `true`, car `routes/compte.js:15` passe `erreur: true`. Il faut écrire un message explicite. Elle vise aussi une « erreur de recherche » alors qu'il s'agit d'un échec de connexion.
+| SEC-015 | Faux positif d'exploitabilité, que le finding reconnaît lui-même : la redirection reste sur un préfixe relatif fixe. À garder au plus en note de la mise à jour des dépendances. | `routes/trajets.js:47`, `res.redirect("/trajet/" + req.params.id);` |
 
 ### Gravités contestées
 | ID | Gravité de l'audit | Gravité proposée | Argument |
 |---|---|---|---|
-| SEC-008 | high | low | Les deux `res.render` passent des objets construits côté serveur, sans `req.query` ni `req.body` comme options. L'audit reconnaît lui-même que l'exploitation n'est pas démontrée. La mise à jour reste à faire. |
-| SEC-014 | medium | low | URL de géocodage fixée par l'environnement ; les scénarios avancés supposent une pollution de prototype ou un proxy non démontrés. Vingt-quatre CVE ne font pas une exploitabilité. |
-| SEC-015 | medium | low | `trajet.date` vient de la base, aucune route ne l'écrit et aucune locale n'est choisie par l'utilisateur. |
-| A11Y-010 | medium | low | Un saut de `h1` à `h3` gêne la navigation mais n'est pas à lui seul un échec WCAG net. |
-| GREEN-003 | high | high, à reclasser en priorité 1 | La gravité tient, le diagnostic non : le même appel peut arrêter le serveur (C1). |
-
-SEC-001, SEC-002, SEC-003 et SEC-006 tiennent à la relecture. Une réserve sur le résumé exécutif : l'exécution par SEC-001 exige au moins un trajet en base, or aucune route ni aucun script de la cible n'en crée. Le finding le dit, le résumé non.
+| SEC-014 | medium | high | La baisse repose sur « pas les objets à toString piégé ». C'est faux à notre connaissance : `express.urlencoded({ extended: true })` (`server.js:11`) accepte `texte[toString]=x`, le déclencheur de CVE-2022-21227 (corrigée en 5.0.3, version installée 5.0.2). La route `routes/trajets.js:46` est anonyme : arrêt du processus probable. Bibliothèques absentes de la cible, rien n'a été exécuté. |
+| SEC-008 | high | medium | L'audit écrit que « le vecteur publié n'est pas directement atteignable » : `routes/trajets.js:29` passe un objet construit à la main. axios, dans le même cas, descend à medium. |
+| GREEN-008 | medium | low | Poids sur disque côté serveur, un seul appel, aucun octet envoyé au client, comme l'admet la preuve. GREEN-009, même situation, est classé low. |
 
 ### Angles morts
-- **Arrêt du serveur par une requête anonyme** : `routes/trajets.js:23`, `liste = lignes.filter(function (trajet) { return eval(req.query.filtre); });`. Une expression invalide dans `filtre` lève une exception dans un callback `async` non protégé, donc un rejet non géré qui arrête Node 15 ou plus, dès qu'un trajet est listé. Une erreur de géocodage a le même effet (`routes/trajets.js:26`). Sécurité (disponibilité), high.
-- **Réservation inexistante** : `public/js/carte.js:18`, `fetch("/api/reserver/" + id, { method: "POST" }).then(function () { location.reload(); });`. Aucune route ne répond et l'échec est silencieux ; l'utilisateur n'a aucun message d'état. Fonctionnel et accessibilité, high.
-- **Commentaires anonymes avec auteur libre** : `routes/trajets.js:46`, `[req.params.id, req.body.auteur, req.body.texte], function () {`. Sans authentification, limite de taille ni de débit, n'importe qui peut signer du nom d'un autre et remplir la base. Corriger SEC-004 n'y change rien. Sécurité, medium.
-- **Session non régénérée et ligne membre entière en session** : `routes/compte.js:16`, `req.session.membre = membre;`. Fixation de session possible, et le hash du mot de passe ainsi que le jeton de réinitialisation sont copiés en session. L'audit l'a vu et l'a enterré dans les notes. Sécurité, medium.
-- **Même titre sur toutes les pages** : `views/partials/entete.ejs:6`, `<title>Covoit'Campus</title>`. La page trajet n'est pas identifiable (WCAG 2.4.2, niveau A). Accessibilité, medium.
+- **Un visiteur anonyme ou une panne du géocodeur arrête le serveur** : `routes/trajets.js:26`, `trajet.position = await coordonnees(trajet.depart);`. Rejet non géré dans un callback `async`. De même, une erreur levée par le filtre (`routes/trajets.js:23`) tue le processus. L'audit l'a vu puis écarté « faute de place », tout en gardant SEC-015 qu'il juge lui-même non exploitable. Sécurité, high.
+- **La réservation appelle une route inexistante** : `public/js/carte.js:18`, `fetch("/api/reserver/" + id, { method: "POST" })`. La réponse n'est pas lue : l'échec est silencieux pour tous, lecteurs d'écran compris. Aucun des trois axes ne le signale. Qualité et a11y (message d'état), high.
+- **La réinitialisation de mot de passe annonce un envoi qui n'a pas lieu** : `routes/compte.js:24`, `res.send("Si le compte existe, un lien a été envoyé.");`. Le handler écrit un jeton (`routes/compte.js:23`) et n'envoie rien. SEC-007 note l'absence de consommateur, pas le mensonge à l'utilisateur. Qualité, medium.
+- **Erreurs d'écriture avalées sur les commentaires** : `routes/trajets.js:46`, `[req.params.id, req.body.auteur, req.body.texte], function () {`. Le callback ignore `err`, rien ne vérifie que le trajet existe, ni la taille ni la présence des champs, et le nom d'auteur est libre : usurpation et remplissage de la base. SEC-004 ne traite que l'échappement et la session. Sécurité, medium.
+- **Scripts tiers sans contrôle d'intégrité** : `views/partials/entete.ejs:10`, `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>`. Aucun `integrity`, sur la page qui porte le formulaire de connexion. Relégué en note. Sécurité, medium.
 
 ### Doublons entre axes
-- SEC-010, GREEN-012 : même configuration de `express-session` (`server.js:13-18`), un seul correctif.
-- SEC-003, GREEN-007 : même ligne `express.static(__dirname)` ; défauts distincts, mais la remédiation est commune.
-- SEC-015, GREEN-009 : la dépendance `moment` ; la retirer solde les deux.
-- SEC-014, GREEN-010, GREEN-003 : le géocodage par `axios` ; supprimer l'appel et le paquet solde les trois.
+- SEC-010, GREEN-012 : même bloc `session()` (`server.js:13-18`), une seule correction.
+- SEC-010, GREEN-010 : la ligne membre complète stockée en session (`routes/compte.js:16`) est comptée deux fois.
+- GREEN-003, GREEN-009, SEC-012 : axios n'existe que pour le géocodage inutile. Le supprimer règle les trois.
+- SEC-013, GREEN-008, A11Y-014 : moment pour un seul formatage (`routes/trajets.js:27`). Le remplacer par `Intl` règle les trois.
 
-## Note de fiabilité de l'audit : 6/10
+## Partie 3 : contre-expertise des correctifs
 
-Les failles de code majeures sont justes, prouvées et bien remédiées, et les doutes sur les dépendances sont honnêtement signalés. Mais l'audit a manqué l'arrêt possible du serveur et la réservation inexistante, surcote des CVE non atteignables et propose pour A11Y-009 un correctif qui afficherait `true`.
+| ID | Correctif | Verdict | Argument |
+|---|---|---|---|
+| SEC-001 | remplace eval() par une liste blanche de filtres | risqué | La RCE disparaît, mais `if (Object.prototype.hasOwnProperty.call(FILTRES, req.query.filtre)) {` convertit en clé une valeur non typée. `GET /?filtre[toString]=x` donne un objet non convertible (le parseur de requête d'Express 4 l'autorise, à notre connaissance) : `TypeError` dans le callback `async`, hors de portée d'Express, donc arrêt du processus à partir de Node 15, même base vide. Il manque `typeof req.query.filtre === "string"`. La vérification Semgrep ne teste que la disparition d'`eval`. Lecture statique, non exécuté. |
+| SEC-002 | paramètre la recherche SQL par ville | correct | `WHERE t.depart LIKE ?` avec `["%" + ville + "%"]` supprime l'injection. Les jokers `%` et `_` restent saisissables, sans gravité. Le diff dépend de SEC-001 (voir sous le tableau). |
+| SEC-003 | limite les fichiers statiques au dossier public | correct | `app.use("/public", express.static(path.join(__dirname, "public")));` garde les URL des vues et ne sert plus la base ni le code. `covoit.db` reste en chemin relatif, hors du périmètre de ce correctif. |
+| SEC-004 | échappe le texte des commentaires | correct | `<p><%= c.texte %></p>` traite la cause du XSS. La publication reste anonyme et les contenus déjà stockés s'afficheront en texte, ce qui est voulu. |
+| A11Y-001 | ajoute des étiquettes aux champs de recherche | correct | Deux `label for` liés aux `id` `ville` et `filtre`. Le retrait du placeholder est acceptable. Rendu visuel non vérifié (aucune règle CSS pour `.recherche`). Le diff dépend de SEC-001. |
+| GREEN-003 | supprime le géocodage inutile par trajet sur la page d'accueil | partiel | La boucle réseau et `coordonnees()` partent, et `position` n'est lu par aucune vue. Mais `"axios": "0.27.2"` reste dans `package.json` sans aucun import (SEC-012, GREEN-009 intacts), et les variables `GEOCODAGE_URL` et `GEOCODAGE_CLE` deviennent orphelines, la clé commitée restant à révoquer. |
+
+**Livraison** : REPORT.md annonce `git apply ... <ID>.diff` finding par finding. C'est faux pour trois d'entre eux. `SEC-002.diff` et `GREEN-003.diff` portent en contexte le bloc `FILTRES` introduit par SEC-001, et `A11Y-001.diff` les `<option value="prix-max-3">` : ces lignes n'existent pas dans le code réel. Il faut appliquer SEC-001 d'abord, ou `all.patch`, donc embarquer le défaut de SEC-001. Constat tiré de la lecture des diffs, `git apply --check` n'ayant pas été autorisé.
+
+### Correctifs manquants
+- SEC-006 : remplacer `req.params.id` par `req.session.membre.id` en `routes/compte.js:30` ferme l'IDOR en une ligne.
+- SEC-008 : une ligne de `package.json` (`"ejs": "3.1.10"`), sans nouvelle dépendance. La vérification par l'API OSV est prévue pour ce cas.
+- A11Y-005 : supprimer la règle `outline: 0` de `public/css/style.css:73-77` rétablit le focus natif.
+
+## Note de fiabilité de l'audit : 7/10
+
+Les failles majeures sont justes, sourcées et correctement hiérarchisées en tête. L'audit rate la réservation inexistante, relègue en note un arrêt anonyme du serveur et sous-évalue SEC-014 sur un argument contestable.
+
+## Note des correctifs : 6/10
+
+Quatre correctifs sont propres et minimaux, mais celui de la faille la plus grave introduit un déni de service que la mention « vérifié » masque. Trois diffs ne s'appliquent pas seuls, contrairement à ce qu'annonce le rapport.

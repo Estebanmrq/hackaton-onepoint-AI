@@ -1,8 +1,8 @@
 diff --git a/routes/trajets.js b/routes/trajets.js
-index 8c855f0..84a73e5 100644
+index 0d94d53..3e40742 100644
 --- a/routes/trajets.js
 +++ b/routes/trajets.js
-@@ -20,8 +20,8 @@ async function coordonnees(adresse) {
+@@ -20,8 +20,8 @@ const FILTRES = {
  router.get("/", function (req, res, next) {
    const ville = req.query.ville || "";
    const sql = "SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id " +

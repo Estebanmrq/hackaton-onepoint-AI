@@ -5,8 +5,8 @@
   "results_dir": "results/audit-finale",
   "target_commit": "288db92",
   "target_remote": "git@github.com:Estebanmrq/hackaton-onepoint-AI.git",
-  "scanned_at": "2026-12-04T14:01:35Z",
-  "model": "Claude Opus",
+  "scanned_at": "2026-12-04T09:36:19.955Z",
+  "model": "Claude Opus 5.5",
   "tools": {
     "trivy": {
       "status": "ok",
@@ -48,5 +48,6 @@
     ".venv",
     "venv",
     "__pycache__"
-  ]
+  ],
+  "restored_from": "20261204-093619-audit-finale"
 }

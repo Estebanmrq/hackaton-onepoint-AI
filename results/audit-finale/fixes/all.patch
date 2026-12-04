@@ -1,5 +1,5 @@
 diff --git a/routes/trajets.js b/routes/trajets.js
-index 3348087..02ee1f6 100644
+index 3348087..32aa21c 100644
 --- a/routes/trajets.js
 +++ b/routes/trajets.js
 @@ -1,29 +1,25 @@
@@ -17,8 +17,8 @@ index 3348087..02ee1f6 100644
 -  return data.resultats[0];
 -}
 +const FILTRES = {
-+  petitPrix: function (trajet) { return trajet.prix <= 3; },
-+  deuxPlaces: function (trajet) { return trajet.places >= 2; },
++  "prix-max-3": function (trajet) { return trajet.prix <= 3; },
++  "places-min-2": function (trajet) { return trajet.places >= 2; },
 +};
  
  router.get("/", function (req, res, next) {
@@ -61,35 +61,27 @@ index 4c0d134..b0e8ec0 100644
    secret: process.env.SESSION_SECRET || "covoit-beaulieu-2024",
    resave: true,
 diff --git a/views/index.ejs b/views/index.ejs
-index b67d099..fb7a6df 100644
+index b67d099..cf9dd87 100644
 --- a/views/index.ejs
 +++ b/views/index.ejs
-@@ -9,8 +9,8 @@
-     <input type="text" name="ville" value="<%= ville %>" placeholder="Ville de départ">
-     <select name="filtre">
+@@ -6,11 +6,13 @@
+   </section>
+ 
+   <form action="/" method="get" class="recherche">
+-    <input type="text" name="ville" value="<%= ville %>" placeholder="Ville de départ">
+-    <select name="filtre">
++    <label for="ville">Ville de départ</label>
++    <input type="text" id="ville" name="ville" value="<%= ville %>">
++    <label for="filtre">Filtrer les trajets</label>
++    <select id="filtre" name="filtre">
        <option value="">Tous les trajets</option>
 -      <option value="trajet.prix <= 3">3 € ou moins</option>
 -      <option value="trajet.places >= 2">Au moins 2 places</option>
-+      <option value="petitPrix">3 € ou moins</option>
-+      <option value="deuxPlaces">Au moins 2 places</option>
++      <option value="prix-max-3">3 € ou moins</option>
++      <option value="places-min-2">Au moins 2 places</option>
      </select>
      <button type="submit">Rechercher</button>
    </form>
-diff --git a/views/partials/entete.ejs b/views/partials/entete.ejs
-index 8cc6bd8..4a7832b 100644
---- a/views/partials/entete.ejs
-+++ b/views/partials/entete.ejs
-@@ -13,8 +13,8 @@
-   <header class="entete">
-     <a href="/" class="marque"><img src="/public/img/logo.svg" alt="Covoit'Campus, accueil" width="150" height="36"></a>
-     <nav>
--      <a href="/"><i class="fa-solid fa-car"></i></a>
--      <a href="/compte"><i class="fa-solid fa-user"></i></a>
-+      <a href="/" aria-label="Trajets"><i class="fa-solid fa-car" aria-hidden="true"></i></a>
-+      <a href="/compte" aria-label="Mon compte"><i class="fa-solid fa-user" aria-hidden="true"></i></a>
-     </nav>
-   </header>
-   <div id="carte-fond" class="carte-fond"></div>
 diff --git a/views/trajet.ejs b/views/trajet.ejs
 index 0887b98..6e89936 100644
 --- a/views/trajet.ejs

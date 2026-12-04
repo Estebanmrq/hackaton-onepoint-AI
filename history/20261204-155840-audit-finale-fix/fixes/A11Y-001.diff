@@ -1,0 +1,17 @@
+diff --git a/views/index.ejs b/views/index.ejs
+index a1b3524..cf9dd87 100644
+--- a/views/index.ejs
++++ b/views/index.ejs
+@@ -6,8 +6,10 @@
+   </section>
+ 
+   <form action="/" method="get" class="recherche">
+-    <input type="text" name="ville" value="<%= ville %>" placeholder="Ville de départ">
+-    <select name="filtre">
++    <label for="ville">Ville de départ</label>
++    <input type="text" id="ville" name="ville" value="<%= ville %>">
++    <label for="filtre">Filtrer les trajets</label>
++    <select id="filtre" name="filtre">
+       <option value="">Tous les trajets</option>
+       <option value="prix-max-3">3 € ou moins</option>
+       <option value="places-min-2">Au moins 2 places</option>

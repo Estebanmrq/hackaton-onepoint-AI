@@ -228,6 +228,8 @@ def archive_critique(src: Source, audit: str, scan: dict) -> None:
     # l'audit visé : celui recopié dans l'en-tête ; sinon l'interface rattache la critique au dernier audit qui la précède
     about = info["about"] or critique_about(written, scan["scanned_at"])
     d = new_dir(about or written, audit, "-critique")
+    if d.exists():  # une autre critique du même audit : dossier daté de celle-ci
+        d = new_dir(written, audit, "-critique")
     if d.exists():
         log(f"critique : {d.name} existe déjà")
         return

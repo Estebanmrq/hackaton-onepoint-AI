@@ -3,19 +3,19 @@
   "project": "projets/audit-finale",
   "workdir": ".fixes/audit-finale",
   "branch": "fix/audit-finale",
-  "base_commit": "80e2b2d",
-  "created_at": "2026-12-04T14:16:55Z",
+  "base_commit": "82aea6b",
+  "created_at": "2026-12-04T14:58:42Z",
   "model": "Claude Sonnet",
   "fixes": [
     {
       "finding_id": "SEC-001",
       "axe": "security",
       "severity": "critical",
-      "title": "Exécution de code arbitraire : eval() sur le paramètre de requête filtre",
+      "title": "Exécution de code à distance sans authentification : eval() sur req.query.filtre",
       "source": "semgrep",
-      "message": "remplace eval par une liste blanche de filtres",
-      "commit": "157302e",
-      "committed_at": "2026-12-04T14:17:28Z",
+      "message": "remplace eval() par une liste blanche de filtres",
+      "commit": "698fc64",
+      "committed_at": "2026-12-04T14:59:07Z",
       "files": [
         {
           "file": "routes/trajets.js",
@@ -38,11 +38,11 @@
       "finding_id": "SEC-002",
       "axe": "security",
       "severity": "critical",
-      "title": "Injection SQL non authentifiée via le paramètre ville de la recherche",
+      "title": "Injection SQL sans authentification dans la recherche de trajets (paramètre ville concaténé)",
       "source": "llm",
       "message": "paramètre la recherche SQL par ville",
-      "commit": "b0ca9af",
-      "committed_at": "2026-12-04T14:17:31Z",
+      "commit": "9b78f2d",
+      "committed_at": "2026-12-04T14:59:10Z",
       "files": [
         {
           "file": "routes/trajets.js",
@@ -60,11 +60,11 @@
       "finding_id": "SEC-003",
       "axe": "security",
       "severity": "critical",
-      "title": "express.static sert la racine du projet : base SQLite et code source téléchargeables",
+      "title": "express.static(__dirname) sert la racine du projet : base SQLite et code source téléchargeables",
       "source": "llm",
       "message": "limite les fichiers statiques au dossier public",
-      "commit": "ba682be",
-      "committed_at": "2026-12-04T14:17:35Z",
+      "commit": "cce9354",
+      "committed_at": "2026-12-04T14:59:13Z",
       "files": [
         {
           "file": "server.js",
@@ -82,11 +82,11 @@
       "finding_id": "SEC-004",
       "axe": "security",
       "severity": "high",
-      "title": "XSS stocké : texte des commentaires rendu sans échappement (<%- %>)",
+      "title": "XSS stocké : commentaires rendus sans échappement (<%- c.texte %>) et publiables sans compte",
       "source": "semgrep",
       "message": "échappe le texte des commentaires",
-      "commit": "4373d36",
-      "committed_at": "2026-12-04T14:17:42Z",
+      "commit": "93dbd01",
+      "committed_at": "2026-12-04T14:59:19Z",
       "files": [
         {
           "file": "views/trajet.ejs",
@@ -104,15 +104,15 @@
       "finding_id": "A11Y-001",
       "axe": "a11y",
       "severity": "high",
-      "title": "Liens de la navigation principale sans nom accessible (icônes Font Awesome seules)",
+      "title": "Formulaire de recherche de trajets : 2 champs sans étiquette (placeholder seul)",
       "source": "llm",
-      "message": "nomme les liens de la navigation principale",
-      "commit": "bcb1c77",
-      "committed_at": "2026-12-04T14:17:45Z",
+      "message": "ajoute des étiquettes aux champs de recherche",
+      "commit": "6abdaba",
+      "committed_at": "2026-12-04T14:59:20Z",
       "files": [
         {
-          "file": "views/partials/entete.ejs",
-          "added": 2,
+          "file": "views/index.ejs",
+          "added": 4,
           "removed": 2
         }
       ],
@@ -126,11 +126,11 @@
       "finding_id": "GREEN-003",
       "axe": "green",
       "severity": "high",
-      "title": "Géocodage HTTP séquentiel pour chaque trajet de la liste (N+1), résultat jamais affiché",
+      "title": "Appel HTTP de géocodage séquentiel par trajet (N+1) sur la page d'accueil, résultat jamais affiché",
       "source": "llm",
-      "message": "supprime le géocodage inutilisé de la liste des trajets",
-      "commit": "5aae9df",
-      "committed_at": "2026-12-04T14:17:50Z",
+      "message": "supprime le géocodage inutile par trajet sur la page d'accueil",
+      "commit": "082000e",
+      "committed_at": "2026-12-04T14:59:25Z",
       "files": [
         {
           "file": "routes/trajets.js",
@@ -145,5 +145,5 @@
       }
     }
   ],
-  "finalized_at": "2026-12-04T14:17:55Z"
+  "finalized_at": "2026-12-04T14:59:30Z"
 }
