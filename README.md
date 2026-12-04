@@ -61,6 +61,18 @@ claude -p "/fix projets/audit-finale"   # après /audit, ou bouton « Proposer d
   Pour appliquer : `git apply --directory=projets/audit-finale results/audit-finale/fixes/all.patch`.
 - Relancer `/audit` efface les correctifs, car ils dépendent des findings.
 
+## Contre-expertise (`/critique`)
+
+```bash
+claude -p "/critique projets/audit-finale"   # après /audit
+```
+
+L'agent `critic` est l'avocat du diable de l'équipe. Il produit `results/<dépôt>/CRITIQUE.md` en deux parties :
+- **Les choix techniques du projet** : ce que les trois axes ne couvrent pas. Cohérence de la stack, dépendances, build et livraison, architecture, exploitation. Il remonte du symptôme (le finding) à la décision qui l'a causé.
+- **La contre-expertise de l'audit** : faux positifs probables, gravités contestées, angles morts, doublons entre axes, et une note de fiabilité sur 10.
+
+Le ton est volontairement sec, mais les règles anti-hallucination restent les mêmes : chaque critique cite un fichier, une ligne et un extrait relus avant écriture, et chaque ID cité doit exister dans `REPORT.md`. `/critique` ne relance pas les scanners et ne touche ni au projet ni aux findings. Relancer `/audit` efface la critique.
+
 ## Interface web
 
 ```bash
@@ -125,18 +137,20 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 | `.claude/agents/{security,a11y,green}.md` | Sous-agents LLM |
 | `.claude/commands/audit.md` | Orchestrateur `/audit` |
 | `.claude/agents/fixer.md`, `.claude/commands/fix.md` | Agent et orchestrateur `/fix` (correctifs proposés) |
+| `.claude/agents/critic.md`, `.claude/commands/critique.md` | Agent et orchestrateur `/critique` (contre-expertise des choix techniques et de l'audit) |
 | `.claude/settings.json` | Permissions pour un `claude -p` sans confirmation |
 | `ui/server.py`, `ui/index.html` | Interface web : projets, audit, correctifs et diffs, suivi en direct, historique |
 | `history/` | Historique des audits (meta + copie des résultats) |
 
 ## Répartition par personne
 
-| Personne | Fichiers |
-|---|---|
-| _Personne 1_ | `.claude/agents/security.md`, partie sécurité de `scripts/scan.sh` (Trivy, Semgrep, OSV) |
-| _Personne 2_ | `.claude/agents/a11y.md`, `scripts/contrast.py`, inventaire a11y de `scan.sh` |
-| _Personne 3_ | `.claude/agents/green.md`, inventaire green IT de `scan.sh` |
-| _Personne 4_ | `.claude/commands/audit.md`, `scripts/report.py`, `schema/`, `CLAUDE.md`, `setup.sh`, `settings.json` |
+| Personne | Rôle | Fichiers et livrables |
+|---|---|---|
+| **Abdallah Hammad** | Architecture et pipeline | `schema/`, `CLAUDE.md`, `scripts/` (`scan.sh`, `report.py`, `contrast.py`, `fix.sh`, `setup.sh`), sous-agents `security`, `a11y`, `green`, `fixer`, orchestrateurs `/audit` et `/fix`, `settings.json`, interface web `ui/`. Rapports `audit-finale`, `audit-05-piscine`, NodeGoat, correctifs `audit-00` |
+| **Paul Hernandez** | Exécution des audits | Import d'`audit-00-echauffement`. Rapports `audit-00-echauffement`, `audit-01-vitrine`, `audit-02-api-node`, `04-poseeeee-au-spa` |
+| **Clément** | Agent critique et CI/CD | Import de `04-poseeeee-au-spa` (avec sa CI), règle CI/CD de l'agent `security`, agent `critic` et `/critique`, documentation |
+| **Estebanmrq** | Dépôt et cibles | Création du dépôt, import d'`audit-01-vitrine`, `audit-05-piscine` et `audit-finale` |
+| **Nokaine** | Cibles | Import d'`audit-02-api-node` |
 
 ## Limites de la V1
 
