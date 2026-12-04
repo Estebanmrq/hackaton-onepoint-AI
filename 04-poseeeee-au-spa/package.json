@@ -1,0 +1,27 @@
+{
+  "name": "agenda-assos",
+  "private": true,
+  "version": "1.8.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "6.5.1",
+    "axios": "0.21.1",
+    "bootstrap": "5.3.2",
+    "chart.js": "4.4.0",
+    "jquery": "3.6.0",
+    "lodash": "4.17.20",
+    "moment": "2.29.1",
+    "react": "18.2.0",
+    "react-chartjs-2": "5.2.0",
+    "react-dom": "18.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "vite": "5.4.11"
+  }
+}
