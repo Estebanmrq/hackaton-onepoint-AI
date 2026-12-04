@@ -1,68 +1,36 @@
+diff --git a/README.md b/README.md
+index 4c7a4e6..b3a4117 100644
+--- a/README.md
++++ b/README.md
+@@ -15,6 +15,8 @@ npm start
+ 
+ Puis ouvrir http://localhost:3000.
+ 
++En local uniquement, pour créer le compte de démonstration `demo@tilleuls.example`, définir la variable d'environnement `DEMO_MOT_DE_PASSE` (valeur choisie hors du dépôt) au lancement de `node scripts/initialiser.js`.
++
+ ## Tests
+ 
+ ```
 diff --git a/scripts/initialiser.js b/scripts/initialiser.js
-index 0b790af..d88fb74 100644
+index 0b790af..b647aea 100644
 --- a/scripts/initialiser.js
 +++ b/scripts/initialiser.js
-@@ -4,7 +4,7 @@ const db = require("../src/db");
+@@ -1,4 +1,5 @@
+-// Crée le schéma et un compte de démonstration (mot de passe : demo-piscine, à changer)
++// Crée le schéma ; le compte de démonstration n'est créé que si DEMO_MOT_DE_PASSE est défini
++const bcrypt = require("bcrypt");
+ const db = require("../src/db");
+ 
  db.exec(`
-   CREATE TABLE IF NOT EXISTS nageurs (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, mot_de_passe TEXT NOT NULL);
-   CREATE TABLE IF NOT EXISTS creneaux (id INTEGER PRIMARY KEY, bassin TEXT, debut TEXT, fin TEXT, places_restantes INTEGER);
--  CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, creneau_id INTEGER, nageur_id INTEGER);
-+  CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, creneau_id INTEGER, nageur_id INTEGER, UNIQUE(creneau_id, nageur_id));
-   CREATE TABLE IF NOT EXISTS affluence (id INTEGER PRIMARY KEY, presents INTEGER, capacite INTEGER);
+@@ -9,7 +10,9 @@ db.exec(`
    INSERT OR IGNORE INTO affluence (id, presents, capacite) VALUES (1, 0, 180);
  `);
-diff --git a/src/routes/creneaux.js b/src/routes/creneaux.js
-index 4ecfa99..5b3981a 100644
---- a/src/routes/creneaux.js
-+++ b/src/routes/creneaux.js
-@@ -1,10 +1,13 @@
- const express = require("express");
-+const rateLimit = require("express-rate-limit");
- const db = require("../db");
- const { authentifier } = require("../middleware/authentification");
  
- const router = express.Router();
- const TRI = { date: "debut", bassin: "bassin", places: "places_restantes" };
- const PAR_PAGE = 20;
-+const MAX_RESERVATIONS_ACTIVES = 3;
-+const limiteurReservation = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
+-db.prepare("INSERT OR IGNORE INTO nageurs (email, mot_de_passe) VALUES (?, ?)")
+-  .run("demo@tilleuls.example", "$2b$12$Q9Zx0n0pM2s7mJbq3b3C1eS1wGq7l0JxWvZ7uS0kq5fJ3o9bX7H2u");
++if (process.env.DEMO_MOT_DE_PASSE) {
++  db.prepare("INSERT OR IGNORE INTO nageurs (email, mot_de_passe) VALUES (?, ?)")
++    .run("demo@tilleuls.example", bcrypt.hashSync(process.env.DEMO_MOT_DE_PASSE, 12));
++}
  
- router.get("/", function (req, res) {
-   const colonne = TRI[req.query.tri] || "debut";
-@@ -24,17 +27,31 @@ router.get("/affluence", function (req, res) {
- });
- 
- const reserver = db.transaction(function (creneauId, nageurId) {
--  const maj = db.prepare("UPDATE creneaux SET places_restantes = places_restantes - 1 WHERE id = ? AND places_restantes > 0")
-+  const deja = db.prepare("SELECT 1 FROM reservations WHERE creneau_id = ? AND nageur_id = ?").get(creneauId, nageurId);
-+  if (deja) return "doublon";
-+  const actives = db
-+    .prepare(
-+      `SELECT COUNT(*) AS n FROM reservations r
-+       JOIN creneaux c ON c.id = r.creneau_id
-+       WHERE r.nageur_id = ? AND c.debut >= datetime('now')`
-+    )
-+    .get(nageurId).n;
-+  if (actives >= MAX_RESERVATIONS_ACTIVES) return "quota";
-+  const maj = db
-+    .prepare("UPDATE creneaux SET places_restantes = places_restantes - 1 WHERE id = ? AND places_restantes > 0 AND debut >= datetime('now')")
-     .run(creneauId);
--  if (maj.changes === 0) return false;
-+  if (maj.changes === 0) return "complet";
-   db.prepare("INSERT INTO reservations (creneau_id, nageur_id) VALUES (?, ?)").run(creneauId, nageurId);
--  return true;
-+  return "ok";
- });
- 
--router.post("/:id/reservation", authentifier, function (req, res) {
-+router.post("/:id/reservation", authentifier, limiteurReservation, function (req, res) {
-   const id = Number(req.params.id);
-   if (!Number.isInteger(id)) return res.status(400).json({ erreur: "Créneau invalide" });
--  if (!reserver(id, req.utilisateur.id)) return res.status(409).json({ erreur: "Créneau complet" });
-+  const etat = reserver(id, req.utilisateur.id);
-+  if (etat === "doublon") return res.status(409).json({ erreur: "Créneau déjà réservé" });
-+  if (etat === "quota") return res.status(409).json({ erreur: "Nombre maximal de réservations atteint" });
-+  if (etat !== "ok") return res.status(409).json({ erreur: "Créneau complet" });
-   res.status(201).json({ ok: true });
- });
- 
+ console.log("Base initialisée.");

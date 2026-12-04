@@ -1,0 +1,25 @@
+diff --git a/public/index.html b/public/index.html
+index ea884fe..41c0640 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -58,6 +58,7 @@
+           <option value="bassin">bassin</option>
+           <option value="places">places restantes</option>
+         </select>
++        <p id="statut-reservation" role="status"></p>
+         <ul id="liste-creneaux"></ul>
+       </form>
+     </section>
+diff --git a/public/js/app.js b/public/js/app.js
+index addecc3..845fced 100644
+--- a/public/js/app.js
++++ b/public/js/app.js
+@@ -47,7 +47,7 @@ async function reserver(id) {
+     method: "POST",
+     headers: { Authorization: "Bearer " + jeton },
+   });
+-  document.getElementById("texte-affluence").textContent =
++  document.getElementById("statut-reservation").textContent =
+     reponse.ok ? "Créneau réservé." : "Ce créneau n'est plus disponible.";
+   chargerCreneaux();
+ }

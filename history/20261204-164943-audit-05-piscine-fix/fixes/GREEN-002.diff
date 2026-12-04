@@ -1,0 +1,13 @@
+diff --git a/src/routes/creneaux.js b/src/routes/creneaux.js
+index 4ecfa99..b33f145 100644
+--- a/src/routes/creneaux.js
++++ b/src/routes/creneaux.js
+@@ -13,7 +13,7 @@ router.get("/", function (req, res) {
+     .prepare(`SELECT id, bassin, debut, fin, places_restantes FROM creneaux
+               WHERE debut >= datetime('now') ORDER BY ${colonne} LIMIT ? OFFSET ?`)
+     .all(PAR_PAGE, page * PAR_PAGE);
+-  res.set("Cache-Control", "public, max-age=60");
++  res.set("Cache-Control", "no-cache");
+   res.json(creneaux);
+ });
+ 

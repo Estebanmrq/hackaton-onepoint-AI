@@ -1,0 +1,53 @@
+{
+  "project": "projets/audit-05-piscine",
+  "best_audit": "20261204-093719-audit-05-piscine",
+  "best_audit_reason": "Il couvre les trois problèmes graves vérifiés avec moins de remplissage et des gravités mieux calibrées que l'audit Claude Sonnet, alors que l'audit Codex en manque deux.",
+  "best_fix": "20261204-163348-audit-05-piscine-fix",
+  "best_fix_reason": "Il corrige les trois problèmes graves, a deux correctifs vérifiés par un outil et traite le focus sans la régression sur le lien d'évitement des deux runs Antigravity.",
+  "audits": [
+    {
+      "id": "20261204-093719-audit-05-piscine",
+      "rank": 1,
+      "score": 8.5,
+      "verdict": "Couverture complète des problèmes graves et rapport resserré, mais la gravité high du plan sans alt et la confiance likely du limiteur derrière proxy sont discutables, et le cache périmé après réservation manque."
+    },
+    {
+      "id": "20261204-152807-audit-05-piscine",
+      "rank": 2,
+      "score": 8,
+      "verdict": "Aucun grave manqué, mais trois de ses quatre findings uniques ne tiennent pas comme défauts et GREEN-006 range le cache problématique parmi les bonnes pratiques."
+    },
+    {
+      "id": "20261204-100201-audit-05-piscine-codex",
+      "rank": 3,
+      "score": 7,
+      "verdict": "Findings vérifiés exacts et seul à signaler le cache périmé, mais il manque la réservation sans limite, le plan sans alternative et le contraste du focus."
+    }
+  ],
+  "fixes": [
+    {
+      "id": "20261204-163348-audit-05-piscine-fix",
+      "rank": 1,
+      "score": 8.5,
+      "verdict": "Trois graves sur trois, deux vérifications par outil et un focus correct ; le limiteur de réservation par IP reste à revoir derrière un proxy."
+    },
+    {
+      "id": "20261204-164943-audit-05-piscine-fix",
+      "rank": 2,
+      "score": 7,
+      "verdict": "Diffs courts et sans régression constatée à la lecture, dont le cache après réservation, mais un seul des trois problèmes graves est corrigé."
+    },
+    {
+      "id": "20261204-154434-audit-05-piscine-fix",
+      "rank": 3,
+      "score": 6,
+      "verdict": "Trois graves sur trois, mais le contour du lien d'évitement tombe à 1,00:1 et la création du compte est supprimée sans substitut."
+    },
+    {
+      "id": "20261204-152000-audit-05-piscine-fix",
+      "rank": 4,
+      "score": 5.5,
+      "verdict": "Trois graves sur trois et focus restauré après réservation, mais même régression de contraste et nouveau moyen de verrouiller le compte d'un tiers."
+    }
+  ]
+}

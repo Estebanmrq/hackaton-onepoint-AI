@@ -1,0 +1,36 @@
+diff --git a/README.md b/README.md
+index 4c7a4e6..b3a4117 100644
+--- a/README.md
++++ b/README.md
+@@ -15,6 +15,8 @@ npm start
+ 
+ Puis ouvrir http://localhost:3000.
+ 
++En local uniquement, pour créer le compte de démonstration `demo@tilleuls.example`, définir la variable d'environnement `DEMO_MOT_DE_PASSE` (valeur choisie hors du dépôt) au lancement de `node scripts/initialiser.js`.
++
+ ## Tests
+ 
+ ```
+diff --git a/scripts/initialiser.js b/scripts/initialiser.js
+index 0b790af..b647aea 100644
+--- a/scripts/initialiser.js
++++ b/scripts/initialiser.js
+@@ -1,4 +1,5 @@
+-// Crée le schéma et un compte de démonstration (mot de passe : demo-piscine, à changer)
++// Crée le schéma ; le compte de démonstration n'est créé que si DEMO_MOT_DE_PASSE est défini
++const bcrypt = require("bcrypt");
+ const db = require("../src/db");
+ 
+ db.exec(`
+@@ -9,7 +10,9 @@ db.exec(`
+   INSERT OR IGNORE INTO affluence (id, presents, capacite) VALUES (1, 0, 180);
+ `);
+ 
+-db.prepare("INSERT OR IGNORE INTO nageurs (email, mot_de_passe) VALUES (?, ?)")
+-  .run("demo@tilleuls.example", "$2b$12$Q9Zx0n0pM2s7mJbq3b3C1eS1wGq7l0JxWvZ7uS0kq5fJ3o9bX7H2u");
++if (process.env.DEMO_MOT_DE_PASSE) {
++  db.prepare("INSERT OR IGNORE INTO nageurs (email, mot_de_passe) VALUES (?, ?)")
++    .run("demo@tilleuls.example", bcrypt.hashSync(process.env.DEMO_MOT_DE_PASSE, 12));
++}
+ 
+ console.log("Base initialisée.");

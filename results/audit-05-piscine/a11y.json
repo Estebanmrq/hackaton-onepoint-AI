@@ -1,98 +1,55 @@
 {
   "axe": "a11y",
   "target": "projets/audit-05-piscine",
-  "notes": "3/3 fichiers front utiles lus + 3 SVG: public/index.html, public/mentions.html, public/css/style.css, public/js/app.js, public/img/{logo,plan,vague}.svg. Analyse statique uniquement (aucun rendu, aucun lecteur d'ecran). Tous les contrastes calcules avec scripts/contrast.py: texte (blanc/bleu 8.66, pied 8.86) conforme. connexion.html (cible de la redirection JS) absent du depot, non audite. plan.svg sans alt classe medium (et non high) car l'adresse et les lignes de bus sont deja donnees en texte juste au-dessus.",
+  "notes": "Revue statique des pages HTML, de public/js/app.js, de public/css/style.css et des SVG; aucun navigateur ni lecteur d’écran utilisé. Le plan d’accès possède déjà adresse et lignes de bus sous forme textuelle, ce qui réduit l’impact de l’absence de texte alternatif descriptif. L’audit ne porte pas sur connexion.html, absente de la cible.",
   "findings": [
     {
       "id": "A11Y-001",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Indicateur de focus (#f2a900) trop peu contraste sur fond blanc (2.01:1)",
-      "file": "public/css/style.css",
-      "line": 19,
-      "evidence": ":focus-visible {\n  outline: 3px solid #f2a900;\n  outline-offset: 2px;\n}\n/* fond de page: --fond: #ffffff ; scripts/contrast.py '#f2a900' '#ffffff' => 2.01:1 (seuil 3:1). Sur l'en-tete #0b4f7c: 4.31:1 (OK). Concerne les liens du contenu, le select #tri et les boutons .creneau button sur fond blanc. */",
+      "title": "La confirmation de réservation est annoncée dans la région de l’affluence",
+      "file": "public/js/app.js",
+      "line": 50,
+      "evidence": "document.getElementById(\"texte-affluence\").textContent = reponse.ok ? \"Créneau réservé.\" : \"Ce créneau n'est plus disponible.\"; public/index.html:47 donne à ce même paragraphe aria-live=\"polite\" et il est mis à jour à chaque rafraîchissement de l’affluence (app.js:58).",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Utiliser une couleur de focus >= 3:1 contre le fond adjacent, par ex. le bleu de la charte: `:focus-visible { outline: 3px solid #0b4f7c; outline-offset: 2px; }` (8.66:1 sur blanc) et un contour clair (`#fff`) uniquement dans `.entete :focus-visible` (8.66:1 sur #0b4f7c).",
-      "references": ["WCAG 2.2 — 1.4.11 Contraste du contenu non textuel (AA)", "WCAG 2.2 — 2.4.7 Focus visible (AA)", "RGAA 4.1 — 10.7"]
+      "remediation": "Créer une région role=\"status\" dédiée aux réservations et laisser le texte d’affluence décrire uniquement la fréquentation.",
+      "references": [
+        "WCAG 2.2 — 4.1.3 Messages de statut",
+        "RGAA 4.1 — 7.5"
+      ]
     },
     {
       "id": "A11Y-002",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Image du plan d'acces sans attribut alt",
-      "file": "public/index.html",
-      "line": 68,
-      "evidence": "<img src=\"img/plan.svg\" width=\"480\" height=\"300\">  (le SVG contient le texte « Piscine » et « Arrêt Piscine (21, 64) »; l'adresse et les lignes de bus sont deja en texte ligne 67)",
+      "title": "Le rechargement de la liste détruit le bouton qui détenait le focus",
+      "file": "public/js/app.js",
+      "line": 23,
+      "evidence": "liste.innerHTML = \"\"; reconstruit toute la liste; reserver() appelle chargerCreneaux() après la réponse (ligne 52), ce qui retire du DOM le bouton activé et laisse le focus sans cible de continuation définie.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ajouter une alternative textuelle: `<img src=\"img/plan.svg\" width=\"480\" height=\"300\" alt=\"Plan: la piscine est au nord-est du carrefour, l'arret Piscine (bus 21 et 64) est au sud-ouest du carrefour\">` (ou `alt=\"\"` si le paragraphe precedent est juge suffisant).",
-      "references": ["WCAG 2.2 — 1.1.1 Contenu non textuel (A)", "RGAA 4.1 — 1.1"]
+      "remediation": "Après le rechargement, replacer le focus sur le bouton correspondant s’il existe, ou sur le message de statut de réservation.",
+      "references": [
+        "WCAG 2.2 — 2.4.3 Parcours du focus",
+        "RGAA 4.1 — 7.3"
+      ]
     },
     {
       "id": "A11Y-003",
       "axe": "a11y",
-      "severity": "medium",
-      "title": "Image du plan en largeur fixe (480 px): debordement horizontal en reflow 320 px",
+      "severity": "low",
+      "title": "Le plan fixe à 480 px peut provoquer un défilement horizontal sur petit écran",
       "file": "public/index.html",
       "line": 68,
-      "evidence": "<img src=\"img/plan.svg\" width=\"480\" height=\"300\">  — style.css ne contient aucune regle `img { max-width: 100% }` (seules `.separateur` et `progress` ont une largeur). A 320 px de viewport, main = 320 - 2×1rem < 480 px.",
+      "evidence": "<img src=\"img/plan.svg\" width=\"480\" height=\"300\">; le document réserve des marges horizontales dans main et aucun style max-width pour cette image n’est défini dans la feuille de style.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ajouter dans style.css: `img { max-width: 100%; height: auto; }` pour que le plan s'adapte a la largeur du conteneur sans defilement horizontal.",
-      "references": ["WCAG 2.2 — 1.4.10 Redimensionnement (reflow) (AA)", "RGAA 4.1 — 10.11"]
-    },
-    {
-      "id": "A11Y-004",
-      "axe": "a11y",
-      "severity": "medium",
-      "title": "Messages de statut mal places et ecrases: confirmation de reservation dans le bloc « Affluence »",
-      "file": "public/js/app.js",
-      "line": 50,
-      "evidence": "document.getElementById(\"texte-affluence\").textContent =\n    reponse.ok ? \"Créneau réservé.\" : \"Ce créneau n'est plus disponible.\";\n--- index.html:47: <p id=\"texte-affluence\" aria-live=\"polite\">Chargement…</p>\n--- app.js:58: setInterval(chargerAffluence, 60 * 1000);  (reecrit le meme paragraphe toutes les 60 s)\n--- app.js:21-22 (chargerCreneaux): aucun try/catch, aucun message si le chargement echoue; changement du tri (#tri) sans annonce du nombre de resultats.",
-      "source": "llm",
-      "confidence": "likely",
-      "remediation": "Creer une region de statut dediee dans la section Reserver un creneau (`<p id=\"statut-creneaux\" role=\"status\"></p>` apres le select) et y ecrire « Créneau réservé. », « Ce créneau n'est plus disponible. », les erreurs de chargement (try/catch dans chargerCreneaux) et « N créneaux affichés » apres un changement de tri. Laisser #texte-affluence a l'affluence seule.",
-      "references": ["WCAG 2.2 — 4.1.3 Messages de statut (AA)", "WCAG 2.2 — 3.3.1 Identification des erreurs (A)", "RGAA 4.1 — 7.5"]
-    },
-    {
-      "id": "A11Y-005",
-      "axe": "a11y",
-      "severity": "medium",
-      "title": "Focus clavier perdu apres reservation: la liste de boutons est recreee",
-      "file": "public/js/app.js",
-      "line": 23,
-      "evidence": "liste.innerHTML = \"\";\n  for (const c of creneaux) { ... liste.appendChild(li); }\n--- app.js:52 (fin de reserver): chargerCreneaux();  — le bouton « Réserver » qui avait le focus est detruit, le focus retombe sur <body>.",
-      "source": "llm",
-      "confidence": "likely",
-      "remediation": "Apres la reconstruction, replacer le focus: memoriser `c.id` du bouton active puis `liste.querySelector('[data-id=\"' + id + '\"] button')?.focus()` (ou, a defaut, sur le champ #statut-creneaux avec tabindex=\"-1\"). Ajouter `li.dataset.id = c.id` lors de la creation.",
-      "references": ["WCAG 2.2 — 2.4.3 Parcours du focus (A)", "RGAA 4.1 — 7.3"]
-    },
-    {
-      "id": "A11Y-006",
-      "axe": "a11y",
-      "severity": "low",
-      "title": "Jauge d'affluence: max fixe a 180 et pas de valeur textuelle pour la progression",
-      "file": "public/index.html",
-      "line": 48,
-      "evidence": "<progress id=\"jauge-affluence\" max=\"180\" value=\"0\" aria-labelledby=\"titre-affluence\"></progress>\n--- app.js:12: document.getElementById(\"jauge-affluence\").value = presents;  (max jamais synchronise avec `capacite`; aucun aria-valuetext)",
-      "source": "llm",
-      "confidence": "possible",
-      "remediation": "Synchroniser le max et fournir une valeur lisible: `jauge.max = capacite; jauge.value = presents; jauge.setAttribute('aria-valuetext', presents + ' nageurs sur ' + capacite + ' places');`.",
-      "references": ["WCAG 2.2 — 4.1.2 Nom, role et valeur (A)", "RGAA 4.1 — 7.1"]
-    },
-    {
-      "id": "A11Y-007",
-      "axe": "a11y",
-      "severity": "low",
-      "title": "Plan SVG: elements graphiques informatifs peu contrastes (route 1.90:1, arret 1.81:1)",
-      "file": "public/img/plan.svg",
-      "line": 1,
-      "evidence": "<path d=\"M0 150h480M240 0v300\" stroke=\"#9fb6c6\" stroke-width=\"18\"/> sur fond fill=\"#eef4f8\" => 1.90:1 ; <circle cx=\"215\" cy=\"175\" r=\"10\" fill=\"#f2a900\"/> sur #eef4f8 => 1.81:1 (calcules avec scripts/contrast.py; seuil 3:1). Les textes du plan sont conformes (#fff/#0b4f7c 8.66:1, #1c1c1c/#eef4f8 15.36:1).",
-      "source": "llm",
-      "confidence": "possible",
-      "remediation": "Foncer les routes (ex. `#5f7f94`) et le marqueur d'arret (ex. `#b36b00` ou contour `#1c1c1c`) pour atteindre >= 3:1 contre `#eef4f8`; l'arret est deja nomme par du texte, d'ou la gravite faible.",
-      "references": ["WCAG 2.2 — 1.4.11 Contraste du contenu non textuel (AA)", "RGAA 4.1 — 3.3"]
+      "remediation": "Ajouter max-width: 100% et height: auto aux images de contenu, puis vérifier le reflow à 320 pixels.",
+      "references": [
+        "WCAG 2.2 — 1.4.10 Redimensionnement (AA)",
+        "RGAA 4.1 — 10.11"
+      ]
     }
   ]
 }

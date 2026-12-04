@@ -1,0 +1,454 @@
+{
+  "project": "projets/audit-05-piscine",
+  "audit": "audit-05-piscine",
+  "generated_at": "2026-12-04T15:53:53+00:00",
+  "line_tolerance": 5,
+  "audits": [
+    {
+      "id": "20261204-152807-audit-05-piscine",
+      "date": "2026-12-04T14:28:07Z",
+      "model": "Claude Sonnet 5.5",
+      "origin": "cli",
+      "results_dir": "history/20261204-152807-audit-05-piscine/results",
+      "rejected": 0,
+      "current": false,
+      "total": 23,
+      "by_severity": {
+        "high": 2,
+        "medium": 10,
+        "low": 7,
+        "info": 4
+      },
+      "by_axe": {
+        "security": 10,
+        "a11y": 7,
+        "green": 6
+      },
+      "by_source": {
+        "outil": 3,
+        "llm": 20
+      },
+      "by_confidence": {
+        "confirmed": 1,
+        "likely": 17,
+        "possible": 5
+      },
+      "shared": 19,
+      "unique": 4,
+      "unique_findings": [
+        {
+          "id": "A11Y-006",
+          "axe": "a11y",
+          "severity": "low",
+          "title": "Jauge d'affluence: max fixe a 180 et pas de valeur textuelle pour la progression",
+          "file": "public/index.html",
+          "line": 48,
+          "source": "llm",
+          "confidence": "possible"
+        },
+        {
+          "id": "A11Y-007",
+          "axe": "a11y",
+          "severity": "low",
+          "title": "Plan SVG: elements graphiques informatifs peu contrastes (route 1.90:1, arret 1.81:1)",
+          "file": "public/img/plan.svg",
+          "line": 1,
+          "source": "llm",
+          "confidence": "possible"
+        },
+        {
+          "id": "GREEN-003",
+          "axe": "green",
+          "severity": "info",
+          "title": "Images hors premier écran sans loading=\"lazy\" (plan.svg, vague.svg)",
+          "file": "public/index.html",
+          "line": 68,
+          "source": "llm",
+          "confidence": "likely"
+        },
+        {
+          "id": "GREEN-006",
+          "axe": "green",
+          "severity": "info",
+          "title": "Bonnes pratiques d'écoconception déjà en place (compression, cache, pagination, requêtes préparées)",
+          "file": "src/server.js",
+          "line": 18,
+          "source": "llm",
+          "confidence": "likely"
+        }
+      ],
+      "missed_grave": 0,
+      "missed_grave_findings": [],
+      "critique": {
+        "id": "20261204-152807-audit-05-piscine-critique",
+        "note": "6",
+        "file": "history/20261204-152807-audit-05-piscine-critique/results/CRITIQUE.md"
+      }
+    },
+    {
+      "id": "20261204-100201-audit-05-piscine-codex",
+      "date": "2026-12-04T10:02:01+01:00",
+      "model": "codex",
+      "origin": "codex",
+      "results_dir": "history/20261204-100201-audit-05-piscine-codex/results",
+      "rejected": 0,
+      "current": true,
+      "total": 8,
+      "by_severity": {
+        "high": 1,
+        "medium": 4,
+        "low": 3
+      },
+      "by_axe": {
+        "security": 3,
+        "a11y": 3,
+        "green": 2
+      },
+      "by_source": {
+        "outil": 2,
+        "llm": 6
+      },
+      "by_confidence": {
+        "confirmed": 1,
+        "likely": 6,
+        "possible": 1
+      },
+      "shared": 6,
+      "unique": 2,
+      "unique_findings": [
+        {
+          "id": "SEC-002",
+          "axe": "security",
+          "severity": "medium",
+          "title": "Le compte de démonstration expose un identifiant et un mot de passe connus",
+          "file": "scripts/initialiser.js",
+          "line": 1,
+          "source": "semgrep",
+          "confidence": "likely"
+        },
+        {
+          "id": "GREEN-001",
+          "axe": "green",
+          "severity": "low",
+          "title": "L’interface ne demande jamais les pages au-delà des 20 premiers créneaux",
+          "file": "public/js/app.js",
+          "line": 21,
+          "source": "llm",
+          "confidence": "likely"
+        }
+      ],
+      "missed_grave": 1,
+      "missed_grave_findings": [
+        {
+          "id": "SEC-002",
+          "axe": "security",
+          "severity": "high",
+          "title": "Réservation sans limite ni unicité : un nageur peut vider tous les créneaux",
+          "file": "src/routes/creneaux.js",
+          "line": 26,
+          "source": "llm",
+          "confidence": "likely"
+        }
+      ],
+      "critique": null
+    },
+    {
+      "id": "20261204-093719-audit-05-piscine",
+      "date": "2026-12-04T09:37:19.954Z",
+      "model": "claude-opus-5-5",
+      "origin": "import",
+      "results_dir": "history/20261204-093719-audit-05-piscine/results",
+      "rejected": 0,
+      "current": false,
+      "total": 19,
+      "by_severity": {
+        "high": 2,
+        "medium": 4,
+        "low": 9,
+        "info": 4
+      },
+      "by_axe": {
+        "security": 10,
+        "a11y": 4,
+        "green": 5
+      },
+      "by_source": {
+        "outil": 4,
+        "llm": 15
+      },
+      "by_confidence": {
+        "confirmed": 2,
+        "likely": 15,
+        "possible": 2
+      },
+      "shared": 19,
+      "unique": 0,
+      "unique_findings": [],
+      "missed_grave": 0,
+      "missed_grave_findings": [],
+      "critique": {
+        "id": "20261204-164128-audit-05-piscine-critique",
+        "note": "6",
+        "file": "history/20261204-164128-audit-05-piscine-critique/results/CRITIQUE.md"
+      }
+    }
+  ],
+  "fix_runs": [
+    {
+      "id": "20261204-164943-audit-05-piscine-fix",
+      "date": "2026-12-04T15:49:43Z",
+      "model": "claude-sonnet-5-5",
+      "origin": "ui",
+      "based_on_audit": "20261204-100201-audit-05-piscine-codex",
+      "current": true,
+      "fixes_dir": "history/20261204-164943-audit-05-piscine-fix/fixes",
+      "total": 6,
+      "verification": {
+        "verified": 1,
+        "untested": 5
+      },
+      "fixes": [
+        {
+          "finding_id": "SEC-001",
+          "severity": "high",
+          "axe": "security",
+          "message": "Met à jour compression vers 1.8.2",
+          "verification": "verified",
+          "diff": "history/20261204-164943-audit-05-piscine-fix/fixes/SEC-001.diff"
+        },
+        {
+          "finding_id": "SEC-002",
+          "severity": "medium",
+          "axe": "security",
+          "message": "Rend le compte de démonstration opt-in avec un mot de passe fourni hors du dépôt",
+          "verification": "untested",
+          "diff": "history/20261204-164943-audit-05-piscine-fix/fixes/SEC-002.diff"
+        },
+        {
+          "finding_id": "SEC-003",
+          "severity": "medium",
+          "axe": "security",
+          "message": "Refuse au démarrage un secret JWT d'exemple ou trop court",
+          "verification": "untested",
+          "diff": "history/20261204-164943-audit-05-piscine-fix/fixes/SEC-003.diff"
+        },
+        {
+          "finding_id": "A11Y-001",
+          "severity": "medium",
+          "axe": "a11y",
+          "message": "Annonce le résultat de la réservation dans une région de statut dédiée",
+          "verification": "untested",
+          "diff": "history/20261204-164943-audit-05-piscine-fix/fixes/A11Y-001.diff"
+        },
+        {
+          "finding_id": "A11Y-002",
+          "severity": "medium",
+          "axe": "a11y",
+          "message": "Replace le focus sur le bouton du créneau après le rechargement de la liste",
+          "verification": "untested",
+          "diff": "history/20261204-164943-audit-05-piscine-fix/fixes/A11Y-002.diff"
+        },
+        {
+          "finding_id": "GREEN-002",
+          "severity": "low",
+          "axe": "green",
+          "message": "Revalide la liste des créneaux au lieu de la mettre en cache 60 secondes",
+          "verification": "untested",
+          "diff": "history/20261204-164943-audit-05-piscine-fix/fixes/GREEN-002.diff"
+        }
+      ]
+    },
+    {
+      "id": "20261204-163348-audit-05-piscine-fix",
+      "date": "2026-12-04T15:33:48Z",
+      "model": "claude-sonnet-5-5",
+      "origin": "ui",
+      "based_on_audit": "20261204-152807-audit-05-piscine",
+      "current": false,
+      "fixes_dir": "history/20261204-163348-audit-05-piscine-fix/fixes",
+      "total": 6,
+      "verification": {
+        "verified": 2,
+        "untested": 4
+      },
+      "fixes": [
+        {
+          "finding_id": "SEC-001",
+          "severity": "high",
+          "axe": "security",
+          "message": "passe compression en 1.8.2",
+          "verification": "verified",
+          "diff": "history/20261204-163348-audit-05-piscine-fix/fixes/SEC-001.diff"
+        },
+        {
+          "finding_id": "SEC-002",
+          "severity": "high",
+          "axe": "security",
+          "message": "limite les réservations : unicité, plafond, créneaux futurs et limiteur de débit",
+          "verification": "untested",
+          "diff": "history/20261204-163348-audit-05-piscine-fix/fixes/SEC-002.diff"
+        },
+        {
+          "finding_id": "SEC-003",
+          "severity": "medium",
+          "axe": "security",
+          "message": "ne crée le compte de démonstration que si DEMO_PASSWORD est fournie",
+          "verification": "verified",
+          "diff": "history/20261204-163348-audit-05-piscine-fix/fixes/SEC-003.diff"
+        },
+        {
+          "finding_id": "SEC-004",
+          "severity": "medium",
+          "axe": "security",
+          "message": "compare un hash factice quand l'e-mail est inconnu",
+          "verification": "untested",
+          "diff": "history/20261204-163348-audit-05-piscine-fix/fixes/SEC-004.diff"
+        },
+        {
+          "finding_id": "A11Y-001",
+          "severity": "medium",
+          "axe": "a11y",
+          "message": "contraste l'indicateur de focus sur fond clair et sur le bandeau bleu",
+          "verification": "untested",
+          "diff": "history/20261204-163348-audit-05-piscine-fix/fixes/A11Y-001.diff"
+        },
+        {
+          "finding_id": "A11Y-002",
+          "severity": "medium",
+          "axe": "a11y",
+          "message": "ajoute une alternative textuelle au plan d'accès",
+          "verification": "untested",
+          "diff": "history/20261204-163348-audit-05-piscine-fix/fixes/A11Y-002.diff"
+        }
+      ]
+    },
+    {
+      "id": "20261204-154434-audit-05-piscine-fix",
+      "date": "2026-12-04T14:44:34Z",
+      "model": "Antigravity (Gemini 4 Neon)",
+      "origin": "cli",
+      "based_on_audit": "20261204-152807-audit-05-piscine",
+      "current": false,
+      "fixes_dir": "history/20261204-154434-audit-05-piscine-fix/fixes",
+      "total": 6,
+      "verification": {
+        "verified": 1,
+        "untested": 5
+      },
+      "fixes": [
+        {
+          "finding_id": "SEC-001",
+          "severity": "high",
+          "axe": "security",
+          "message": "Met à jour compression vers 1.8.2 pour corriger GHSA-vc2v-76pw-4v95",
+          "verification": "verified",
+          "diff": "history/20261204-154434-audit-05-piscine-fix/fixes/SEC-001.diff"
+        },
+        {
+          "finding_id": "SEC-002",
+          "severity": "high",
+          "axe": "security",
+          "message": "Ajoute unicité, plafond par nageur, filtre futur et rate limit sur les réservations",
+          "verification": "untested",
+          "diff": "history/20261204-154434-audit-05-piscine-fix/fixes/SEC-002.diff"
+        },
+        {
+          "finding_id": "SEC-003",
+          "severity": "medium",
+          "axe": "security",
+          "message": "Supprime le compte de démonstration à mot de passe connu du script d'initialisation",
+          "verification": "untested",
+          "diff": "history/20261204-154434-audit-05-piscine-fix/fixes/SEC-003.diff"
+        },
+        {
+          "finding_id": "SEC-004",
+          "severity": "medium",
+          "axe": "security",
+          "message": "Exécute bcrypt.compare sur un hash factice pour éviter l'énumération par temps de réponse",
+          "verification": "untested",
+          "diff": "history/20261204-154434-audit-05-piscine-fix/fixes/SEC-004.diff"
+        },
+        {
+          "finding_id": "A11Y-001",
+          "severity": "medium",
+          "axe": "a11y",
+          "message": "Renforce le contraste du focus clavier sur fond blanc et conserve l'ambre sur l'en-tête",
+          "verification": "untested",
+          "diff": "history/20261204-154434-audit-05-piscine-fix/fixes/A11Y-001.diff"
+        },
+        {
+          "finding_id": "A11Y-002",
+          "severity": "medium",
+          "axe": "a11y",
+          "message": "Ajoute une alternative textuelle descriptive au plan d'accès",
+          "verification": "untested",
+          "diff": "history/20261204-154434-audit-05-piscine-fix/fixes/A11Y-002.diff"
+        }
+      ]
+    },
+    {
+      "id": "20261204-152000-audit-05-piscine-fix",
+      "date": "2026-12-04T14:17:39Z",
+      "model": "Antigravity (Gemini 4 Neon)",
+      "origin": "import",
+      "based_on_audit": null,
+      "current": false,
+      "fixes_dir": "history/20261204-152000-audit-05-piscine-fix/fixes",
+      "total": 6,
+      "verification": {
+        "verified": 1,
+        "untested": 5
+      },
+      "fixes": [
+        {
+          "finding_id": "SEC-001",
+          "severity": "high",
+          "axe": "security",
+          "message": "Met à jour compression vers 1.8.2 pour corriger GHSA-vc2v-76pw-4v95",
+          "verification": "verified",
+          "diff": "history/20261204-152000-audit-05-piscine-fix/fixes/SEC-001.diff"
+        },
+        {
+          "finding_id": "A11Y-001",
+          "severity": "high",
+          "axe": "a11y",
+          "message": "Ajoute une alternative textuelle descriptive au plan d'accès",
+          "verification": "untested",
+          "diff": "history/20261204-152000-audit-05-piscine-fix/fixes/A11Y-001.diff"
+        },
+        {
+          "finding_id": "SEC-002",
+          "severity": "medium",
+          "axe": "security",
+          "message": "Configure trust proxy et ajoute un limiteur par compte sur la connexion",
+          "verification": "untested",
+          "diff": "history/20261204-152000-audit-05-piscine-fix/fixes/SEC-002.diff"
+        },
+        {
+          "finding_id": "SEC-003",
+          "severity": "medium",
+          "axe": "security",
+          "message": "Empêche les réservations en double, plafonne par nageur et ajoute un rate limit",
+          "verification": "untested",
+          "diff": "history/20261204-152000-audit-05-piscine-fix/fixes/SEC-003.diff"
+        },
+        {
+          "finding_id": "A11Y-002",
+          "severity": "medium",
+          "axe": "a11y",
+          "message": "Renforce le contraste du focus clavier sur fond blanc et conserve l'ambre sur l'en-tête",
+          "verification": "untested",
+          "diff": "history/20261204-152000-audit-05-piscine-fix/fixes/A11Y-002.diff"
+        },
+        {
+          "finding_id": "A11Y-003",
+          "severity": "medium",
+          "axe": "a11y",
+          "message": "Restaure le focus clavier sur le créneau ou le titre de section après une réservation",
+          "verification": "untested",
+          "diff": "history/20261204-152000-audit-05-piscine-fix/fixes/A11Y-003.diff"
+        }
+      ]
+    }
+  ]
+}

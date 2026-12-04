@@ -1,0 +1,23 @@
+{
+  "id": "20261204-165139-audit-finale-compare",
+  "kind": "compare",
+  "project": "projets/audit-finale",
+  "audit": "audit-finale",
+  "model": "sonnet",
+  "replay": false,
+  "started_at": "2026-12-04T15:51:39Z",
+  "status": "done",
+  "based_on_scanned_at": "2026-12-04T09:36:19.955Z",
+  "exit_code": 0,
+  "ended_at": "2026-12-04T15:53:23.487Z",
+  "cost_usd": 0.454577,
+  "model_id": "claude-sonnet-5-5",
+  "permission_denials": 1,
+  "agents": {
+    "arbitre": "completed"
+  },
+  "comparison": {
+    "best_audit": "20261204-093619-audit-finale",
+    "best_fix": "20261204-155840-audit-finale-fix"
+  }
+}
