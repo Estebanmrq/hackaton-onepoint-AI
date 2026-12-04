@@ -1,0 +1,20 @@
+{
+  "id": "20261204-152000-audit-05-piscine-fix",
+  "kind": "fix",
+  "project": "projets/audit-05-piscine",
+  "audit": "audit-05-piscine",
+  "model": "Antigravity (Gemini 4 Neon)",
+  "model_id": null,
+  "imported": true,
+  "archived": true,
+  "based_on_scanned_at": "2026-12-04T09:37:34Z",
+  "started_at": "2026-12-04T14:17:39Z",
+  "ended_at": "2026-12-04T14:20:04Z",
+  "status": "done",
+  "fixes": {
+    "verified": 1,
+    "not_fixed": 0,
+    "untested": 5,
+    "total": 6
+  }
+}

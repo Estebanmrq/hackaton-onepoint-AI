@@ -5,7 +5,7 @@ Un dossier par dépôt audité. Les rapports **obligatoires** sont `audit-finale
 | Audit | Cible | Scan | 🔴 critical | 🟠 high | 🟡 medium | 🔵 low | ⚪ info | Total |
 |---|---|---|---:|---:|---:|---:|---:|---:|
 | [audit-finale](audit-finale/REPORT.md) | `projets/audit-finale` | 2026-12-04T14:01:35Z | 3 | 14 | 17 | 4 | 0 | **38** |
-| [audit-05-piscine](audit-05-piscine/REPORT.md) | `projets/audit-05-piscine` | 2026-12-04T09:37:34Z | 0 | 2 | 4 | 9 | 4 | **19** |
+| [audit-05-piscine](audit-05-piscine/REPORT.md) | `projets/audit-05-piscine` | 2026-12-04T14:28:07Z | 0 | 2 | 10 | 7 | 4 | **23** |
 | [04-poseeeee-au-spa](04-poseeeee-au-spa/REPORT.md) | `projets/04-poseeeee-au-spa` | 2026-12-04T13:04:46Z | 3 | 12 | 19 | 7 | 0 | **41** |
 | [audit-00-echauffement](audit-00-echauffement/REPORT.md) | `projets/audit-00-echauffement` | 2026-12-04T10:03:11Z | 0 | 7 | 9 | 1 | 0 | **17** |
 | [audit-01-vitrine](audit-01-vitrine/REPORT.md) | `projets/audit-01-vitrine` | 2026-12-04T13:48:21Z | 3 | 14 | 19 | 6 | 0 | **42** |

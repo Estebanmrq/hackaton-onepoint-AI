@@ -6,7 +6,7 @@
   },
   "repo": {
     "total_files": 16,
-    "total_kb": 68
+    "total_kb": 15
   },
   "heavy_images": [],
   "images_summary": {
@@ -80,9 +80,9 @@
     "js": 7,
     "svg": 3,
     "html": 2,
-    "md": 1,
-    "json": 1,
     "example": 1,
+    "json": 1,
+    "md": 1,
     "css": 1
   }
 }

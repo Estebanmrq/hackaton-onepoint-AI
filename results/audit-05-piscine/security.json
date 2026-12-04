@@ -1,176 +1,137 @@
 {
   "axe": "security",
   "target": "projets/audit-05-piscine",
-  "notes": "Outils : trivy ok (aucun lockfile, donc 0 dépendance et 0 secret détectés), semgrep ok (3 résultats : 1 gardé, 2 écartés), osv-scanner no-manifest (osv.json absent), osv-api ok (1 paquet vulnérable sur 7 dépendances directes : compression ; bcrypt 5.1.1, better-sqlite3 11.7.0, express 4.21.2, express-rate-limit 7.4.1, helmet 8.0.0 et jsonwebtoken 9.0.2 n'ont aucune vulnérabilité OSV à la version épinglée). Périmètre : les 17 fichiers de la cible ont été lus (src/, scripts/, public/, package.json, .env.example, README). Écartés : semgrep express-check-csurf-middleware-usage (src/server.js:14), car l'authentification passe par un jeton Bearer dans l'en-tête Authorization lu depuis sessionStorage, sans aucun cookie, donc la CSRF ne s'applique pas ; semgrep cors-misconfiguration (src/server.js:23), car l'Origin n'est renvoyée que si elle figure exactement dans la liste blanche ORIGINES_AUTORISEES, sans Access-Control-Allow-Credentials : faux positif ; eslint (devDependency) ; la fixture de tests/creneaux.test.js (mot de passe de test, pas un secret réel) ; le JWT_SECRET de .env.example (valeur d'exemple, traitée seulement comme défaut accepté en SEC-009). Pas de fichier .env, *.pem, *.key ni config* commité. Points positifs vérifiés : helmet, requêtes SQL préparées, bcrypt, algorithme JWT épinglé à HS256, textContent côté client, gestionnaire d'erreurs sans stack trace, écoute sur 127.0.0.1. Limites : sans lockfile, les dépendances transitives ne sont pas analysées ; la correspondance entre le hash bcrypt du compte de démo et le mot de passe du commentaire n'a pas été vérifiée (pas d'exécution) ; CVE-2026-87776 provient de l'API OSV et n'a pas été recoupée par une autre source.",
+  "notes": "Périmètre lu intégralement : package.json, .env.example, README.md, scripts/initialiser.js, src/** (server, db, middleware, routes), public/** (index.html, mentions.html, js/app.js, css, svg). tests/ et devDependencies (eslint) hors périmètre. Aucun .github/ ni .gitlab-ci.yml (pas de CI/CD à auditer). trivy.json et semgrep.json proviennent d'un scan précédent (Trivy 0.76.2 / Semgrep 1.186.0) du MÊME code (cible inchangée : git status propre sur projets/audit-05-piscine, HEAD b24e4b4 selon scan_meta.json ; le brief mentionnait 92f7b41) ; trivy/semgrep ne sont pas installés sur ce poste Windows, ils n'ont donc pas été relancés. osv-api ok (1 paquet vulnérable : compression) ; osv-scanner no-manifest (pas de lockfile). Trivy : aucun résultat (ni vulnérabilité, ni secret, ni misconfiguration). Semgrep : 3 résultats, 1 retenu (SEC-003) et 2 écartés comme faux positifs : (a) express-check-csurf-middleware-usage (server.js:14) : l'authentification passe par l'en-tête Authorization: Bearer (jeton en sessionStorage), pas par cookie, donc pas de CSRF exploitable ; (b) cors-misconfiguration (server.js:23) : l'origine reflétée est d'abord validée contre une liste blanche (ORIGINES_AUTORISEES), ce n'est pas une réflexion libre. Revue manuelle : pas d'injection SQL (requêtes préparées ; ORDER BY via liste blanche, voir SEC-008 pour le contournement par clé de prototype), pas de XSS (textContent/append uniquement, innerHTML = \"\" sans donnée), pas de secret réel commité, JWT vérifié avec algorithms HS256 explicite, helmet actif, pas d'IDOR (l'identifiant du nageur vient du jeton). Limites : analyse statique seulement, rien exécuté ; configuration de déploiement (proxy inverse, TLS, JWT_SECRET réel) non visible ; public/connexion.html référencé par app.js n'existe pas dans le dépôt (page de connexion non auditable).",
   "findings": [
     {
       "id": "SEC-001",
       "axe": "security",
       "severity": "high",
-      "title": "compression@1.7.5 vulnérable à un déni de service par fuite mémoire (GHSA-vc2v-76pw-4v95)",
+      "title": "compression 1.7.5 : déni de service par fuite mémoire (GHSA-vc2v-76pw-4v95)",
       "file": "package.json",
       "line": 18,
-      "evidence": "package.json:18 \"compression\": \"1.7.5\" (version exacte, pinned=true, package.json sans lockfile). API OSV : 1 vulnérabilité, GHSA-vc2v-76pw-4v95 / CVE-2026-87776, \"compression vulnerable to Denial of Service via memory leak on premature response close\", severity HIGH, CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H (7.5), corrigée en 1.8.2. Dépendance directe utilisée globalement : src/server.js:18 `app.use(compression());`. Toutes les réponses (fichiers statiques et API, sans authentification) passent par le middleware. Gravité maintenue : l'écoute sur 127.0.0.1 (server.js:39) suppose un reverse proxy, mais celui-ci propage par défaut les fermetures prématurées du client (ex. nginx proxy_ignore_client_abort off).",
+      "evidence": "package.json:18  \"compression\": \"1.7.5\"  (version exacte, sans lockfile) ; utilisé dans src/server.js:18 `app.use(compression());` sur toutes les réponses. OSV : GHSA-vc2v-76pw-4v95 / CVE-2026-87776, HIGH, CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H, corrigé en 1.8.2 : « compression vulnerable to Denial of Service via memory leak on premature response close ».",
       "source": "osv-api",
       "confidence": "confirmed",
-      "remediation": "Passer compression à 1.8.2 ou plus (\"compression\": \"1.8.2\"), générer et commiter le package-lock.json, puis relancer le scan.",
-      "references": [
-        "GHSA-vc2v-76pw-4v95",
-        "CVE-2026-87776",
-        "CWE-401",
-        "OWASP A06:2021"
-      ]
+      "remediation": "Passer à \"compression\": \"1.8.2\" (ou plus récent) dans package.json, régénérer et commiter le lockfile (npm install --package-lock-only), puis relancer les tests.",
+      "references": ["GHSA-vc2v-76pw-4v95", "CVE-2026-87776", "CWE-401", "OWASP A06:2021"]
     },
     {
       "id": "SEC-002",
       "axe": "security",
-      "severity": "medium",
-      "title": "Limiteur de connexion partagé par tous les clients derrière le proxy : blocage du login par un anonyme",
-      "file": "src/routes/auth.js",
-      "line": 8,
-      "evidence": "src/routes/auth.js:8 `const limiteur = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: \"draft-7\", legacyHeaders: false });` (clé par défaut : req.ip) ; src/server.js:39 `app.listen(port, \"127.0.0.1\", function () {` ; aucun `app.set(\"trust proxy\", ...)` dans la cible (grep). Comme l'application n'écoute que sur 127.0.0.1, tout accès public passe par un reverse proxy local. req.ip vaut alors 127.0.0.1 pour tous les nageurs, et le quota de 10 tentatives par 15 minutes devient global : 10 POST /api/auth/connexion anonymes toutes les 15 minutes renvoient 429 à tout le monde. Dépend du déploiement derrière un proxy.",
+      "severity": "high",
+      "title": "Réservation sans limite ni unicité : un nageur peut vider tous les créneaux",
+      "file": "src/routes/creneaux.js",
+      "line": 26,
+      "evidence": "const reserver = db.transaction(function (creneauId, nageurId) {\n  const maj = db.prepare(\"UPDATE creneaux SET places_restantes = places_restantes - 1 WHERE id = ? AND places_restantes > 0\")\n    .run(creneauId);\n  if (maj.changes === 0) return false;\n  db.prepare(\"INSERT INTO reservations (creneau_id, nageur_id) VALUES (?, ?)\").run(creneauId, nageurId);\n(creneaux.js:26-31). Aucune contrainte UNIQUE(creneau_id, nageur_id) dans scripts/initialiser.js:7 (`CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, creneau_id INTEGER, nageur_id INTEGER)`), aucun quota par nageur, aucun rate-limit sur POST /:id/reservation (creneaux.js:34), aucune vérification que le créneau est futur (la liste filtre `debut >= datetime('now')` mais pas la réservation) ni route d'annulation. Un compte authentifié (ex. le compte de démonstration, SEC-003) peut boucler sur POST /api/creneaux/<id>/reservation jusqu'à places_restantes = 0.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Déclarer le proxy dans src/server.js avant les routes : `app.set(\"trust proxy\", 1);` (nombre exact de proxys de confiance). Ajouter un second limiteur par compte (keyGenerator sur l'e-mail normalisé) pour freiner le bruteforce distribué sans bloquer tous les utilisateurs.",
-      "references": [
-        "CWE-645",
-        "CWE-348",
-        "OWASP A07:2021"
-      ]
+      "remediation": "Ajouter une contrainte UNIQUE(creneau_id, nageur_id) (et FOREIGN KEY) sur reservations ; dans la transaction, refuser avec 409 si le nageur a déjà réservé ce créneau, plafonner le nombre de réservations actives par nageur, vérifier `debut >= datetime('now')`, appliquer un express-rate-limit sur la route de réservation et prévoir une route d'annulation qui restitue la place.",
+      "references": ["CWE-770", "CWE-799", "OWASP A04:2021"]
     },
     {
       "id": "SEC-003",
       "axe": "security",
       "severity": "medium",
-      "title": "Réservations sans limite par nageur : un seul compte peut vider toutes les places",
-      "file": "src/routes/creneaux.js",
-      "line": 27,
-      "evidence": "src/routes/creneaux.js:27-30 :\n  const maj = db.prepare(\"UPDATE creneaux SET places_restantes = places_restantes - 1 WHERE id = ? AND places_restantes > 0\")\n    .run(creneauId);\n  if (maj.changes === 0) return false;\n  db.prepare(\"INSERT INTO reservations (creneau_id, nageur_id) VALUES (?, ?)\").run(creneauId, nageurId);\nscripts/initialiser.js:7 `CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, creneau_id INTEGER, nageur_id INTEGER);` sans UNIQUE(creneau_id, nageur_id). La route `router.post(\"/:id/reservation\", authentifier, ...)` (ligne 34) n'a ni limiteur ni contrôle de doublon, et l'UPDATE ne vérifie pas `debut >= datetime('now')`. Un utilisateur authentifié qui rappelle la route en boucle prend toutes les places de tous les créneaux, y compris les créneaux passés. Avec le compte de démo (SEC-004), l'attaque ne demande aucun compte légitime.",
-      "source": "llm",
+      "title": "Compte de démonstration à mot de passe connu créé par le script d'initialisation",
+      "file": "scripts/initialiser.js",
+      "line": 13,
+      "evidence": "scripts/initialiser.js:1  // Crée le schéma et un compte de démonstration (mot de passe : demo***, à changer)\nscripts/initialiser.js:12-13  db.prepare(\"INSERT OR IGNORE INTO nageurs (email, mot_de_passe) VALUES (?, ?)\")\n  .run(\"demo@tilleuls.example\", \"$2b$***\");  (hash bcrypt masqué ; Semgrep generic.secrets.security.detected-bcrypt-hash, CWE-798, confidence LOW). Le mot de passe en clair figure dans le commentaire et le script est la procédure de démarrage du README (`node scripts/initialiser.js`).",
+      "source": "semgrep",
       "confidence": "likely",
-      "remediation": "Dans la transaction reserver, refuser si une réservation existe déjà pour (creneau_id, nageur_id), et ajouter la contrainte `UNIQUE(creneau_id, nageur_id)`. Plafonner le nombre de réservations actives par nageur, ajouter `AND debut >= datetime('now')` à l'UPDATE et appliquer un rateLimit sur POST /:id/reservation.",
-      "references": [
-        "CWE-799",
-        "CWE-840",
-        "OWASP A04:2021"
-      ]
+      "remediation": "Ne pas créer de compte par défaut avec un mot de passe public : le créer uniquement si une variable d'environnement (ex. DEMO_PASSWORD) est fournie, ou générer un mot de passe aléatoire affiché une seule fois ; supprimer le mot de passe du commentaire et ne jamais exécuter ce script en production.",
+      "references": ["CWE-798", "CWE-1392", "OWASP A07:2021"]
     },
     {
       "id": "SEC-004",
       "axe": "security",
-      "severity": "low",
-      "title": "Compte de démonstration avec mot de passe documenté créé par le script d'initialisation",
-      "file": "scripts/initialiser.js",
-      "line": 13,
-      "evidence": "semgrep generic.secrets.security.detected-bcrypt-hash (scripts/initialiser.js:13, CWE-798). Code : `.run(\"demo@tilleuls.example\", \"$2b$***\");` et ligne 1 : `// Crée le schéma et un compte de démonstration (mot de passe : demo***, à changer)`. Le hash bcrypt (coût 12) n'est pas un secret exploitable en soi. Le risque vient de l'identifiant par défaut : ce script est le seul moyen de créer le schéma, donc tout déploiement qui suit le README crée ce compte, et aucune route ne permet de changer le mot de passe. Impact limité à la réservation (cf. SEC-003). Le README (« Projet pédagogique : ne pas déployer ») réduit l'exposition. La correspondance du hash avec le mot de passe du commentaire n'a pas été vérifiée.",
-      "source": "semgrep",
+      "severity": "medium",
+      "title": "Énumération de comptes par temporisation sur la connexion (bcrypt sauté si e-mail inconnu)",
+      "file": "src/routes/auth.js",
+      "line": 18,
+      "evidence": "const nageur = parEmail.get(email.trim().toLowerCase());\nconst valide = nageur && (await bcrypt.compare(motDePasse, nageur.mot_de_passe));\nif (!valide) return res.status(401).json({ erreur: \"Identifiants incorrects\" });\n(auth.js:17-19). Le message est identique, mais bcrypt.compare (coût 12, ~200-300 ms) n'est exécuté que si l'e-mail existe : un e-mail inconnu répond quasi instantanément, un e-mail connu après le calcul du hash.",
+      "source": "llm",
       "confidence": "likely",
-      "remediation": "Ne créer le compte de démo que sur demande explicite hors production (ex. `if (process.env.CREER_COMPTE_DEMO === \"1\" && process.env.NODE_ENV !== \"production\")`). Générer le mot de passe aléatoirement à l'initialisation (crypto.randomBytes), l'afficher une seule fois et le retirer du commentaire.",
-      "references": [
-        "CWE-798",
-        "CWE-1392",
-        "OWASP A07:2021"
-      ]
+      "remediation": "Comparer systématiquement à un hash factice de même coût quand l'utilisateur n'existe pas : `const hash = nageur ? nageur.mot_de_passe : HASH_FACTICE; const valide = (await bcrypt.compare(motDePasse, hash)) && !!nageur;` (HASH_FACTICE calculé au démarrage avec le même coût).",
+      "references": ["CWE-204", "CWE-208", "OWASP A07:2021"]
     },
     {
       "id": "SEC-005",
       "axe": "security",
-      "severity": "low",
-      "title": "Aucun lockfile : dépendances transitives non figées et non analysées, `npm ci` du README échoue",
-      "file": "package.json",
-      "evidence": "raw/audit-05-piscine/osv_manifest.json : `\"manifest\": \"package.json\", \"lockfile\": false` ; scan_meta : osv-scanner `no-manifest` ; trivy.json ne contient aucun Results (aucune dépendance résolue). Aucun package-lock.json dans la cible (ls -la). README.md:11 `npm ci` exige un package-lock.json et échoue sans lui ; une installation par `npm install` résout les transitifs (dépendances d'express, de bcrypt, de better-sqlite3…) à la dernière version des ranges, sans traçabilité ni contrôle d'intégrité.",
-      "source": "scan.sh",
-      "confidence": "confirmed",
-      "remediation": "Générer le package-lock.json (`npm install --package-lock-only`), le commiter et installer en CI et en production avec `npm ci`. Relancer ensuite Trivy ou OSV-Scanner pour auditer les dépendances transitives.",
-      "references": [
-        "CWE-829",
-        "CWE-1104",
-        "OWASP A06:2021",
-        "OWASP A08:2021"
-      ]
+      "severity": "medium",
+      "title": "Jeton JWT valable 30 jours, non révocable, stocké dans sessionStorage",
+      "file": "src/routes/auth.js",
+      "line": 20,
+      "evidence": "src/routes/auth.js:20  const jeton = jwt.sign({ id: nageur.id }, process.env.JWT_SECRET, { algorithm: \"HS256\", expiresIn: \"30d\" });\npublic/js/app.js:40  const jeton = sessionStorage.getItem(\"jeton\");\nsrc/middleware/authentification.js:8  req.utilisateur = jwt.verify(jeton, process.env.JWT_SECRET, { algorithms: [\"HS256\"] }); (aucune vérification que le nageur existe encore, pas de liste de révocation, pas de route de déconnexion).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Réduire la durée à 15-60 min avec un jeton de rafraîchissement, ou utiliser un cookie de session httpOnly/secure/sameSite=strict (avec protection CSRF) ; vérifier l'existence du nageur dans le middleware et prévoir une révocation (version de jeton, liste noire) et une route de déconnexion.",
+      "references": ["CWE-613", "CWE-922", "OWASP A07:2021"]
     },
     {
       "id": "SEC-006",
       "axe": "security",
-      "severity": "low",
-      "title": "Énumération des e-mails par mesure du temps de réponse à la connexion",
+      "severity": "medium",
+      "title": "Limiteur de connexion par IP sans `trust proxy` : verrouillage global derrière un proxy inverse",
       "file": "src/routes/auth.js",
-      "line": 18,
-      "evidence": "src/routes/auth.js:17-19 :\n    const nageur = parEmail.get(email.trim().toLowerCase());\n    const valide = nageur && (await bcrypt.compare(motDePasse, nageur.mot_de_passe));\n    if (!valide) return res.status(401).json({ erreur: \"Identifiants incorrects\" });\nbcrypt.compare (coût 12, quelques centaines de ms) ne s'exécute que si l'e-mail existe. Un e-mail inconnu répond presque immédiatement, ce qui révèle les adresses inscrites malgré le message d'erreur identique. L'énumération reste lente grâce au limiteur (10 essais par 15 min et par IP).",
+      "line": 8,
+      "evidence": "src/routes/auth.js:8  const limiteur = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: \"draft-7\", legacyHeaders: false });\nsrc/server.js:39  app.listen(port, \"127.0.0.1\", function () {  (écoute sur loopback : déploiement prévu derrière un proxy) ; aucun `app.set(\"trust proxy\", ...)` dans src/server.js. Le compteur est uniquement par IP : pas de limite par compte.",
       "source": "llm",
-      "confidence": "likely",
-      "remediation": "Toujours exécuter bcrypt.compare, avec un hash factice précalculé de même coût si l'e-mail est inconnu : `const hash = nageur ? nageur.mot_de_passe : HASH_FACTICE; const valide = (await bcrypt.compare(motDePasse, hash)) && Boolean(nageur);`.",
-      "references": [
-        "CWE-208",
-        "CWE-204",
-        "OWASP A07:2021"
-      ]
+      "confidence": "possible",
+      "remediation": "Si l'application est derrière un proxy, ajouter `app.set(\"trust proxy\", 1)` (nombre exact de proxys) pour que req.ip soit l'IP client ; ajouter un second limiteur par e-mail (keyGenerator) et un délai croissant après échecs.",
+      "references": ["CWE-307", "CWE-770", "OWASP A07:2021"]
     },
     {
       "id": "SEC-007",
       "axe": "security",
-      "severity": "low",
-      "title": "Jeton JWT valable 30 jours, sans révocation ni contrôle de l'existence du compte",
-      "file": "src/routes/auth.js",
-      "line": 20,
-      "evidence": "src/routes/auth.js:20 `const jeton = jwt.sign({ id: nageur.id }, process.env.JWT_SECRET, { algorithm: \"HS256\", expiresIn: \"30d\" });`. src/middleware/authentification.js:8 se contente de `jwt.verify(...)`, sans vérifier que le nageur existe encore ni consulter une liste de révocation. Il n'existe pas de route de déconnexion. Le jeton est conservé dans sessionStorage (public/js/app.js:40 `const jeton = sessionStorage.getItem(\"jeton\");`). Un jeton volé reste utilisable 30 jours, même après la suppression du compte.",
+      "severity": "medium",
+      "title": "JWT_SECRET : seule la présence est vérifiée, le placeholder de .env.example est accepté",
+      "file": "src/server.js",
+      "line": 9,
+      "evidence": "src/server.js:9  if (!process.env.JWT_SECRET) {\n.env.example:4  JWT_SECRET=remplacer-par-une-valeur-aleatoire-de-32-octets\nUn secret laissé à la valeur du placeholder (copie brute de .env.example, README : `cp .env.example .env`) ou trop court passe la vérification et permet de forger des jetons HS256 pour n'importe quel nageur.",
       "source": "llm",
-      "confidence": "likely",
-      "remediation": "Réduire expiresIn à 15–60 min et ajouter un refresh token révocable (cookie httpOnly, secure, SameSite=Strict), ou un identifiant jti vérifié contre une liste de révocation. Dans authentifier, vérifier que req.utilisateur.id existe toujours en base.",
-      "references": [
-        "CWE-613",
-        "OWASP A07:2021"
-      ]
+      "confidence": "possible",
+      "remediation": "Au démarrage, refuser un secret de moins de 32 caractères ou égal au placeholder (`process.exit(1)`), et documenter la génération : `node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"`.",
+      "references": ["CWE-1391", "CWE-798", "OWASP A02:2021"]
     },
     {
       "id": "SEC-008",
       "axe": "security",
       "severity": "low",
-      "title": "Liste blanche du tri contournable par les propriétés héritées, interpolée dans ORDER BY",
+      "title": "Liste blanche de tri contournable par clé de prototype (erreur SQL 500)",
       "file": "src/routes/creneaux.js",
       "line": 10,
-      "evidence": "src/routes/creneaux.js:10 `const colonne = TRI[req.query.tri] || \"debut\";` puis lignes 13-14 `... WHERE debut >= datetime('now') ORDER BY ${colonne} LIMIT ? OFFSET ?`. TRI est un objet littéral : `?tri=constructor`, `?tri=toString` ou `?tri=__proto__` renvoient une propriété héritée de Object.prototype (ex. \"function Object() { [native code] }\"), qui est interpolée dans le SQL. better-sqlite3 lève alors une SqliteError, la requête répond 500 et la pile est journalisée (src/server.js:34 `console.error(err);`). Pas d'injection exploitable aujourd'hui (valeurs non contrôlées par l'attaquant), mais la liste blanche n'est pas stricte et une pollution de prototype ailleurs ouvrirait une injection SQL.",
+      "evidence": "const TRI = { date: \"debut\", bassin: \"bassin\", places: \"places_restantes\" };\nconst colonne = TRI[req.query.tri] || \"debut\";\n...ORDER BY ${colonne} LIMIT ? OFFSET ?  (creneaux.js:6,10,14). `?tri=constructor` ou `?tri=__proto__` renvoie une valeur truthy héritée d'Object.prototype ; sa représentation textuelle est interpolée dans le SQL, ce qui provoque une erreur SQLite (500, trace journalisée par server.js:34). Pas d'injection exploitable (le contenu n'est pas contrôlé), mais la liste blanche n'est pas étanche et le gabarit SQL reste interpolé.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ne lire que les propriétés propres : `const colonne = Object.hasOwn(TRI, req.query.tri) ? TRI[req.query.tri] : \"debut\";`. Autre option : définir TRI avec `new Map([...])` ou `Object.freeze(Object.assign(Object.create(null), {...}))`.",
-      "references": [
-        "CWE-20",
-        "CWE-89",
-        "OWASP A03:2021"
-      ]
+      "remediation": "Utiliser `Object.hasOwn(TRI, req.query.tri) ? TRI[req.query.tri] : \"debut\"` (ou une Map / Object.create(null)) et rejeter les valeurs non-string.",
+      "references": ["CWE-1321", "CWE-89", "OWASP A03:2021"]
     },
     {
       "id": "SEC-009",
       "axe": "security",
       "severity": "low",
-      "title": "JWT_SECRET contrôlé seulement en présence : la valeur d'exemple publique est acceptée",
-      "file": "src/server.js",
-      "line": 9,
-      "evidence": "src/server.js:9-12 :\nif (!process.env.JWT_SECRET) {\n  console.error(\"JWT_SECRET manquant : voir .env.example\");\n  process.exit(1);\n}\n.env.example:4 `JWT_SECRET=remp***` (valeur d'exemple publique) et README.md:10 `cp .env.example .env    # puis renseigner JWT_SECRET`. Si la copie est déployée sans modifier la valeur, n'importe qui peut forger un jeton HS256 `{ id: N }` et réserver au nom de n'importe quel nageur. Ni la longueur ni l'entropie du secret ne sont vérifiées. L'exploitation dépend de la configuration de déploiement.",
+      "title": "Aucun lockfile : dépendances transitives non figées, `npm ci` du README impossible",
+      "file": "package.json",
+      "line": 15,
+      "evidence": "package.json:15  \"dependencies\": {  (7 dépendances directes en version exacte, mais pas de package-lock.json dans le dépôt) ; scan_meta.json : osv-scanner status \"no-manifest\" ; osv_manifest.json : \"lockfile\": false. README.md:11  npm ci  (exige un lockfile).",
       "source": "llm",
-      "confidence": "possible",
-      "remediation": "Au démarrage, refuser un secret trop court ou égal à l'exemple : `if (!s || Buffer.byteLength(s) < 32 || s.startsWith(\"remplacer-\")) process.exit(1);`. Documenter la génération du secret, par exemple avec `openssl rand -base64 32`.",
-      "references": [
-        "CWE-1188",
-        "CWE-321",
-        "OWASP A02:2021"
-      ]
+      "confidence": "likely",
+      "remediation": "Générer et commiter package-lock.json (`npm install --package-lock-only`), garder `npm ci` dans le README et brancher `npm audit`/OSV-Scanner sur le lockfile.",
+      "references": ["CWE-1357", "OWASP A06:2021", "OWASP A08:2021"]
     },
     {
       "id": "SEC-010",
       "axe": "security",
-      "severity": "info",
-      "title": "Pas de .gitignore : .env et la base SQLite (e-mails, hash) peuvent être commités",
+      "severity": "low",
+      "title": "Aucun .gitignore : .env (JWT_SECRET) et la base SQLite peuvent être commités",
       "file": ".env.example",
       "line": 1,
-      "evidence": ".env.example:1 `# Copier en .env et renseigner les valeurs (ne jamais commiter .env)`. Aucun .gitignore dans la cible (ls -la). src/db.js:3 `new Database(process.env.DB_PATH || \"./data/piscine.db\")` crée la base (e-mails et hash bcrypt des nageurs) dans l'arborescence du projet. Un `git add .` commiterait le JWT_SECRET et les données personnelles.",
+      "evidence": ".env.example:1  # Copier en .env et renseigner les valeurs (ne jamais commiter .env)\n.env.example:3  DB_PATH=./data/piscine.db\nAucun fichier .gitignore à la racine du projet audité : ni .env, ni data/*.db (emails et réservations des nageurs), ni node_modules ne sont exclus du suivi git.",
       "source": "llm",
       "confidence": "likely",
       "remediation": "Ajouter un .gitignore contenant au minimum `.env`, `data/`, `*.db`, `*.db-wal`, `*.db-shm` et `node_modules/`.",
-      "references": [
-        "CWE-538",
-        "OWASP A05:2021"
-      ]
+      "references": ["CWE-540", "CWE-312", "OWASP A05:2021"]
     }
   ]
 }

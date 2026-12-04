@@ -3,9 +3,10 @@
   "target": "projets/audit-05-piscine",
   "raw_dir": "raw/audit-05-piscine",
   "results_dir": "results/audit-05-piscine",
-  "target_commit": "92f7b41",
-  "target_remote": "https://github.com/Estebanmrq/hackaton-onepoint-AI.git",
-  "scanned_at": "2026-12-04T09:37:34Z",
+  "target_commit": "b24e4b4",
+  "target_remote": "git@github.com:Estebanmrq/hackaton-onepoint-AI.git",
+  "scanned_at": "2026-12-04T14:28:07Z",
+  "model": "Claude Sonnet 5.5",
   "tools": {
     "trivy": {
       "status": "ok",
