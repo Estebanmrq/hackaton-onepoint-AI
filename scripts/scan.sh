@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 # scan.sh <chemin_du_depot>
 #
-# Lance les scanners déterministes sur le dépôt cible et écrit leurs sorties dans raw/ :
-#   raw/scan_meta.json        cible, date, commit, outils lancés / absents / en échec
-#   raw/trivy.json            Trivy : vulnérabilités des dépendances (tous langages) + secrets
-#   raw/semgrep.json          Semgrep --config auto : SAST
-#   raw/osv.json              OSV-Scanner (s'il est présent)
-#   raw/a11y_files.txt        fichiers d'interface à analyser par l'agent a11y
-#   raw/green_inventory.json  images lourdes, dépendances lourdes, fichiers par extension
+# Lance les scanners déterministes sur le dépôt cible et écrit leurs sorties dans raw/<audit>/,
+# où <audit> est le nom du dossier cible (ex. audit-finale) :
+#   scan_meta.json        cible, date, commit, outils lancés / absents / en échec
+#   trivy.json            Trivy : vulnérabilités des dépendances (lockfiles, tous langages) + secrets
+#   semgrep.json          Semgrep --config auto : SAST
+#   osv.json              OSV-Scanner (s'il est présent)
+#   osv_manifest.json     API OSV interrogée avec les versions des package.json SANS lockfile
+#                         (cas où Trivy et OSV-Scanner ne voient aucune dépendance)
+#   a11y_files.txt        fichiers d'interface à analyser par l'agent a11y
+#   green_inventory.json  images lourdes, dépendances lourdes, fichiers par extension
 #
 # Un outil absent ou en échec produit un warning, et le script continue.
-# Démarre un nouvel audit : raw/ et results/ sont remis à zéro.
+# Démarre un nouvel audit de cette cible : raw/<audit>/ et results/<audit>/ sont remis à zéro
+# (les audits des autres cibles sont conservés). Dernière ligne de sortie : AUDIT_NAME=<audit>.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-RAW="$ROOT/raw"
-RESULTS="$ROOT/results"
 # Outils locaux au projet (scripts/setup.sh) prioritaires sur ceux du système
 export PATH="$ROOT/.tools/bin:$ROOT/.venv/bin:$PATH"
 
@@ -36,6 +38,9 @@ case "$TARGET" in
   *)         TARGET_LABEL="$TARGET" ;;
 esac
 
+AUDIT_NAME="$(basename "$TARGET" | tr -c 'A-Za-z0-9._\n-' '_')"
+RAW="$ROOT/raw/$AUDIT_NAME"
+RESULTS="$ROOT/results/$AUDIT_NAME"
 mkdir -p "$RAW" "$RESULTS"
 rm -f "$RAW"/*.json "$RAW"/*.txt "$RAW"/*.log "$RESULTS"/*.json "$RESULTS"/*.md
 
@@ -63,7 +68,7 @@ a11y_find() { (cd "$TARGET" && find . "${PRUNE_A11Y[@]}" -type f "$@"); }
 declare -A TOOL_STATUS TOOL_VERSION
 tool_version() { "$@" 2>/dev/null | head -1 | sed -E 's/^(Version: |osv-scanner version: )//'; }
 
-info "cible : $TARGET_LABEL"
+info "cible : $TARGET_LABEL → raw/$AUDIT_NAME/, results/$AUDIT_NAME/"
 
 # --- Sécurité : Trivy ----------------------------------------------------------
 if have trivy; then
@@ -74,9 +79,9 @@ if have trivy; then
   if (cd "$TARGET" && trivy fs --scanners vuln,secret --format json --output "$RAW/trivy.json" \
         --quiet --timeout 10m "${skip[@]}" .) 2>"$RAW/trivy.log"; then
     TOOL_STATUS[trivy]="ok"; rm -f "$RAW/trivy.log"
-    info "  → raw/trivy.json ($(jq '[.Results[]?.Vulnerabilities[]?] | length' "$RAW/trivy.json") vulnérabilités, $(jq '[.Results[]?.Secrets[]?] | length' "$RAW/trivy.json") secrets)"
+    info "  → raw/$AUDIT_NAME/trivy.json ($(jq '[.Results[]?.Vulnerabilities[]?] | length' "$RAW/trivy.json") vulnérabilités, $(jq '[.Results[]?.Secrets[]?] | length' "$RAW/trivy.json") secrets)"
   else
-    TOOL_STATUS[trivy]="failed"; warn "trivy a échoué (voir raw/trivy.log), on continue"
+    TOOL_STATUS[trivy]="failed"; warn "trivy a échoué (voir raw/$AUDIT_NAME/trivy.log), on continue"
   fi
 else
   TOOL_STATUS[trivy]="missing"; warn "trivy absent : pas d'analyse des dépendances ni des secrets (lance scripts/setup.sh)"
@@ -92,9 +97,9 @@ if have semgrep; then
   rc=$?
   if [ -s "$RAW/semgrep.json" ] && jq -e '.results' "$RAW/semgrep.json" >/dev/null 2>&1; then
     TOOL_STATUS[semgrep]="ok"; [ $rc -eq 0 ] && rm -f "$RAW/semgrep.log"
-    info "  → raw/semgrep.json ($(jq '.results | length' "$RAW/semgrep.json") résultats, $(jq '.errors | length' "$RAW/semgrep.json") erreurs)"
+    info "  → raw/$AUDIT_NAME/semgrep.json ($(jq '.results | length' "$RAW/semgrep.json") résultats, $(jq '.errors | length' "$RAW/semgrep.json") erreurs)"
   else
-    TOOL_STATUS[semgrep]="failed"; warn "semgrep a échoué (code $rc, voir raw/semgrep.log), on continue"
+    TOOL_STATUS[semgrep]="failed"; warn "semgrep a échoué (code $rc, voir raw/$AUDIT_NAME/semgrep.log), on continue"
   fi
 else
   TOOL_STATUS[semgrep]="missing"; warn "semgrep absent : pas de SAST (lance scripts/setup.sh)"
@@ -114,20 +119,68 @@ if have osv-scanner; then
           # OSV écrit des chemins absolus : on les rend relatifs à la cible (comme Trivy et Semgrep)
           jq --arg p "$TARGET/" 'walk(if type == "string" and startswith($p) then ltrimstr($p) else . end)' \
             "$RAW/osv.json" > "$RAW/osv.json.tmp" && mv "$RAW/osv.json.tmp" "$RAW/osv.json"
-          info "  → raw/osv.json ($(jq '[.results[]?.packages[]?.vulnerabilities[]?] | length' "$RAW/osv.json" 2>/dev/null || echo '?') vulnérabilités)" ;;
+          info "  → raw/$AUDIT_NAME/osv.json ($(jq '[.results[]?.packages[]?.vulnerabilities[]?] | length' "$RAW/osv.json" 2>/dev/null || echo '?') vulnérabilités)" ;;
     128)  TOOL_STATUS[osv-scanner]="no-manifest"; rm -f "$RAW/osv.log"; info "  osv-scanner : aucun manifeste de dépendances" ;;
-    *)    TOOL_STATUS[osv-scanner]="failed"; warn "osv-scanner a échoué (code $rc, voir raw/osv.log), on continue" ;;
+    *)    TOOL_STATUS[osv-scanner]="failed"; warn "osv-scanner a échoué (code $rc, voir raw/$AUDIT_NAME/osv.log), on continue" ;;
   esac
 else
   TOOL_STATUS[osv-scanner]="missing"; info "osv-scanner absent (optionnel), ignoré"
 fi
+
+# --- Sécurité : API OSV pour les package.json sans lockfile ---------------------
+# Sans lockfile, Trivy et OSV-Scanner ne résolvent aucune version npm. On interroge l'API OSV
+# avec la version écrite dans package.json (version exacte, ou version minimale du range).
+osv_api_scan() {
+  local mf dir l manifests=() out='[]' pkgs query resp ids details d id
+  while IFS= read -r mf; do
+    dir="$(dirname "$mf")"
+    for l in package-lock.json npm-shrinkwrap.json yarn.lock pnpm-lock.yaml; do
+      [ -f "$TARGET/$dir/$l" ] && continue 2
+    done
+    manifests+=("$mf")
+  done < <(src_find -name package.json -printf '%P\n')
+  if [ ${#manifests[@]} -eq 0 ]; then TOOL_STATUS[osv-api]="not-needed"; return; fi
+  if ! have curl; then TOOL_STATUS[osv-api]="missing"; warn "curl absent : dépendances sans lockfile non vérifiées"; return; fi
+  info "API OSV (package.json sans lockfile : ${manifests[*]})…"
+  TOOL_STATUS[osv-api]="ok"
+  for mf in "${manifests[@]}"; do
+    pkgs="$(jq -c '[.dependencies // {} | to_entries[] | {name: .key, spec: (.value | tostring)}
+      | . + {version: ((.spec | capture("(?<v>[0-9]+\\.[0-9]+\\.[0-9]+)").v) // null),
+             pinned: (.spec | test("^=?[0-9]+\\.[0-9]+\\.[0-9]+$"))}
+      | select(.version)]' "$TARGET/$mf" 2>/dev/null)" || continue
+    [ "$(jq length <<<"$pkgs")" -gt 0 ] || continue
+    query="$(jq -c '{queries: [.[] | {package: {name, ecosystem: "npm"}, version}]}' <<<"$pkgs")"
+    if ! resp="$(curl -fsS --max-time 30 -H 'Content-Type: application/json' -d "$query" https://api.osv.dev/v1/querybatch)"; then
+      TOOL_STATUS[osv-api]="failed"; warn "API OSV injoignable pour $mf, on continue"; continue
+    fi
+    pkgs="$(jq -c --argjson r "$resp" 'to_entries | map(.value + {ids: [$r.results[.key].vulns[]?.id]})' <<<"$pkgs")"
+    details='{}'
+    for id in $(jq -r '[.[].ids[]] | unique[]' <<<"$pkgs"); do
+      d="$(curl -fsS --max-time 15 "https://api.osv.dev/v1/vulns/$id" 2>/dev/null | jq -c '{id, aliases: (.aliases // []),
+            summary: (.summary // (.details // "")[:200]), severity: (.database_specific.severity // null),
+            cvss_vector: ([.severity[]?.score] | first // null),
+            affected: [.affected[]? | {name: .package.name, fixed: [.ranges[]?.events[]? | .fixed // empty]}]}' 2>/dev/null)" || continue
+      [ -n "$d" ] && details="$(jq -c --arg id "$id" --argjson d "$d" '. + {($id): $d}' <<<"$details")"
+    done
+    out="$(jq -c --arg mf "$mf" --argjson p "$pkgs" --argjson det "$details" '. + [{manifest: $mf, lockfile: false, packages: [
+      $p[] | . as $pk | {name, spec, version_queried: .version, pinned,
+        vulns: [.ids[] | $det[.] // {id: .} | {id, aliases, summary, severity, cvss_vector,
+                 fixed: ([.affected[]? | select(.name == $pk.name) | .fixed[]] | unique)}]}
+      | select(.vulns | length > 0)]}]' <<<"$out")"
+  done
+  jq -n --argjson m "$out" '{source: "api.osv.dev",
+    note: "package.json sans lockfile : version_queried = version exacte si pinned, sinon version MINIMALE du range. Sans lockfile, npm install prend la plus récente du range : si fixed est dans le range, seule une installation existante est exposée.",
+    manifests: $m}' > "$RAW/osv_manifest.json"
+  info "  → raw/$AUDIT_NAME/osv_manifest.json ($(jq '[.manifests[].packages[]] | length' "$RAW/osv_manifest.json") paquets vulnérables, $(jq '[.manifests[].packages[].vulns[]] | length' "$RAW/osv_manifest.json") vulnérabilités)"
+}
+osv_api_scan
 
 # --- Accessibilité : fichiers d'interface (analyse statique, sans lancer le site) ---
 a11y_find \( -iname '*.html' -o -iname '*.htm' -o -name '*.jsx' -o -name '*.tsx' -o -name '*.vue' \
              -o -name '*.svelte' -o -name '*.ejs' -o -name '*.hbs' -o -name '*.erb' -o -name '*.twig' \) \
           ! -name '*.min.*' -printf '%P\n' | LC_ALL=C sort > "$RAW/a11y_files.txt"
 TOOL_STATUS[a11y-inventory]="ok"
-info "  → raw/a11y_files.txt ($(wc -l < "$RAW/a11y_files.txt") fichiers d'interface)"
+info "  → raw/$AUDIT_NAME/a11y_files.txt ($(wc -l < "$RAW/a11y_files.txt") fichiers d'interface)"
 
 # --- Green IT : inventaire ------------------------------------------------------
 info "inventaire green IT…"
@@ -234,20 +287,21 @@ jq -n \
     files_by_extension: $ext_counts
   }' > "$RAW/green_inventory.json"
 TOOL_STATUS[green-inventory]="ok"
-info "  → raw/green_inventory.json ($(jq '.heavy_images | length' "$RAW/green_inventory.json") images > 200 Ko, $(jq '.dependencies.heaviest | length' "$RAW/green_inventory.json") dépendances mesurées)"
+info "  → raw/$AUDIT_NAME/green_inventory.json ($(jq '.heavy_images | length' "$RAW/green_inventory.json") images > 200 Ko, $(jq '.dependencies.heaviest | length' "$RAW/green_inventory.json") dépendances mesurées)"
 
 # --- Métadonnées ---------------------------------------------------------------
 commit="$(git -C "$TARGET" rev-parse --short HEAD 2>/dev/null || true)"
 remote="$(git -C "$TARGET" config --get remote.origin.url 2>/dev/null || true)"
-tools_json="$(for t in trivy semgrep osv-scanner a11y-inventory green-inventory; do
+tools_json="$(for t in trivy semgrep osv-scanner osv-api a11y-inventory green-inventory; do
   jq -n --arg n "$t" --arg s "${TOOL_STATUS[$t]:-missing}" --arg v "${TOOL_VERSION[$t]:-}" \
     '{key: $n, value: {status: $s, version: (if $v == "" then null else $v end)}}'
 done | jq -s 'from_entries')"
-jq -n --arg target "$TARGET_LABEL" --arg commit "$commit" --arg remote "$remote" \
+jq -n --arg audit "$AUDIT_NAME" --arg target "$TARGET_LABEL" --arg commit "$commit" --arg remote "$remote" \
   --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson tools "$tools_json" \
   --argjson excluded "$(printf '%s\n' "${EXCLUDED_DIRS[@]}" | jq -R -s 'split("\n") | map(select(length > 0))')" \
-  '{target: $target, target_commit: (if $commit == "" then null else $commit end),
+  '{audit: $audit, target: $target, raw_dir: ("raw/" + $audit), results_dir: ("results/" + $audit), target_commit: (if $commit == "" then null else $commit end),
     target_remote: (if $remote == "" then null else $remote end),
     scanned_at: $at, tools: $tools, excluded_dirs: $excluded}' > "$RAW/scan_meta.json"
 
-info "terminé → raw/ ($(ls "$RAW" | tr '\n' ' '))"
+info "terminé → raw/$AUDIT_NAME/ ($(ls "$RAW" | tr '\n' ' '))"
+echo "AUDIT_NAME=$AUDIT_NAME"

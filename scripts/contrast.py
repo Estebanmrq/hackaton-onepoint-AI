@@ -50,18 +50,22 @@ def ratio(fg: str, bg: str) -> float:
 
 
 def main() -> int:
-    if len(sys.argv) != 3:
-        print(__doc__)
+    args = sys.argv[1:]
+    if not args or len(args) % 2:
+        print(__doc__ + "\nPlusieurs paires possibles : contrast.py fg1 bg1 fg2 bg2 …")
         return 2
-    try:
-        r = ratio(sys.argv[1], sys.argv[2])
-    except ValueError as e:
-        print(e)
-        return 2
-    ok = lambda t: "OK" if r >= t else "ÉCHEC"
-    print(f"{sys.argv[1]} sur {sys.argv[2]} : ratio {r:.2f}:1 | "
-          f"AA texte normal (4.5) {ok(4.5)} | AA grand texte (3.0) {ok(3.0)} | AAA (7.0) {ok(7.0)}")
-    return 0
+    rc = 0
+    for fg, bg in zip(args[::2], args[1::2]):
+        try:
+            r = ratio(fg, bg)
+        except ValueError as e:
+            print(e)
+            rc = 2
+            continue
+        ok = lambda t: "OK" if r >= t else "ÉCHEC"
+        print(f"{fg} sur {bg} : ratio {r:.2f}:1 | "
+              f"AA texte normal (4.5) {ok(4.5)} | AA grand texte (3.0) {ok(3.0)} | AAA (7.0) {ok(7.0)}")
+    return rc
 
 
 if __name__ == "__main__":

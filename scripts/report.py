@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Valide les résultats des sous-agents et fusionne results/*.json en results/REPORT.md.
+"""Valide les résultats des sous-agents et fusionne results/<audit>/*.json en results/<audit>/REPORT.md.
 
-    uv run scripts/report.py                                # fusion → results/REPORT.md
-    uv run scripts/report.py --check results/security.json  # validation d'un seul fichier (sous-agents)
+    uv run scripts/report.py <audit>                                 # fusion → results/<audit>/REPORT.md
+    uv run scripts/report.py --check results/<audit>/security.json   # validation d'un fichier (sous-agents)
+
+<audit> est le nom du dossier cible (ex. audit-finale), écrit par scan.sh dans raw/<audit>/scan_meta.json.
+Après chaque fusion, results/README.md (index de tous les audits) est régénéré.
 
 Validation de chaque finding :
   1. schema/finding.json (jsonschema si disponible, sinon contrôle minimal équivalent) ;
@@ -10,7 +13,7 @@ Validation de chaque finding :
   3. IDs uniques.
 Un finding invalide est exclu du rapport et listé en annexe : le rapport ne contient que des findings vérifiés.
 
-Le résumé exécutif est rédigé par l'orchestrateur dans results/executive_summary.md (inclus s'il existe).
+Le résumé exécutif est rédigé par l'orchestrateur dans results/<audit>/executive_summary.md (inclus s'il existe).
 Les compteurs, le top 10 et le détail sont calculés ici, de façon déterministe.
 """
 from __future__ import annotations
@@ -30,6 +33,8 @@ SEV_ICON = {"critical": "🔴", "high": "🟠", "medium": "🟡", "low": "🔵",
 CONFIDENCES = ["confirmed", "likely", "possible"]
 REQUIRED = ["id", "axe", "severity", "title", "file", "evidence", "source", "confidence", "remediation", "references"]
 SOFT_MAX_FINDINGS = 15
+# Échelle du sujet du hackathon : critique / majeure / mineure
+SUBJECT_SCALE = {"critical": "critique", "high": "majeure", "medium": "majeure", "low": "mineure", "info": "mineure"}
 
 
 # --------------------------------------------------------------------------- chargement
@@ -43,8 +48,8 @@ def load_json(path: Path):
         return None, f"JSON invalide : {e}"
 
 
-def load_meta() -> dict:
-    meta, _ = load_json(RAW / "scan_meta.json")
+def load_meta(audit: str) -> dict:
+    meta, _ = load_json(RAW / audit / "scan_meta.json")
     return meta or {}
 
 
@@ -178,7 +183,7 @@ def fenced(text: str, max_lines: int = 40) -> str:
 
 def fallback_summary(per_axe: dict, total: int) -> str:
     counts = {s: sum(1 for a in per_axe.values() for f in a["valid"] if f["severity"] == s) for s in SEVERITIES}
-    lines = [f"_Résumé généré automatiquement : l'orchestrateur n'a pas fourni `results/executive_summary.md`._", "",
+    lines = [f"_Résumé généré automatiquement : l'orchestrateur n'a pas fourni `executive_summary.md`._", "",
              f"{total} findings retenus : " + ", ".join(f"{counts[s]} {s}" for s in SEVERITIES if counts[s]) + "." if total
              else "Aucun finding retenu sur les trois axes."]
     for axe, (label, _) in AXES.items():
@@ -193,7 +198,7 @@ def fallback_summary(per_axe: dict, total: int) -> str:
     return "\n".join(lines)
 
 
-def render(meta: dict, per_axe: dict, validator_name: str) -> str:
+def render(audit: str, meta: dict, per_axe: dict, validator_name: str) -> str:
     all_valid = sorted([f for a in per_axe.values() for f in a["valid"]], key=sort_key)
     n_rejected = sum(len(a["rejected"]) for a in per_axe.values())
     target = meta.get("target", "?")
@@ -205,7 +210,7 @@ def render(meta: dict, per_axe: dict, validator_name: str) -> str:
            f"| Rapport généré | {datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')} |",
            f"| Findings retenus | **{len(all_valid)}**" + (f" ({n_rejected} rejetés par la validation, voir annexe)" if n_rejected else "") + " |",
            "", "## Résumé exécutif", ""]
-    summary = RESULTS / "executive_summary.md"
+    summary = RESULTS / audit / "executive_summary.md"
     out.append(summary.read_text(encoding="utf-8").strip() if summary.exists() and summary.read_text(encoding="utf-8").strip()
                else fallback_summary(per_axe, len(all_valid)))
 
@@ -222,6 +227,7 @@ def render(meta: dict, per_axe: dict, validator_name: str) -> str:
         out.append(f"| {label} | " + " | ".join(str(x) for x in c) + f" | **{sum(c)}** |")
     tot = [sum(1 for f in all_valid if f["severity"] == s) for s in SEVERITIES]
     out.append("| **Total** | " + " | ".join(f"**{x}**" for x in tot) + f" | **{sum(tot)}** |")
+    out += ["", "Échelle du sujet : 🔴 critical = **critique** · 🟠 high et 🟡 medium = **majeure** · 🔵 low et ⚪ info = **mineure**."]
 
     # Top 10
     out += ["", "## Top 10 (tous axes confondus)", ""]
@@ -241,7 +247,7 @@ def render(meta: dict, per_axe: dict, validator_name: str) -> str:
         if a["notes"]:
             out += ["> " + a["notes"].strip().replace("\n", "\n> "), ""]
         if a["status"] != "ok":
-            out.append(f"⚠️ **Axe non couvert** : `results/{axe}.json` {a['status']}. "
+            out.append(f"⚠️ **Axe non couvert** : `results/{audit}/{axe}.json` {a['status']}. "
                        "Le sous-agent n'a pas produit de résultat exploitable ; l'absence de finding ne signifie PAS l'absence de problème.")
             continue
         if not a["valid"]:
@@ -253,7 +259,7 @@ def render(meta: dict, per_axe: dict, validator_name: str) -> str:
             out += [f'<a id="{f["id"].lower()}"></a>', "",
                     f"#### {SEV_ICON[f['severity']]} {f['id']} : {cell(f['title'])}", "",
                     "| Gravité | Confiance | Source | Emplacement |", "|---|---|---|---|",
-                    f"| {f['severity']} | {f['confidence']} | {cell(f['source'])} | {location(f)} |", "",
+                    f"| {f['severity']} ({SUBJECT_SCALE[f['severity']]}) | {f['confidence']} | {cell(f['source'])} | {location(f)} |", "",
                     "**Preuve**", "", fenced(f["evidence"]), "",
                     f"**Remédiation** : {f['remediation'].strip()}", ""]
             if f["references"]:
@@ -266,9 +272,10 @@ def render(meta: dict, per_axe: dict, validator_name: str) -> str:
         icon = "✅" if t.get("status") == "ok" else ("⚠️" if t.get("status") in ("failed", "no-manifest") else "❌")
         out.append(f"| {name} | {icon} {t.get('status')} | {t.get('version') or ''} |")
     out += ["",
-            "1. **Scanners déterministes** (`scripts/scan.sh`) : Trivy, Semgrep, OSV-Scanner, inventaires a11y et green → `raw/`.",
+            f"1. **Scanners déterministes** (`scripts/scan.sh`) : Trivy, Semgrep, OSV-Scanner, API OSV (package.json sans lockfile), "
+            f"inventaires a11y et green → [`raw/{audit}/`](../../raw/{audit}/).",
             "2. **Sous-agents LLM** (`.claude/agents/`) : trient les sorties d'outils, éliminent les faux positifs, "
-            "vérifient l'exploitabilité dans le code et complètent par une lecture ciblée → `results/<axe>.json`.",
+            f"vérifient l'exploitabilité dans le code et complètent par une lecture ciblée → `results/{audit}/<axe>.json`.",
             f"3. **Validation et fusion** (`scripts/report.py`) : schéma ({validator_name}), fichier et ligne cités vérifiés "
             "dans la cible, findings invalides écartés → ce rapport.",
             "",
@@ -288,15 +295,52 @@ def render(meta: dict, per_axe: dict, validator_name: str) -> str:
     return "\n".join(out) + "\n"
 
 
+def write_index() -> None:
+    """results/README.md : un tableau de tous les audits (GitHub l'affiche à l'ouverture du dossier)."""
+    rows = []
+    for rep_md in sorted(RESULTS.glob("*/REPORT.md")):
+        audit = rep_md.parent.name
+        meta = load_meta(audit)
+        counts = {s: 0 for s in SEVERITIES}
+        for axe in AXES:
+            data, err = load_json(RESULTS / audit / f"{axe}.json")
+            if err:
+                continue
+            for f in (data.get("findings", []) if isinstance(data, dict) else data):
+                if isinstance(f, dict) and f.get("severity") in counts:
+                    counts[f["severity"]] += 1
+        rows.append(f"| [{audit}]({audit}/REPORT.md) | `{meta.get('target', '?')}` | {meta.get('scanned_at', '?')} | "
+                    + " | ".join(str(counts[s]) for s in SEVERITIES) + f" | **{sum(counts.values())}** |")
+    order = {"audit-finale": 0, "audit-05-piscine": 1}
+    rows.sort(key=lambda r: order.get(r.split("]")[0][3:], 9))
+    out = ["# Rapports d'audit", "",
+           "Un dossier par dépôt audité. Les rapports **obligatoires** sont `audit-finale` et `audit-05-piscine`.", "",
+           "| Audit | Cible | Scan | " + " | ".join(f"{SEV_ICON[s]} {s}" for s in SEVERITIES) + " | Total |",
+           "|---|---|---|" + "---:|" * (len(SEVERITIES) + 1)] + rows + [
+           "", "_Comptes avant validation. Les chiffres qui font foi sont dans chaque REPORT.md (findings validés)._",
+           "", "Généré par `scripts/report.py`. Sorties brutes des scanners : [`raw/`](../raw/)."]
+    (RESULTS / "README.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
 # --------------------------------------------------------------------------- CLI
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", metavar="RESULTS_JSON", help="valide un seul fichier results/<axe>.json et sort (code 1 si erreur)")
-    ap.add_argument("--target", help="chemin de la cible (par défaut : raw/scan_meta.json)")
+    ap.add_argument("audit", nargs="?", help="nom de l'audit (dossier results/<audit>/), ex. audit-finale")
+    ap.add_argument("--check", metavar="RESULTS_JSON", help="valide un seul fichier results/<audit>/<axe>.json et sort (code 1 si erreur)")
+    ap.add_argument("--target", help="chemin de la cible (par défaut : raw/<audit>/scan_meta.json)")
     args = ap.parse_args()
 
-    meta = load_meta()
+    if args.check:
+        audit = Path(args.check).resolve().parent.name
+    elif args.audit:
+        audit = args.audit.rstrip("/").split("/")[-1]
+    else:
+        ap.error("indique le nom de l'audit (ex. audit-finale) ou --check results/<audit>/<axe>.json")
+    meta = load_meta(audit)
+    if not meta and not args.target:
+        print(f"raw/{audit}/scan_meta.json introuvable : lance d'abord scripts/scan.sh <dépôt>")
+        return 2
     tdir = target_dir(meta, args.target)
     if tdir is None or not tdir.is_dir():
         print(f"⚠️  cible introuvable ({tdir}) : l'existence des fichiers cités ne sera pas vérifiée", file=sys.stderr)
@@ -307,7 +351,7 @@ def main() -> int:
         path = Path(args.check)
         axe = path.stem
         if axe not in AXES:
-            print(f"nom de fichier inattendu : {path.name} (attendu security.json, a11y.json ou green.json)")
+            print(f"nom de fichier inattendu : {path.name} (attendu results/<audit>/security.json, a11y.json ou green.json)")
             return 2
         data, err = load_json(path if path.is_absolute() else Path.cwd() / path)
         if err:
@@ -328,7 +372,7 @@ def main() -> int:
 
     per_axe = {}
     for axe in AXES:
-        data, err = load_json(RESULTS / f"{axe}.json")
+        data, err = load_json(RESULTS / audit / f"{axe}.json")
         if err:
             per_axe[axe] = {"status": err, "valid": [], "rejected": [], "notes": ""}
             continue
@@ -338,14 +382,15 @@ def main() -> int:
         else:
             per_axe[axe] = {"status": "ok", "valid": valid, "rejected": rejected, "notes": notes}
 
-    RESULTS.mkdir(exist_ok=True)
-    (RESULTS / "REPORT.md").write_text(render(meta, per_axe, validator_name), encoding="utf-8")
+    (RESULTS / audit).mkdir(parents=True, exist_ok=True)
+    (RESULTS / audit / "REPORT.md").write_text(render(audit, meta, per_axe, validator_name), encoding="utf-8")
+    write_index()
     for axe, a in per_axe.items():
         detail = f"{len(a['valid'])} retenus, {len(a['rejected'])} rejetés" if a["status"] == "ok" else a["status"]
         print(f"{AXES[axe][0]:<14} {detail}")
         for f, errs in a["rejected"]:
             print(f"   ✘ {f.get('id', '?') if isinstance(f, dict) else '?'} : {'; '.join(errs)}")
-    print(f"→ {(RESULTS / 'REPORT.md').relative_to(ROOT)}")
+    print(f"→ results/{audit}/REPORT.md (index : results/README.md)")
     return 0
 
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "schema/results.json",
   "title": "Résultats d'un axe",
-  "description": "Format de results/security.json, results/a11y.json et results/green.json.",
+  "description": "Format de results/<audit>/security.json, a11y.json et green.json.",
   "type": "object",
   "additionalProperties": false,
   "required": ["axe", "target", "notes", "findings"],
@@ -10,7 +10,7 @@
     "axe": { "enum": ["security", "a11y", "green"] },
     "target": {
       "type": "string",
-      "description": "Chemin du dépôt audité, tel qu'écrit dans raw/scan_meta.json."
+      "description": "Chemin du dépôt audité, tel qu'écrit dans raw/<audit>/scan_meta.json."
     },
     "notes": {
       "type": "string",

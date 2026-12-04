@@ -1,10 +1,15 @@
 # Agent d'audit Claude Code : sécurité · accessibilité · green IT
 
-`/audit <dépôt>` audite un dépôt de code sur trois axes et produit un rapport unique, [`results/REPORT.md`](results/REPORT.md) :
-résumé exécutif, compteurs par axe et par gravité, top 10 tous axes, puis le détail. Chaque finding indique sa **source** (outil ou `llm`) et sa **confiance**.
+`/audit <dépôt>` audite un dépôt de code sur trois axes et produit un rapport par dépôt, `results/<dépôt>/REPORT.md` :
+résumé exécutif, compteurs par axe et par gravité, top 10 tous axes, puis le détail. Chaque finding indique son fichier et sa ligne, une **preuve**, sa gravité, sa **source** (outil ou `llm`), sa **confiance** et une remédiation.
+
+| Rapport | |
+|---|---|
+| **[`results/audit-finale/REPORT.md`](results/audit-finale/REPORT.md)** | dépôt de référence (obligatoire) |
+| **[`results/audit-05-piscine/REPORT.md`](results/audit-05-piscine/REPORT.md)** | obligatoire |
+| [`results/README.md`](results/README.md) | index de tous les audits, dont les autres dépôts fournis et OWASP NodeGoat |
 
 Les dépôts à auditer fournis par l'organisation sont à la racine (`audit-00-echauffement/` … `audit-finale/`).
-Rapports obligatoires : **`audit-finale`** (lu en premier par le jury) et **`audit-05-piscine`**.
 
 ## Installation
 
@@ -36,18 +41,18 @@ La cible doit se trouver sous le dossier du projet pour que les agents puissent 
 
 ```
                  ┌──────────────────────── 1. déterministe ────────────────────────┐
- target/<repo> ─►│ scripts/scan.sh : Trivy (deps + secrets) · Semgrep · OSV-Scanner │─► raw/*.json, raw/a11y_files.txt
-                 │                   inventaire a11y · inventaire green IT          │
+ <dépôt>       ─►│ scripts/scan.sh : Trivy (deps + secrets) · Semgrep · OSV-Scanner │─► raw/<dépôt>/
+                 │   API OSV (package.json sans lockfile) · inventaires a11y, green │
                  └──────────────────────────────────────────────────────────────────┘
                                                   │  /audit lance 3 sous-agents en parallèle
                  ┌──────────────────────── 2. LLM : tri + revue ciblée ────────────┐
-                 │ security : trie CVE et SAST, vérifie l'exploitabilité, revue code │─► results/security.json
-                 │ a11y     : WCAG/RGAA sur les gabarits (alt, labels, contrastes…)  │─► results/a11y.json
-                 │ green    : images, N+1, polling, deps lourdes, cache (creedengo)  │─► results/green.json
+                 │ security : trie CVE et SAST, vérifie l'exploitabilité, revue code │─► results/<dépôt>/security.json
+                 │ a11y     : WCAG/RGAA sur les gabarits (alt, labels, contrastes…)  │─► results/<dépôt>/a11y.json
+                 │ green    : images, N+1, polling, deps lourdes, cache (creedengo)  │─► results/<dépôt>/green.json
                  └──────────────────────────────────────────────────────────────────┘
                                                   │
                  ┌──────────────────────── 3. déterministe ────────────────────────┐
-                 │ scripts/report.py : validation + fusion                          │─► results/REPORT.md
+                 │ scripts/report.py : validation + fusion                          │─► results/<dépôt>/REPORT.md
                  └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -56,7 +61,10 @@ La cible doit se trouver sous le dossier du projet pour que les agents puissent 
 - `report.py` **rejette** tout finding dont le fichier n'existe pas dans la cible, ou dont la ligne dépasse la fin du fichier ;
 - un finding de source `llm` ne peut pas être `confirmed` (règle encodée dans le schéma) ;
 - les compteurs et le top 10 sont calculés par le script, pas par le LLM ;
-- un axe sans finding, ou non couvert, est signalé explicitement dans le rapport.
+- un axe sans finding, ou non couvert, est signalé explicitement dans le rapport ;
+- les vulnérabilités de dépendances viennent d'outils (Trivy/OSV, ou l'API OSV quand il n'y a pas de lockfile), pas de la mémoire du LLM.
+
+Gravités : `critical` / `high` / `medium` / `low` / `info`. Correspondance avec l'échelle du sujet : critical = **critique**, high et medium = **majeure**, low et info = **mineure**.
 
 Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 
@@ -67,8 +75,8 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 | `schema/finding.json`, `schema/results.json` | Contrat commun entre les agents |
 | `CLAUDE.md` | Règles communes (confiance, preuve obligatoire, périmètre, qualité > quantité) |
 | `scripts/setup.sh`, `scripts/check_tools.sh` | Installation locale (uv) et diagnostic des outils |
-| `scripts/scan.sh` | Scanners déterministes → `raw/` |
-| `scripts/report.py` | Validation et fusion → `results/REPORT.md` |
+| `scripts/scan.sh` | Scanners déterministes → `raw/<dépôt>/` |
+| `scripts/report.py` | Validation et fusion → `results/<dépôt>/REPORT.md` et l'index `results/README.md` |
 | `scripts/contrast.py` | Ratio de contraste WCAG (utilisé par l'agent a11y) |
 | `.claude/agents/{security,a11y,green}.md` | Sous-agents LLM |
 | `.claude/commands/audit.md` | Orchestrateur `/audit` |
@@ -87,4 +95,5 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 
 - Analyse **statique** : le site n'est pas lancé, donc pas d'axe-core/Lighthouse ni de mesure réelle de poids de page.
 - Tailles de dépendances mesurées pour npm seulement (registre npm, ou `node_modules` s'il est présent).
-- Un seul audit à la fois : `scan.sh` remet `raw/` et `results/` à zéro.
+- Sans lockfile, l'API OSV est interrogée avec la version écrite dans `package.json` (la version minimale si c'est un range).
+- Un audit Opus avec 3 sous-agents prend environ 8 minutes. Pour un test plus rapide : `claude -p --model sonnet "/audit …"`.

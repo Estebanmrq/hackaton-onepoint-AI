@@ -6,19 +6,21 @@ Ces règles s'appliquent à l'orchestrateur (`/audit`) et aux trois sous-agents 
 ## 1. Contrat de sortie
 
 - Tout finding respecte `schema/finding.json` : champs obligatoires, valeurs d'enum exactes, aucun champ en plus.
-- Chaque sous-agent écrit `results/<axe>.json` au format `schema/results.json` :
+- Un audit = un dossier par cible : `<audit>` est le nom du dossier audité (ex. `audit-finale`).
+  Entrées dans `raw/<audit>/` (écrites par `scripts/scan.sh`), sorties dans `results/<audit>/`.
+- Chaque sous-agent écrit `results/<audit>/<axe>.json` au format `schema/results.json` :
   ```json
-  { "axe": "security", "target": "target/xxx", "notes": "périmètre, outils absents, limites", "findings": [ ... ] }
+  { "axe": "security", "target": "audit-finale", "notes": "périmètre, outils absents, limites", "findings": [ ... ] }
   ```
 - `file` est relatif à la racine du dépôt cible. `line` (optionnel) est 1-based.
 - IDs uniques et séquentiels : `SEC-001`, `A11Y-001`, `GREEN-001`…
-- Avant de rendre la main, `python3 scripts/report.py --check results/<axe>.json` doit afficher `0 erreur`.
+- Avant de rendre la main, `uv run scripts/report.py --check results/<audit>/<axe>.json` doit afficher `0 erreur`.
 
 ## 2. Confiance
 
 | Origine du finding | `source` | `confidence` autorisée |
 |---|---|---|
-| Outil (Trivy, Semgrep, OSV-Scanner, inventaire `scan.sh`) | nom de l'outil | `confirmed` ou `likely` |
+| Outil (`trivy`, `semgrep`, `osv-scanner`, `osv-api`, inventaire `scan.sh`) | nom de l'outil | `confirmed` ou `likely` |
 | Lecture du code par le LLM seulement | `"llm"` | `likely` ou `possible`, **jamais `confirmed`** |
 
 - `confirmed` : l'outil le signale ET la vérification dans le code ou le lockfile le confirme.
@@ -37,7 +39,14 @@ Ces règles s'appliquent à l'orchestrateur (`/audit`) et aux trois sous-agents 
 
 - Écarter les devDependencies et les dossiers `test/`, `tests/`, `__tests__/`, `spec/`, `e2e/`, `vendor/`, `node_modules/`, ainsi que les fichiers générés ou minifiés, **sauf si c'est justifié** (secret réel commité dans un test, asset `vendor/` servi en production…). Dans ce cas, la justification va dans `evidence`.
 - Ne jamais modifier, installer ni exécuter le code de la cible (pas de `npm install`, pas de lancement de serveur).
-- Lire `raw/` et le code cible. N'écrire que dans `results/`.
+- Lire `raw/<audit>/` et le code cible. N'écrire que dans `results/<audit>/`.
+
+## 4 bis. Outils : rester dans les permissions de `.claude/settings.json`
+
+En mode non interactif (`claude -p`), une commande refusée fait perdre un tour. Donc :
+- Pour lire et chercher, préférer les outils **Read**, **Grep** et **Glob** à `cat`/`grep`/`find`. Pour écrire les résultats, utiliser **Write**.
+- Une commande Bash = **une commande simple**, lancée depuis la racine du projet, avec des chemins relatifs (`audit-finale/server.js`) : pas de `cd`, pas de `&&`/`;`, pas de boucle `for`, pas de variable shell. Un pipe vers `jq`, `head`, `sort` ou `wc` est accepté.
+- Plusieurs contrastes en un seul appel : `uv run scripts/contrast.py '#777' '#fff' '#999' '#f5f5f5'` (par paires).
 
 ## 5. Mieux vaut 10 findings solides que 80 findings bruités
 
