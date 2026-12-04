@@ -1,0 +1,240 @@
+{
+  "source": "api.osv.dev",
+  "note": "package.json sans lockfile : version_queried = version exacte si pinned, sinon version MINIMALE du range. Sans lockfile, npm install prend la plus récente du range : si fixed est dans le range, seule une installation existante est exposée.",
+  "manifests": [
+    {
+      "manifest": "package.json",
+      "lockfile": false,
+      "packages": [
+        {
+          "name": "bootstrap",
+          "spec": "3.3.7",
+          "version_queried": "3.3.7",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-3mgp-fx93-9xv5",
+              "aliases": [
+                "CVE-2018-20676"
+              ],
+              "summary": "XSS vulnerability that affects bootstrap",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+              "fixed": [
+                "3.4.0"
+              ]
+            },
+            {
+              "id": "GHSA-3wqf-4x89-9g79",
+              "aliases": [
+                "CVE-2018-14040"
+              ],
+              "summary": "Bootstrap vulnerable to Cross-Site Scripting (XSS)",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+              "fixed": [
+                "3.4.0",
+                "4.1.2"
+              ]
+            },
+            {
+              "id": "GHSA-4p24-vmcr-4gqj",
+              "aliases": [
+                "CVE-2016-10735"
+              ],
+              "summary": "Bootstrap Cross-site Scripting vulnerability",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+              "fixed": [
+                "3.4.0",
+                "4.0.0-beta.2"
+              ]
+            },
+            {
+              "id": "GHSA-7mvr-5x2g-wfc8",
+              "aliases": [
+                "CVE-2018-14042"
+              ],
+              "summary": "Bootstrap Cross-site Scripting vulnerability",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+              "fixed": [
+                "3.4.0",
+                "4.1.2"
+              ]
+            },
+            {
+              "id": "GHSA-9v3m-8fp8-mj99",
+              "aliases": [
+                "CVE-2019-8331"
+              ],
+              "summary": "Bootstrap Vulnerable to Cross-Site Scripting",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+              "fixed": [
+                "3.4.1",
+                "4.3.1"
+              ]
+            },
+            {
+              "id": "GHSA-ph58-4vrj-w6hr",
+              "aliases": [
+                "CVE-2018-20677"
+              ],
+              "summary": "bootstrap Cross-site Scripting vulnerability",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+              "fixed": [
+                "3.4.0"
+              ]
+            },
+            {
+              "id": "GHSA-vxmc-5x29-h64v",
+              "aliases": [
+                "CVE-2024-6485"
+              ],
+              "summary": "Bootstrap Cross-Site Scripting (XSS) vulnerability for data-* attributes",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:L/A:L",
+              "fixed": []
+            }
+          ]
+        },
+        {
+          "name": "jquery",
+          "spec": "3.4.1",
+          "version_queried": "3.4.1",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-gxr4-xjj5-5px2",
+              "aliases": [
+                "BIT-drupal-2020-11022",
+                "CVE-2020-11022"
+              ],
+              "summary": "Potential XSS vulnerability in jQuery",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:H/I:L/A:N",
+              "fixed": [
+                "3.5.0"
+              ]
+            },
+            {
+              "id": "GHSA-jpcq-cgw6-v4j6",
+              "aliases": [
+                "BIT-drupal-2020-11023",
+                "CVE-2020-11023"
+              ],
+              "summary": "Potential XSS vulnerability in jQuery",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:H/I:L/A:N/E:H",
+              "fixed": [
+                "3.5.0"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "lodash",
+          "spec": "4.17.15",
+          "version_queried": "4.17.15",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-29mw-wpgm-hmr9",
+              "aliases": [
+                "CVE-2020-28500"
+              ],
+              "summary": "Regular Expression Denial of Service (ReDoS) in lodash",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+              "fixed": [
+                "4.17.21"
+              ]
+            },
+            {
+              "id": "GHSA-35jh-r3h4-6jhm",
+              "aliases": [
+                "CVE-2021-23337"
+              ],
+              "summary": "Command Injection in lodash",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+              "fixed": [
+                "4.17.21"
+              ]
+            },
+            {
+              "id": "GHSA-p6mc-m468-83gw",
+              "aliases": [
+                "CVE-2020-8203"
+              ],
+              "summary": "Prototype Pollution in lodash",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:H",
+              "fixed": [
+                "4.17.19"
+              ]
+            },
+            {
+              "id": "GHSA-r5fr-rjxr-66jc",
+              "aliases": [
+                "CVE-2026-4800"
+              ],
+              "summary": "lodash vulnerable to Code Injection via `_.template` imports key names",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "fixed": [
+                "4.18.0"
+              ]
+            },
+            {
+              "id": "GHSA-xxjr-mmjv-4gpg",
+              "aliases": [
+                "CVE-2025-13465"
+              ],
+              "summary": "Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L",
+              "fixed": [
+                "4.17.23"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "moment",
+          "spec": "2.29.1",
+          "version_queried": "2.29.1",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-8hfj-j24r-96c4",
+              "aliases": [
+                "CVE-2022-24785"
+              ],
+              "summary": "Path Traversal: 'dir/../../filename' in moment.locale",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+              "fixed": [
+                "2.29.2"
+              ]
+            },
+            {
+              "id": "GHSA-wc69-rhjr-hc9g",
+              "aliases": [
+                "CVE-2022-31129"
+              ],
+              "summary": "Moment.js vulnerable to Inefficient Regular Expression Complexity",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "2.29.4"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

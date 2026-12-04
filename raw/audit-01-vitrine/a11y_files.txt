@@ -1,0 +1,5 @@
+admin.html
+contact.html
+galerie.html
+index.html
+inscription.html

@@ -1,0 +1,100 @@
+{
+  "target": "projets/audit-01-vitrine",
+  "thresholds": {
+    "heavy_image_bytes": 204800,
+    "large_js_css_bytes": 102400
+  },
+  "repo": {
+    "total_files": 20,
+    "total_kb": 11213
+  },
+  "heavy_images": [
+    {
+      "file": "img/galerie-2.png",
+      "size_bytes": 2914882,
+      "size_kb": 2846,
+      "format": "png"
+    },
+    {
+      "file": "img/galerie-3.png",
+      "size_bytes": 2913345,
+      "size_kb": 2845,
+      "format": "png"
+    },
+    {
+      "file": "img/galerie-4.png",
+      "size_bytes": 2544253,
+      "size_kb": 2484,
+      "format": "png"
+    },
+    {
+      "file": "img/galerie-1.png",
+      "size_bytes": 2207249,
+      "size_kb": 2155,
+      "format": "png"
+    },
+    {
+      "file": "img/logo.png",
+      "size_bytes": 878462,
+      "size_kb": 857,
+      "format": "png"
+    }
+  ],
+  "images_summary": {
+    "count": 6,
+    "total_kb": 11189,
+    "by_format": {
+      "png": 5,
+      "svg": 1
+    }
+  },
+  "large_js_css": [],
+  "dependencies": {
+    "ecosystem": "npm",
+    "size_source": "npm-registry",
+    "production_count": 4,
+    "dev_count": 1,
+    "heaviest": [
+      {
+        "name": "moment",
+        "spec": "2.29.1",
+        "version": "2.29.1",
+        "size_kb": 4111,
+        "known_heavy_alternative": "dayjs, date-fns ou Intl natif"
+      },
+      {
+        "name": "lodash",
+        "spec": "4.17.15",
+        "version": "4.17.15",
+        "size_kb": 1368,
+        "known_heavy_alternative": "fonctions natives ou imports ciblés (lodash-es)"
+      },
+      {
+        "name": "jquery",
+        "spec": "3.4.1",
+        "version": "3.4.1",
+        "size_kb": 1264,
+        "known_heavy_alternative": "API DOM natives (querySelector, fetch)"
+      },
+      {
+        "name": "bootstrap",
+        "spec": "3.3.7",
+        "version": "3.3.7",
+        "size_kb": null,
+        "known_heavy_alternative": "CSS ciblé / purge des classes inutilisées"
+      }
+    ],
+    "note": "Tailles npm uniquement (dependencies de production). Autres écosystèmes listés sans taille."
+  },
+  "other_manifests": [],
+  "files_by_extension": {
+    "html": 5,
+    "png": 5,
+    "js": 5,
+    "conf": 1,
+    "json": 1,
+    "md": 1,
+    "css": 1,
+    "svg": 1
+  }
+}
