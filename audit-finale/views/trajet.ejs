@@ -1,0 +1,34 @@
+<%- include("partials/entete") %>
+<main>
+  <h1><%= trajet.depart %> → <%= trajet.arrivee %></h1>
+  <img src="/public/img/avatars/<%= trajet.avatar %>" alt="" class="avatar-grand">
+  <p>Conducteur : <%= trajet.prenom %></p>
+
+  <p>Places :</p>
+  <div class="places" id="places" data-trajet="<%= trajet.id %>">
+    <% for (let i = 0; i < 4; i++) { %>
+      <span class="<%= i < trajet.places ? 'place libre' : 'place prise' %>"></span>
+    <% } %>
+  </div>
+
+  <a href="#" class="bouton" onclick="reserver(<%= trajet.id %>); return false;">Réserver</a>
+
+  <iframe src="https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13" width="100%" height="300"></iframe>
+
+  <h2>Commentaires</h2>
+  <% commentaires.forEach(function (c) { %>
+    <div class="commentaire">
+      <strong><%= c.auteur %></strong>
+      <p><%- c.texte %></p>
+    </div>
+  <% }) %>
+
+  <form method="post" action="/trajet/<%= trajet.id %>/commentaire">
+    <label for="auteur">Votre prénom</label>
+    <input type="text" id="auteur" name="auteur">
+    <label for="texte">Commentaire</label>
+    <textarea id="texte" name="texte"></textarea>
+    <button type="submit">Publier</button>
+  </form>
+</main>
+<%- include("partials/pied") %>

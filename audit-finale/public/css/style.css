@@ -1,0 +1,88 @@
+body {
+  margin: 0;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  color: #222;
+}
+
+.entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.5rem;
+  background: #2e7d32;
+}
+
+.entete nav a {
+  color: #fff;
+  margin-left: 1rem;
+  font-size: 1.4rem;
+}
+
+.carte-fond {
+  display: none;
+  height: 400px;
+}
+
+.accroche img {
+  width: 100%;
+  display: block;
+}
+
+.trajet {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  border-bottom: 1px solid #eee;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.details {
+  color: #a8a8a8;
+  font-size: 0.8rem;
+}
+
+.place {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: 0.25rem;
+  border-radius: 50%;
+}
+
+.place.libre {
+  background: #4caf50;
+}
+
+.place.prise {
+  background: #e53935;
+}
+
+.bouton {
+  display: inline-block;
+  padding: 0.6rem 1.2rem;
+  background: #8bc34a;
+  color: #fff;
+  text-decoration: none;
+}
+
+button:focus,
+.bouton:focus,
+a:focus {
+  outline: 0;
+}
+
+.message-erreur {
+  height: 4px;
+  background: #e53935;
+}
+
+.pied {
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 0.75rem;
+}

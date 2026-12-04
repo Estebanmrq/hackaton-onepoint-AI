@@ -1,0 +1,44 @@
+<%- include("partials/entete") %>
+<main>
+  <section class="accroche">
+    <img src="/public/img/campus.png" alt="Parking du campus de Beaulieu au petit matin">
+    <h1>Partagez la route jusqu'au campus</h1>
+  </section>
+
+  <form action="/" method="get" class="recherche">
+    <input type="text" name="ville" value="<%= ville %>" placeholder="Ville de départ">
+    <select name="filtre">
+      <option value="">Tous les trajets</option>
+      <option value="trajet.prix <= 3">3 € ou moins</option>
+      <option value="trajet.places >= 2">Au moins 2 places</option>
+    </select>
+    <button type="submit">Rechercher</button>
+  </form>
+
+  <% if (typeof erreur !== "undefined" && erreur) { %>
+    <p class="message-erreur"></p>
+  <% } %>
+
+  <ul class="trajets">
+    <% trajets.forEach(function (t) { %>
+      <li class="trajet">
+        <img src="/public/img/avatars/<%= t.avatar %>" class="avatar">
+        <div>
+          <h3><%= t.depart %> → <%= t.arrivee %></h3>
+          <p class="details"><%= t.dateLisible %> · <%= t.prix %> € · <%= t.prenom %> · <%= t.telephone %></p>
+          <a href="/trajet/<%= t.id %>">Voir</a>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+
+  <h2>Se connecter</h2>
+  <form action="/compte/connexion" method="post" class="connexion">
+    <label for="email">E-mail universitaire</label>
+    <input type="email" id="email" name="email" autocomplete="email">
+    <label for="mdp">Mot de passe</label>
+    <input type="password" id="mdp" name="mdp" autocomplete="current-password">
+    <button type="submit">Connexion</button>
+  </form>
+</main>
+<%- include("partials/pied") %>
