@@ -1,0 +1,25 @@
+{
+  "id": "20261204-164943-audit-05-piscine-fix",
+  "kind": "fix",
+  "project": "projets/audit-05-piscine",
+  "audit": "audit-05-piscine",
+  "model": "sonnet",
+  "replay": false,
+  "started_at": "2026-12-04T15:49:43Z",
+  "status": "done",
+  "based_on_scanned_at": "2026-12-04T10:02:01+01:00",
+  "exit_code": 0,
+  "ended_at": "2026-12-04T15:50:53.848Z",
+  "cost_usd": 0.3571888,
+  "model_id": "claude-sonnet-5-5",
+  "permission_denials": 2,
+  "agents": {
+    "fixer": "completed"
+  },
+  "fixes": {
+    "verified": 1,
+    "not_fixed": 0,
+    "untested": 5,
+    "total": 6
+  }
+}

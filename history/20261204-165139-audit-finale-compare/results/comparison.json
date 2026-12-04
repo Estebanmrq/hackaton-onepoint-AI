@@ -1,0 +1,16 @@
+{
+  "project": "projets/audit-finale",
+  "best_audit": "20261204-093619-audit-finale",
+  "best_audit_reason": "Couverture grave équivalente à celle de l'audit CLI, deux constats a11y en plus (titre de page, dates en anglais) et pas la remédiation fausse sur le message d'erreur, malgré une baisse de gravité mal argumentée sur sqlite3.",
+  "best_fix": "20261204-155840-audit-finale-fix",
+  "best_fix_reason": "Égalité avec l'autre run (mêmes correctifs graves, même défaut résiduel sur le filtre, 2 vérifications par outil sur 6) : le plus récent est retenu.",
+  "audits": [
+    { "id": "20261204-093619-audit-finale", "rank": 1, "score": 8.5, "verdict": "Aucun grave manqué confirmé et bonne couverture a11y ; la gravité de sqlite3 est abaissée sur un argument contestable." },
+    { "id": "20261204-150135-audit-finale", "rank": 2, "score": 8, "verdict": "Aussi solide sur les failles majeures et plus juste sur sqlite3, mais la remédiation de A11Y-009 afficherait « true » et la couverture a11y est moindre." },
+    { "id": "20261204-161500-audit-finale-fix-codex", "rank": 3, "score": 4, "verdict": "Revue d'un lot de correctifs avec un seul finding réel : ce n'est pas un audit complet et les problèmes graves du projet n'y figurent pas." }
+  ],
+  "fixes": [
+    { "id": "20261204-155840-audit-finale-fix", "rank": 1, "score": 6, "verdict": "Six correctifs minimaux traitant les 3 critiques, mais celui de eval() laisse un arrêt probable du processus via un filtre non typé." },
+    { "id": "20261204-151651-audit-finale-fix", "rank": 2, "score": 6, "verdict": "Même qualité et même défaut résiduel ; seuls les noms des clés de filtre et le correctif a11y diffèrent." }
+  ]
+}

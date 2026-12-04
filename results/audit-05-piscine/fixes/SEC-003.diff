@@ -1,18 +1,27 @@
-diff --git a/scripts/initialiser.js b/scripts/initialiser.js
-index d88fb74..5b5b481 100644
---- a/scripts/initialiser.js
-+++ b/scripts/initialiser.js
-@@ -1,4 +1,4 @@
--// Crée le schéma et un compte de démonstration (mot de passe : demo-piscine, à changer)
-+// Crée le schéma de la base de données
- const db = require("../src/db");
+diff --git a/.env.example b/.env.example
+index 9b23728..12f0064 100644
+--- a/.env.example
++++ b/.env.example
+@@ -1,5 +1,6 @@
+ # Copier en .env et renseigner les valeurs (ne jamais commiter .env)
+ PORT=3000
+ DB_PATH=./data/piscine.db
++# Générer : node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+ JWT_SECRET=remplacer-par-une-valeur-aleatoire-de-32-octets
+ ORIGINES_AUTORISEES=https://piscine.tilleuls.example
+diff --git a/src/server.js b/src/server.js
+index d5c3b75..bf1a91c 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -6,8 +6,9 @@ const path = require("path");
+ const auth = require("./routes/auth");
+ const creneaux = require("./routes/creneaux");
  
- db.exec(`
-@@ -9,7 +9,4 @@ db.exec(`
-   INSERT OR IGNORE INTO affluence (id, presents, capacite) VALUES (1, 0, 180);
- `);
+-if (!process.env.JWT_SECRET) {
+-  console.error("JWT_SECRET manquant : voir .env.example");
++const secret = process.env.JWT_SECRET;
++if (!secret || secret.length < 32 || secret === "remplacer-par-une-valeur-aleatoire-de-32-octets") {
++  console.error("JWT_SECRET manquant, trop court ou laissé à la valeur d'exemple : voir .env.example");
+   process.exit(1);
+ }
  
--db.prepare("INSERT OR IGNORE INTO nageurs (email, mot_de_passe) VALUES (?, ?)")
--  .run("demo@tilleuls.example", "$2b$12$Q9Zx0n0pM2s7mJbq3b3C1eS1wGq7l0JxWvZ7uS0kq5fJ3o9bX7H2u");
--
- console.log("Base initialisée.");

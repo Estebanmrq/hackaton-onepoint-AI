@@ -1,0 +1,27 @@
+diff --git a/.env.example b/.env.example
+index 9b23728..12f0064 100644
+--- a/.env.example
++++ b/.env.example
+@@ -1,5 +1,6 @@
+ # Copier en .env et renseigner les valeurs (ne jamais commiter .env)
+ PORT=3000
+ DB_PATH=./data/piscine.db
++# Générer : node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+ JWT_SECRET=remplacer-par-une-valeur-aleatoire-de-32-octets
+ ORIGINES_AUTORISEES=https://piscine.tilleuls.example
+diff --git a/src/server.js b/src/server.js
+index d5c3b75..bf1a91c 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -6,8 +6,9 @@ const path = require("path");
+ const auth = require("./routes/auth");
+ const creneaux = require("./routes/creneaux");
+ 
+-if (!process.env.JWT_SECRET) {
+-  console.error("JWT_SECRET manquant : voir .env.example");
++const secret = process.env.JWT_SECRET;
++if (!secret || secret.length < 32 || secret === "remplacer-par-une-valeur-aleatoire-de-32-octets") {
++  console.error("JWT_SECRET manquant, trop court ou laissé à la valeur d'exemple : voir .env.example");
+   process.exit(1);
+ }
+ 

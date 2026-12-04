@@ -1,13 +1,37 @@
 diff --git a/public/index.html b/public/index.html
-index ea884fe..f1e4f41 100644
+index 41c0640..4813f22 100644
 --- a/public/index.html
 +++ b/public/index.html
-@@ -65,7 +65,7 @@
-     <section id="acces" aria-labelledby="titre-acces">
-       <h2 id="titre-acces">Accès</h2>
-       <p>12 avenue des Tilleuls · bus 21 et 64, arrêt « Piscine ».</p>
--      <img src="img/plan.svg" width="480" height="300">
-+      <img src="img/plan.svg" width="480" height="300" alt="Plan d'accès : l'arrêt de bus « Piscine » (lignes 21 et 64) est à l'angle opposé du carrefour, en diagonale de l'entrée de la piscine.">
-       <p>
-         <a href="https://www.transports.example/lignes/21" rel="noopener noreferrer" target="_blank">
-           Horaires du bus 21<span class="sr-only"> (nouvelle fenêtre)</span>
+@@ -58,7 +58,7 @@
+           <option value="bassin">bassin</option>
+           <option value="places">places restantes</option>
+         </select>
+-        <p id="statut-reservation" role="status"></p>
++        <p id="statut-reservation" role="status" tabindex="-1"></p>
+         <ul id="liste-creneaux"></ul>
+       </form>
+     </section>
+diff --git a/public/js/app.js b/public/js/app.js
+index 845fced..fd91192 100644
+--- a/public/js/app.js
++++ b/public/js/app.js
+@@ -28,6 +28,7 @@ async function chargerCreneaux() {
+     texte.textContent = formaterHeure(c.debut) + " · " + c.bassin + " · " + c.places_restantes + " places ";
+     const bouton = document.createElement("button");
+     bouton.type = "button";
++    bouton.dataset.creneau = c.id;
+     bouton.textContent = "Réserver";
+     bouton.setAttribute("aria-label", "Réserver le créneau du " + formaterHeure(c.debut) + ", " + c.bassin);
+     bouton.addEventListener("click", function () { reserver(c.id); });
+@@ -49,7 +50,10 @@ async function reserver(id) {
+   });
+   document.getElementById("statut-reservation").textContent =
+     reponse.ok ? "Créneau réservé." : "Ce créneau n'est plus disponible.";
+-  chargerCreneaux();
++  await chargerCreneaux();
++  const cible = document.querySelector('button[data-creneau="' + id + '"]') ||
++    document.getElementById("statut-reservation");
++  cible.focus();
+ }
+ 
+ document.getElementById("tri").addEventListener("change", chargerCreneaux);

@@ -1,0 +1,470 @@
+{
+  "project": "projets/audit-finale",
+  "audit": "audit-finale",
+  "generated_at": "2026-12-04T15:51:42+00:00",
+  "line_tolerance": 5,
+  "audits": [
+    {
+      "id": "20261204-161500-audit-finale-fix-codex",
+      "date": "2026-12-04T14:10:55Z",
+      "model": "codex",
+      "origin": "codex",
+      "results_dir": "history/20261204-161500-audit-finale-fix-codex/results",
+      "rejected": 0,
+      "current": false,
+      "total": 1,
+      "by_severity": {
+        "high": 1
+      },
+      "by_axe": {
+        "security": 1
+      },
+      "by_source": {
+        "outil": 0,
+        "llm": 1
+      },
+      "by_confidence": {
+        "likely": 1
+      },
+      "shared": 1,
+      "unique": 0,
+      "unique_findings": [],
+      "missed_grave": 16,
+      "missed_grave_findings": [
+        {
+          "id": "SEC-001",
+          "axe": "security",
+          "severity": "critical",
+          "title": "Exécution de code arbitraire : eval() sur le paramètre de requête filtre",
+          "file": "routes/trajets.js",
+          "line": 23,
+          "source": "semgrep",
+          "confidence": "confirmed"
+        },
+        {
+          "id": "SEC-004",
+          "axe": "security",
+          "severity": "high",
+          "title": "XSS stocké : texte des commentaires rendu sans échappement (<%- %>)",
+          "file": "views/trajet.ejs",
+          "line": 22,
+          "source": "semgrep",
+          "confidence": "confirmed"
+        },
+        {
+          "id": "SEC-007",
+          "axe": "security",
+          "severity": "high",
+          "title": "sqlite3@5.0.2 vulnérable (exécution de code par coercition d'objet, DoS)",
+          "file": "package.json",
+          "line": 16,
+          "source": "osv-api",
+          "confidence": "confirmed"
+        },
+        {
+          "id": "GREEN-001",
+          "axe": "green",
+          "severity": "high",
+          "title": "Image d'accroche PNG de 3,3 Mo chargée sur la page d'accueil",
+          "file": "views/index.ejs",
+          "line": 4,
+          "source": "scan.sh",
+          "confidence": "confirmed"
+        },
+        {
+          "id": "GREEN-001",
+          "axe": "green",
+          "severity": "high",
+          "title": "Image d'accroche campus.png de 3,3 Mo en PNG affichée sur la page d'accueil",
+          "file": "public/img/campus.png",
+          "line": null,
+          "source": "scan.sh",
+          "confidence": "confirmed"
+        },
+        {
+          "id": "SEC-005",
+          "axe": "security",
+          "severity": "high",
+          "title": "Fichier .env commité avec une clé d'API live et le secret de session",
+          "file": ".env",
+          "line": 3,
+          "source": "llm",
+          "confidence": "likely"
+        },
+        {
+          "id": "SEC-006",
+          "axe": "security",
+          "severity": "high",
+          "title": "IDOR : tout membre connecté peut modifier le profil de n'importe quel autre membre",
+          "file": "routes/compte.js",
+          "line": 29,
+          "source": "llm",
+          "confidence": "likely"
+        },
+        {
+          "id": "SEC-009",
+          "axe": "security",
+          "severity": "high",
+          "title": "Mots de passe hachés en SHA-1 sans sel, sans limitation des tentatives de connexion",
+          "file": "routes/compte.js",
+          "line": 8,
+          "source": "llm",
+          "confidence": "likely"
+        },
+        {
+          "id": "A11Y-001",
+          "axe": "a11y",
+          "severity": "high",
+          "title": "Liens de la navigation principale sans nom accessible (icônes Font Awesome seules)",
+          "file": "views/partials/entete.ejs",
+          "line": 16,
+          "source": "llm",
+          "confidence": "likely"
+        },
+        {
+          "id": "A11Y-002",
+          "axe": "a11y",
+          "severity": "high",
+          "title": "Indicateur de focus supprimé sur les liens et boutons (outline: 0)",
+          "file": "public/css/style.css",
+          "line": 73,
+          "source": "llm",
+          "confidence": "likely"
+        },
+        {
+          "id": "A11Y-003",
+          "axe": "a11y",
+          "severity": "high",
+          "title": "Champs de recherche sans étiquette (placeholder seul pour la ville, select sans label)",
+          "file": "views/index.ejs",
+          "line": 9,
+          "source": "llm",
+          "confidence": "likely"
+        },
+        {
+          "id": "A11Y-003",
+          "axe": "a11y",
+          "severity": "high",
+          "title": "Échec de connexion signalé uniquement par une barre rouge vide de 4 px, sans texte",
+          "file": "views/index.ejs",
+          "line": 19,
+          "source": "llm",
+          "confidence": "likely"
+        },
+        {
+          "id": "A11Y-004",
+          "axe": "a11y",
+          "severity": "high",
+          "title": "Places disponibles indiquées uniquement par la couleur de pastilles vides, mises à jour sans annonce",
+          "file": "views/trajet.ejs",
+          "line": 10,
+          "source": "llm",
+          "confidence": "likely"
+        },
+        {
+          "id": "GREEN-002",
+          "axe": "green",
+          "severity": "high",
+          "title": "Avatars PNG de 0,8 à 1,2 Mo affichés en 48 px dans la liste des trajets",
+          "file": "views/index.ejs",
+          "line": 25,
+          "source": "scan.sh",
+          "confidence": "likely"
+        },
+        {
+          "id": "GREEN-003",
+          "axe": "green",
+          "severity": "high",
+          "title": "Géocodage HTTP séquentiel pour chaque trajet de la liste (N+1), résultat jamais affiché",
+          "file": "routes/trajets.js",
+          "line": 25,
+          "source": "llm",
+          "confidence": "likely"
+        }
+      ],
+      "critique": null
+    },
+    {
+      "id": "20261204-150135-audit-finale",
+      "date": "2026-12-04T14:01:35Z",
+      "model": "Claude Opus",
+      "origin": "cli",
+      "results_dir": "history/20261204-150135-audit-finale/results",
+      "rejected": 0,
+      "current": false,
+      "total": 38,
+      "by_severity": {
+        "critical": 3,
+        "high": 14,
+        "medium": 17,
+        "low": 4
+      },
+      "by_axe": {
+        "security": 15,
+        "a11y": 11,
+        "green": 12
+      },
+      "by_source": {
+        "outil": 12,
+        "llm": 26
+      },
+      "by_confidence": {
+        "confirmed": 10,
+        "likely": 28
+      },
+      "shared": 36,
+      "unique": 2,
+      "unique_findings": [
+        {
+          "id": "GREEN-001",
+          "axe": "green",
+          "severity": "high",
+          "title": "Image d'accroche PNG de 3,3 Mo chargée sur la page d'accueil",
+          "file": "views/index.ejs",
+          "line": 4,
+          "source": "scan.sh",
+          "confidence": "confirmed"
+        },
+        {
+          "id": "SEC-011",
+          "axe": "security",
+          "severity": "medium",
+          "title": "Jeton de réinitialisation de mot de passe prévisible (Math.random, 8 caractères)",
+          "file": "routes/compte.js",
+          "line": 22,
+          "source": "llm",
+          "confidence": "likely"
+        }
+      ],
+      "missed_grave": 1,
+      "missed_grave_findings": [
+        {
+          "id": "GREEN-001",
+          "axe": "green",
+          "severity": "high",
+          "title": "Image d'accroche campus.png de 3,3 Mo en PNG affichée sur la page d'accueil",
+          "file": "public/img/campus.png",
+          "line": null,
+          "source": "scan.sh",
+          "confidence": "confirmed"
+        }
+      ],
+      "critique": {
+        "id": "20261204-150135-audit-finale-critique",
+        "note": "6",
+        "file": "history/20261204-150135-audit-finale-critique/results/CRITIQUE.md"
+      }
+    },
+    {
+      "id": "20261204-093619-audit-finale",
+      "date": "2026-12-04T09:36:19.955Z",
+      "model": "claude-opus-5-5",
+      "origin": "import",
+      "results_dir": "history/20261204-093619-audit-finale/results",
+      "rejected": 0,
+      "current": true,
+      "total": 42,
+      "by_severity": {
+        "critical": 3,
+        "high": 14,
+        "medium": 17,
+        "low": 8
+      },
+      "by_axe": {
+        "security": 15,
+        "a11y": 14,
+        "green": 13
+      },
+      "by_source": {
+        "outil": 13,
+        "llm": 29
+      },
+      "by_confidence": {
+        "confirmed": 12,
+        "likely": 30
+      },
+      "shared": 39,
+      "unique": 3,
+      "unique_findings": [
+        {
+          "id": "GREEN-001",
+          "axe": "green",
+          "severity": "high",
+          "title": "Image d'accroche campus.png de 3,3 Mo en PNG affichée sur la page d'accueil",
+          "file": "public/img/campus.png",
+          "line": null,
+          "source": "scan.sh",
+          "confidence": "confirmed"
+        },
+        {
+          "id": "A11Y-014",
+          "axe": "a11y",
+          "severity": "low",
+          "title": "Dates des trajets générées en anglais par moment dans une page française",
+          "file": "routes/trajets.js",
+          "line": 27,
+          "source": "llm",
+          "confidence": "likely"
+        },
+        {
+          "id": "GREEN-010",
+          "axe": "green",
+          "severity": "low",
+          "title": "SELECT * et colonnes inutiles : ligne membre complète chargée et stockée en session",
+          "file": "routes/compte.js",
+          "line": 12,
+          "source": "llm",
+          "confidence": "likely"
+        }
+      ],
+      "missed_grave": 1,
+      "missed_grave_findings": [
+        {
+          "id": "GREEN-001",
+          "axe": "green",
+          "severity": "high",
+          "title": "Image d'accroche PNG de 3,3 Mo chargée sur la page d'accueil",
+          "file": "views/index.ejs",
+          "line": 4,
+          "source": "scan.sh",
+          "confidence": "confirmed"
+        }
+      ],
+      "critique": {
+        "id": "20261204-160115-audit-finale-critique",
+        "note": "7",
+        "file": "history/20261204-160115-audit-finale-critique/results/CRITIQUE.md"
+      }
+    }
+  ],
+  "fix_runs": [
+    {
+      "id": "20261204-155840-audit-finale-fix",
+      "date": "2026-12-04T14:58:40Z",
+      "model": "claude-sonnet-5-5",
+      "origin": "ui",
+      "based_on_audit": "20261204-093619-audit-finale",
+      "current": true,
+      "fixes_dir": "history/20261204-155840-audit-finale-fix/fixes",
+      "total": 6,
+      "verification": {
+        "verified": 2,
+        "untested": 4
+      },
+      "fixes": [
+        {
+          "finding_id": "SEC-001",
+          "severity": "critical",
+          "axe": "security",
+          "message": "remplace eval() par une liste blanche de filtres",
+          "verification": "verified",
+          "diff": "history/20261204-155840-audit-finale-fix/fixes/SEC-001.diff"
+        },
+        {
+          "finding_id": "SEC-002",
+          "severity": "critical",
+          "axe": "security",
+          "message": "paramètre la recherche SQL par ville",
+          "verification": "untested",
+          "diff": "history/20261204-155840-audit-finale-fix/fixes/SEC-002.diff"
+        },
+        {
+          "finding_id": "SEC-003",
+          "severity": "critical",
+          "axe": "security",
+          "message": "limite les fichiers statiques au dossier public",
+          "verification": "untested",
+          "diff": "history/20261204-155840-audit-finale-fix/fixes/SEC-003.diff"
+        },
+        {
+          "finding_id": "SEC-004",
+          "severity": "high",
+          "axe": "security",
+          "message": "échappe le texte des commentaires",
+          "verification": "verified",
+          "diff": "history/20261204-155840-audit-finale-fix/fixes/SEC-004.diff"
+        },
+        {
+          "finding_id": "A11Y-001",
+          "severity": "high",
+          "axe": "a11y",
+          "message": "ajoute des étiquettes aux champs de recherche",
+          "verification": "untested",
+          "diff": "history/20261204-155840-audit-finale-fix/fixes/A11Y-001.diff"
+        },
+        {
+          "finding_id": "GREEN-003",
+          "severity": "high",
+          "axe": "green",
+          "message": "supprime le géocodage inutile par trajet sur la page d'accueil",
+          "verification": "untested",
+          "diff": "history/20261204-155840-audit-finale-fix/fixes/GREEN-003.diff"
+        }
+      ]
+    },
+    {
+      "id": "20261204-151651-audit-finale-fix",
+      "date": "2026-12-04T14:16:51Z",
+      "model": "claude-sonnet-5-5",
+      "origin": "ui",
+      "based_on_audit": "20261204-150135-audit-finale",
+      "current": false,
+      "fixes_dir": "history/20261204-151651-audit-finale-fix/fixes",
+      "total": 6,
+      "verification": {
+        "verified": 2,
+        "untested": 4
+      },
+      "fixes": [
+        {
+          "finding_id": "SEC-001",
+          "severity": "critical",
+          "axe": "security",
+          "message": "remplace eval par une liste blanche de filtres",
+          "verification": "verified",
+          "diff": "history/20261204-151651-audit-finale-fix/fixes/SEC-001.diff"
+        },
+        {
+          "finding_id": "SEC-002",
+          "severity": "critical",
+          "axe": "security",
+          "message": "paramètre la recherche SQL par ville",
+          "verification": "untested",
+          "diff": "history/20261204-151651-audit-finale-fix/fixes/SEC-002.diff"
+        },
+        {
+          "finding_id": "SEC-003",
+          "severity": "critical",
+          "axe": "security",
+          "message": "limite les fichiers statiques au dossier public",
+          "verification": "untested",
+          "diff": "history/20261204-151651-audit-finale-fix/fixes/SEC-003.diff"
+        },
+        {
+          "finding_id": "SEC-004",
+          "severity": "high",
+          "axe": "security",
+          "message": "échappe le texte des commentaires",
+          "verification": "verified",
+          "diff": "history/20261204-151651-audit-finale-fix/fixes/SEC-004.diff"
+        },
+        {
+          "finding_id": "A11Y-001",
+          "severity": "high",
+          "axe": "a11y",
+          "message": "nomme les liens de la navigation principale",
+          "verification": "untested",
+          "diff": "history/20261204-151651-audit-finale-fix/fixes/A11Y-001.diff"
+        },
+        {
+          "finding_id": "GREEN-003",
+          "severity": "high",
+          "axe": "green",
+          "message": "supprime le géocodage inutilisé de la liste des trajets",
+          "verification": "untested",
+          "diff": "history/20261204-151651-audit-finale-fix/fixes/GREEN-003.diff"
+        }
+      ]
+    }
+  ]
+}

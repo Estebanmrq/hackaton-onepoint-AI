@@ -5,8 +5,8 @@
   "results_dir": "results/audit-05-piscine",
   "target_commit": "b24e4b4",
   "target_remote": "git@github.com:Estebanmrq/hackaton-onepoint-AI.git",
-  "scanned_at": "2026-12-04T14:28:07Z",
-  "model": "Claude Sonnet 5.5",
+  "scanned_at": "2026-12-04T10:02:01+01:00",
+  "model": "Codex",
   "tools": {
     "trivy": {
       "status": "ok",
@@ -48,5 +48,6 @@
     ".venv",
     "venv",
     "__pycache__"
-  ]
+  ],
+  "restored_from": "20261204-100201-audit-05-piscine-codex"
 }

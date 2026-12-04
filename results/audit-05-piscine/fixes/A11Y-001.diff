@@ -1,20 +1,25 @@
-diff --git a/public/css/style.css b/public/css/style.css
-index a8dd406..8e1d638 100644
---- a/public/css/style.css
-+++ b/public/css/style.css
-@@ -17,10 +17,14 @@ a {
+diff --git a/public/index.html b/public/index.html
+index ea884fe..41c0640 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -58,6 +58,7 @@
+           <option value="bassin">bassin</option>
+           <option value="places">places restantes</option>
+         </select>
++        <p id="statut-reservation" role="status"></p>
+         <ul id="liste-creneaux"></ul>
+       </form>
+     </section>
+diff --git a/public/js/app.js b/public/js/app.js
+index addecc3..845fced 100644
+--- a/public/js/app.js
++++ b/public/js/app.js
+@@ -47,7 +47,7 @@ async function reserver(id) {
+     method: "POST",
+     headers: { Authorization: "Bearer " + jeton },
+   });
+-  document.getElementById("texte-affluence").textContent =
++  document.getElementById("statut-reservation").textContent =
+     reponse.ok ? "Créneau réservé." : "Ce créneau n'est plus disponible.";
+   chargerCreneaux();
  }
- 
- :focus-visible {
--  outline: 3px solid #f2a900;
-+  outline: 3px solid var(--bleu);
-   outline-offset: 2px;
- }
- 
-+.entete :focus-visible {
-+  outline-color: #f2a900;
-+}
-+
- .lien-evitement {
-   position: absolute;
-   left: -9999px;
