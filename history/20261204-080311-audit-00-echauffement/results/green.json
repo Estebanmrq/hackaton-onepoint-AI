@@ -1,0 +1,101 @@
+{
+  "axe": "green",
+  "target": "projets/audit-00-echauffement",
+  "notes": "Inventaire déterministe (raw/audit-00-echauffement/green_inventory.json) et lecture complète des fichiers du dépôt cible (index.html, style.css, script.js, horaires.json, img/separateur.svg, README.md, dimensions PNG). Aucun package.json ni dépendance locale. Limites : analyse statique uniquement (aucune mesure réseau/CPU à l'exécution ni calcul de poids réel des ressources CDN chargées) et absence de configuration serveur HTTP dans le dépôt (impossible de vérifier la compression gzip/brotli et les en-têtes Cache-Control).",
+  "findings": [
+    {
+      "id": "GREEN-001",
+      "axe": "green",
+      "severity": "high",
+      "title": "Image photo PNG très lourde (3 920 Ko) et surdimensionnée pour la section hero",
+      "file": "img/devanture.png",
+      "evidence": "green_inventory.json : {\"file\": \"img/devanture.png\", \"size_bytes\": 4014138, \"size_kb\": 3920, \"format\": \"png\"} (1600×1100 px). Référencée dans index.html:20 (<img src=\"img/devanture.png\" alt=\"La devanture de la boulangerie, rue des Lilas\">) et affichée dans style.css:32-41 (.hero img { width: 100%; } dans section { max-width: 48rem; }, soit ~768 px max).",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Convertir la photographie en WebP ou AVIF (avec repli JPEG optimisé), la redimensionner aux largeurs utiles (ex. 768 px et 1536 px pour écrans haute densité) via srcset/sizes dans <picture>, et déclarer les attributs width et height pour ramener le poids sous ~100 Ko.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Contenus : compression, redimensionnement et formats d'images modernes",
+        "https://web.dev/articles/choose-the-right-image-format"
+      ]
+    },
+    {
+      "id": "GREEN-002",
+      "axe": "green",
+      "severity": "high",
+      "title": "Logo PNG très lourd (775 Ko, 600×600 px) dans l'en-tête pour un affichage en 120 px",
+      "file": "img/logo.png",
+      "evidence": "green_inventory.json : {\"file\": \"img/logo.png\", \"size_bytes\": 793827, \"size_kb\": 775, \"format\": \"png\"} (600×600 px). Référencée dans l'en-tête (<header>) à index.html:13 (<img src=\"img/logo.png\" class=\"logo\">) et redimensionnée en CSS à 120 px dans style.css:23-25 (.logo { width: 120px; }).",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Remplacer le logo par un fichier SVG optimisé si le graphisme est vectoriel, ou le redimensionner à 240×240 px (2x pour un affichage 120 px) en WebP/PNG compressé (< 15 Ko), avec les attributs width=\"120\" height=\"120\".",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Contenus : compression, redimensionnement et formats d'images modernes",
+        "https://web.dev/articles/choose-the-right-image-format"
+      ]
+    },
+    {
+      "id": "GREEN-003",
+      "axe": "green",
+      "severity": "high",
+      "title": "Polling HTTP toutes les secondes sur horaires.json sans arrêt sur onglet masqué",
+      "file": "script.js",
+      "line": 59,
+      "evidence": "script.js:27-33 et script.js:58-59 :\nfunction rafraichirStatut() {\n  fetch(\"horaires.json\")\n    .then(function (r) { return r.json(); })\n    .then(function (data) {\n      $(\"#statut-ouverture\").text(data.ouvert ? \"Ouvert en ce moment\" : \"Fermé en ce moment\");\n    });\n}\n...\nrafraichirStatut();\nsetInterval(rafraichirStatut, 1000);\nAucun écouteur visibilitychange ne suspend le polling lorsque l'onglet est en arrière-plan.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Supprimer setInterval(rafraichirStatut, 1000) : calculer le statut d'ouverture localement à partir de la constante HORAIRES et de l'heure courante, ou ne charger horaires.json qu'une seule fois au chargement (et si un rafraîchissement périodique reste nécessaire, espacer l'intervalle à plusieurs minutes et le suspendre via document.visibilityState / visibilitychange).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend : limiter les appels réseau et éviter le polling fréquent",
+        "https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API"
+      ]
+    },
+    {
+      "id": "GREEN-004",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Chargement bloquant de jQuery 3.7.1 non minifié pour trois opérations DOM triviales",
+      "file": "index.html",
+      "line": 9,
+      "evidence": "index.html:9 : <script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script> (version non minifiée chargée de façon synchrone dans <head>, bloquant le rendu). Seuls 3 appels jQuery existent dans tout le projet :\n- script.js:31 : $(\"#statut-ouverture\").text(data.ouvert ? \"Ouvert en ce moment\" : \"Fermé en ce moment\");\n- script.js:36 : $(\"#panneau-commande\").removeAttr(\"hidden\");\n- script.js:52 : $(\"#form-newsletter\").on(\"submit\", function (e) {",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Supprimer la balise <script> jQuery dans index.html:9 et remplacer les 3 appels dans script.js par les API DOM natives déjà utilisées ailleurs dans le fichier (document.getElementById(...).textContent, .removeAttribute(\"hidden\") et .addEventListener(\"submit\", ...)).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend : supprimer les bibliothèques tierces superflues, minifier et éviter les scripts bloquants",
+        "https://web.dev/articles/efficiently-load-third-party-javascript"
+      ]
+    },
+    {
+      "id": "GREEN-005",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Chargement de trois polices Google Fonts avec de nombreuses graisses inutilisées",
+      "file": "index.html",
+      "line": 7,
+      "evidence": "index.html:7 : <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900&display=swap\">\nUsages réels dans style.css : body utilise Roboto sans font-weight personnalisé (style.css:3), h1 seul utilise Lobster (style.css:14), h2/h4 utilisent Playfair Display (style.css:20). Les 6 graisses de Roboto et toute la plage variable 100..900 de Playfair Display sont demandées sans sous-ensemble.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Privilégier des polices système pour le corps de texte (ex. system-ui, sans-serif) et limiter les polices web à 1 ou 2 familles maximum en ne chargeant que les graisses réellement utilisées (ex. 400 et 700), idéalement auto-hébergées en WOFF2 sous-ensemblé (latin) ou avec le paramètre &text= pour un titre unique.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend : limiter le nombre de polices web, de graisses et sous-ensembler les glyphes",
+        "https://web.dev/articles/font-best-practices"
+      ]
+    },
+    {
+      "id": "GREEN-006",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Chargement immédiat de l'API Google Maps JS pour un plan situé en bas de page",
+      "file": "script.js",
+      "line": 60,
+      "evidence": "script.js:39-43 et script.js:60 :\nfunction chargerCarte() {\n  const s = document.createElement(\"script\");\n  s.src = \"https://maps.googleapis.com/maps/api/js?key=\" + MAPS_API_KEY + \"&callback=initCarte\";\n  document.head.appendChild(s);\n}\n...\nchargerCarte();\nLa carte cible <div id=\"carte\"></div> est placée dans la dernière section de la page (index.html:54-57), hors du premier écran.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer le chargement automatique de Google Maps par une image statique légère ou un lien vers une carte externe, ou appliquer un motif façade (chargement au clic utilisateur) / chargement différé via IntersectionObserver lorsque #plan approche du viewport.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend : chargement différé des composants tiers et cartes interactives",
+        "https://web.dev/articles/third-party-facades"
+      ]
+    }
+  ]
+}

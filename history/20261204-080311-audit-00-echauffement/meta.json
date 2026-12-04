@@ -1,0 +1,27 @@
+{
+  "id": "20261204-080311-codex-audit-00-echauffement",
+  "project": "projets/audit-00-echauffement",
+  "audit": "audit-00-echauffement",
+  "model": "Codex",
+  "imported": true,
+  "started_at": "2026-12-04T08:03:11Z",
+  "status": "done",
+  "exit_code": 0,
+  "ended_at": "2026-12-04T08:05:15Z",
+  "cost_usd": null,
+  "model_id": null,
+  "permission_denials": 0,
+  "agents": {
+    "security": "completed",
+    "a11y": "completed",
+    "green": "completed"
+  },
+  "counts": {
+    "critical": 0,
+    "high": 7,
+    "medium": 9,
+    "low": 1,
+    "info": 0
+  },
+  "total": 17
+}

@@ -1,0 +1,27 @@
+{
+  "id": "20261204-083256-codex-audit-01-vitrine",
+  "project": "projets/audit-01-vitrine",
+  "audit": "audit-01-vitrine",
+  "model": "Codex",
+  "imported": true,
+  "started_at": "2026-12-04T08:32:56Z",
+  "status": "done",
+  "exit_code": 0,
+  "ended_at": "2026-12-04T08:35:01Z",
+  "cost_usd": null,
+  "model_id": null,
+  "permission_denials": 0,
+  "agents": {
+    "security": "completed",
+    "a11y": "completed",
+    "green": "completed"
+  },
+  "counts": {
+    "critical": 3,
+    "high": 14,
+    "medium": 23,
+    "low": 4,
+    "info": 0
+  },
+  "total": 44
+}
