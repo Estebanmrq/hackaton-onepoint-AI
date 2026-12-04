@@ -272,6 +272,7 @@ function renderStatus() {
 function renderSidebar() {
   for (const base of ["projets", "target"]) {
     const items = state.projects.filter((p) => p.path.startsWith(base + "/"));
+    $(`#plist-${base}`).hidden = $(`#list-${base}`).hidden = STATIC && !items.length;  // en ligne : target/ n'est pas commité
     $(`#list-${base}`).innerHTML = items.length ? items.map((p) => {
       const running = state.running && state.running.project === p.path;
       const sub = running ? `⏳ ${(KIND[state.running.kind] || KIND.audit).toLowerCase()} en cours`
