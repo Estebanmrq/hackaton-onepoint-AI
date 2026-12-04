@@ -7,7 +7,7 @@
 <style>
   :root {
     --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef1f5; --text: #1f2933; --muted: #52606d;
-    --border: #d9e2ec; --accent: #1d4ed8; --on-accent: #ffffff; --ok: #166534; --err: #b91c1c;
+    --border: #d9e2ec; --accent: #1d4ed8; --on-accent: #ffffff; --ok: #166534; --err: #b91c1c; --critic: #6d28d9;
     --critical: #b91c1c; --high: #c2410c; --medium: #a16207; --low: #1d4ed8; --info: #4b5563;
     --add-bg: #e3f4e8; --del-bg: #fdeaea;
     --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -15,7 +15,7 @@
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0f1419; --surface: #182028; --surface-2: #1f2933; --text: #e6edf3; --muted: #9aa7b4;
-      --border: #2b3642; --accent: #60a5fa; --on-accent: #0f1419; --ok: #4ade80; --err: #fca5a5;
+      --border: #2b3642; --accent: #60a5fa; --on-accent: #0f1419; --ok: #4ade80; --err: #fca5a5; --critic: #c4b5fd;
       --add-bg: #143823; --del-bg: #431a1d;
     }
   }
@@ -24,100 +24,111 @@
   a { color: var(--accent); }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 6px 10px; z-index: 10; }
-  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
-           padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
-  header h1 { font-size: 18px; margin: 0; } header h1 a { color: inherit; text-decoration: none; }
-  header nav a { margin-right: 14px; }
-  #status { font-size: 14px; color: var(--muted); }
-  #status.running { color: var(--text); font-weight: 600; }
-  .layout { display: grid; grid-template-columns: 290px 1fr; min-height: calc(100vh - 58px); }
-  aside { border-right: 1px solid var(--border); padding: 16px; background: var(--surface); }
-  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 8px 0; }
-  .plist { list-style: none; margin: 0 0 16px; padding: 0; }
-  .plist a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .muted { color: var(--muted); } .small { font-size: 13.5px; }
+  code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
+
+  header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 17px; margin: 0; } header h1 a { color: inherit; text-decoration: none; }
+  header h1 span { font-weight: 400; color: var(--muted); }
+  header nav { display: flex; gap: 16px; }
+  #status { margin: 0 0 0 auto; font-size: 14px; }
+  .layout { display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - 54px); }
+  aside { border-right: 1px solid var(--border); padding: 14px; background: var(--surface); }
+  aside h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 10px 8px 6px; }
+  .plist { list-style: none; margin: 0 0 14px; padding: 0; }
+  .plist a { display: block; padding: 7px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
   .plist a:hover { background: var(--surface-2); }
   .plist a[aria-current="page"] { background: var(--surface-2); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
-  .plist small { display: block; color: var(--muted); }
-  main { padding: 20px 24px; max-width: 1150px; width: 100%; }
-  h2 { font-size: 22px; margin: 0 0 4px; } h3 { font-size: 17px; margin: 24px 0 10px; }
-  .muted { color: var(--muted); }
+  .plist small { display: block; color: var(--muted); font-weight: 400; }
+  main { padding: 22px 26px; max-width: 1100px; width: 100%; }
+  h2 { font-size: 22px; margin: 0; } h3 { font-size: 16px; margin: 22px 0 10px; }
+
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
-  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-  .grid .card h3 { margin: 0 0 4px; font-size: 16px; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .grid .card h3 { margin: 0 0 4px; }
+  .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  .chips { display: inline-flex; flex-wrap: wrap; gap: 5px; }
   .sev { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12.5px; font-weight: 600; color: #fff; white-space: nowrap; }
   .sev.critical { background: var(--critical); } .sev.high { background: var(--high); } .sev.medium { background: var(--medium); }
   .sev.low { background: var(--low); } .sev.info { background: var(--info); }
   .tag { display: inline-block; border: 1px solid var(--border); border-radius: 6px; padding: 0 7px; font-size: 12.5px; color: var(--muted); }
+  .model { display: inline-block; border-radius: 6px; padding: 0 7px; font-size: 12.5px; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+  .model.unknown { font-weight: 400; color: var(--muted); }
+  .kind { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 12.5px; font-weight: 700; border: 1.5px solid currentColor; }
+  .kind.audit { color: var(--accent); } .kind.fix { color: var(--ok); } .kind.critique { color: var(--critic); }
+  h2 .kind { font-size: 14px; vertical-align: middle; }
+
   button, select { font: inherit; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 12px; }
-  button { cursor: pointer; } button:disabled { opacity: .55; cursor: not-allowed; }
-  button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+  button { cursor: pointer; font-weight: 600; } button:disabled { opacity: .55; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   button.danger { color: var(--err); border-color: var(--err); }
+
+  .head { margin-bottom: 14px; }
+  .head p { margin: 2px 0 0; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .toolbar label { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+  .toolbar .hint { font-size: 13.5px; color: var(--muted); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--border); margin: 22px 0 16px; }
+  .tabs a { padding: 8px 14px; text-decoration: none; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  .tabs a:hover { color: var(--text); }
+  .tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+  .tabs .count { font-weight: 400; }
+  .panel-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0 0 14px; }
+  .panel-head .links { margin-left: auto; display: flex; gap: 14px; font-size: 14px; }
+  .empty { padding: 22px; text-align: center; color: var(--muted); }
+  .empty p { margin: 0 0 6px; }
+
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
   th { color: var(--muted); font-weight: 600; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .table-wrap { overflow-x: auto; }
-  .summary { line-height: 1.6; } .summary p { margin: 0 0 10px; }
-  code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
-  details.finding { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); margin: 8px 0; }
-  details.finding > summary { cursor: pointer; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
-  details.finding > div { padding: 0 12px 12px; }
+  .table-wrap { overflow-x: auto; margin-top: 14px; }
+  .summary { line-height: 1.6; } .summary p { margin: 0 0 10px; } .summary > :last-child { margin-bottom: 0; }
+  .prose { line-height: 1.6; } .prose p { margin: 0 0 10px; } .prose ul { padding-left: 22px; margin: 0 0 10px; }
+  .prose h3 { margin: 26px 0 8px; } .prose h3:first-child { margin-top: 0; }
+  .prose h4 { font-size: 15px; margin: 18px 0 6px; } .prose h5 { font-size: 14px; margin: 14px 0 4px; }
+  .prose .table-wrap { margin: 6px 0 12px; } .prose td { vertical-align: top; }
+  .foot { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+
+  details.item { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); margin: 8px 0; }
+  details.item > summary { cursor: pointer; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+  details.item > div { padding: 0 12px 12px; }
+  details.fix { border-left: 4px solid var(--ok); }
   .loc { font-family: var(--mono); font-size: 13px; color: var(--muted); }
   pre { font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); padding: 10px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
   .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
   .filters [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-  .phases { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-  .phases li { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface); }
-  .st { font-weight: 700; } .st.done { color: var(--ok); } .st.failed { color: var(--err); } .st.running { color: var(--accent); }
-  .agents { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 10px; }
-  .log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 13.5px; }
-  .log li { display: grid; grid-template-columns: 64px 110px 1fr; gap: 8px; padding: 5px 10px; border-bottom: 1px solid var(--border); }
-  .log li.error { color: var(--err); } .log li.text { background: var(--surface-2); }
-  .log time { font-family: var(--mono); color: var(--muted); }
-  .notice { border-left: 4px solid var(--accent); background: var(--surface); padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
-  .notice.warn { border-left-color: var(--high); }
-  .diff { font-family: var(--mono); font-size: 12.5px; line-height: 1.5; border: 1px solid var(--border); border-radius: 6px;
-          background: var(--surface); overflow-x: auto; margin: 8px 0; padding: 4px 0; }
+  .fixnote { border-left: 4px solid var(--ok); background: var(--surface-2); padding: 8px 12px; border-radius: 6px; margin: 10px 0 0; font-size: 14px; }
+  .diff { font-family: var(--mono); font-size: 12.5px; line-height: 1.5; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); overflow-x: auto; margin: 8px 0 0; padding: 4px 0; }
   .diff span { display: block; padding: 0 10px; white-space: pre; min-width: max-content; }
   .diff .add { background: var(--add-bg); } .diff .del { background: var(--del-bg); }
   .diff .hunk { color: var(--muted); background: var(--surface-2); } .diff .meta { color: var(--muted); }
   .verif { font-weight: 600; font-size: 13.5px; white-space: nowrap; }
   .verif.verified { color: var(--ok); } .verif.not_fixed { color: var(--err); } .verif.untested { color: var(--muted); }
-  details.fix { border-left: 4px solid var(--ok); }
-  .fixnote { border-left: 4px solid var(--ok); background: var(--surface-2); padding: 8px 12px; border-radius: 6px; margin: 10px 0 4px; }
-  .small { font-size: 13.5px; }
-  .flow { list-style: none; padding: 0; margin: 16px 0 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; }
-  .flow > li { position: relative; display: flex; flex-direction: column; gap: 8px; }
-  .flow > li + li::before { content: "→"; position: absolute; left: -30px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--muted); }
-  .flow h3 { margin: 0; font-size: 16px; display: flex; gap: 8px; align-items: center; }
-  .flow .num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 13px; }
-  .flow p, .flow .chips { margin: 0; } .flow button { align-self: flex-start; margin-top: auto; }
-  .launchbar { margin: 4px 0 8px; }
-  .model { display: inline-block; border-radius: 6px; padding: 0 7px; font-size: 12.5px; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
-  .model.unknown { font-weight: 400; font-style: italic; color: var(--muted); }
-  .kind { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 12.5px; font-weight: 700; border: 1.5px solid currentColor; }
-  .kind.audit { color: var(--accent); } .kind.fix { color: var(--ok); }
-  h2 .kind { font-size: 14px; vertical-align: middle; }
-  .tag.current { color: var(--text); border-color: var(--text); font-weight: 600; }
-  .tag.fixed { color: var(--ok); border-color: var(--ok); }
-  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); margin: 24px 0 14px; }
-  .tabs a { padding: 8px 14px; text-decoration: none; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; }
-  .tabs a:hover { color: var(--text); }
-  .tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
-  .tabs .count { font-weight: 400; }
-  .timeline { list-style: none; margin: 0 0 8px; padding: 0; }
+
+  .timeline { list-style: none; margin: 0; padding: 0; }
   .tl-audit { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 10px 12px; margin: 8px 0; }
   .tl-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 14px; }
-  .tl-row .links { margin-left: auto; } .tl-row .chips { margin: 0; }
+  .tl-row .links { margin-left: auto; display: flex; gap: 12px; }
   .tl-fixes { list-style: none; margin: 8px 0 0 12px; padding: 0 0 0 14px; border-left: 3px solid var(--ok); }
   .tl-fixes li { padding: 5px 0; }
-  .tl-none { margin: 6px 0 0 12px; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .phases { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .phases li { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface); font-size: 14px; }
+  .st { font-weight: 700; } .st.done { color: var(--ok); } .st.failed { color: var(--err); } .st.running { color: var(--accent); }
+  .agents { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 10px; }
+  .agents p { margin: 4px 0 0; font-size: 13.5px; }
+  .clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 13.5px; }
+  .log li { display: grid; grid-template-columns: 64px 100px 1fr; gap: 8px; padding: 5px 10px; border-bottom: 1px solid var(--border); }
+  .log li.error { color: var(--err); } .log li.text { background: var(--surface-2); }
+  .log time { font-family: var(--mono); color: var(--muted); }
+  .notice { border-left: 4px solid var(--high); background: var(--surface); padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
   @media (max-width: 760px) {
     .layout { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--border); }
-    .flow { grid-template-columns: 1fr; gap: 30px; } .flow > li + li::before { content: "↓"; left: 50%; top: -28px; transform: none; }
     main { padding: 16px; } .log li { grid-template-columns: 56px 1fr; } .log li .who { display: none; }
+    #status { margin-left: 0; } .panel-head .links, .tl-row .links { margin-left: 0; }
   }
   @media (prefers-reduced-motion: no-preference) { .pulse { animation: pulse 1.6s ease-in-out infinite; } }
   @keyframes pulse { 50% { opacity: .45; } }
@@ -126,14 +137,14 @@
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
 <header>
-  <h1><a href="#/">Agent d'audit : sécurité · accessibilité · green IT</a></h1>
+  <h1><a href="#/">Agent d'audit <span>· sécurité, accessibilité, green IT</span></a></h1>
   <nav aria-label="Navigation principale"><a href="#/">Projets</a><a href="#/history">Historique</a></nav>
-  <p id="status" role="status" aria-live="polite">Chargement…</p>
+  <p id="status" role="status" aria-live="polite"></p>
 </header>
 <div class="layout">
   <aside aria-label="Projets">
     <h2 id="plist-projets">projets/</h2><ul class="plist" id="list-projets" aria-labelledby="plist-projets"></ul>
-    <h2 id="plist-target">target/ (clones externes)</h2><ul class="plist" id="list-target" aria-labelledby="plist-target"></ul>
+    <h2 id="plist-target">target/</h2><ul class="plist" id="list-target" aria-labelledby="plist-target"></ul>
   </aside>
   <main id="main" tabindex="-1"></main>
 </div>
@@ -142,18 +153,21 @@
 const SEVS = ["critical", "high", "medium", "low", "info"];
 const SUBJECT = { critical: "critique", high: "majeure", medium: "majeure", low: "mineure", info: "mineure" };
 const AXES = { security: "Sécurité", a11y: "Accessibilité", green: "Green IT" };
-const WHO = { orchestrateur: "Orchestrateur", ...AXES, fixer: "Agent fixer" };
+const WHO = { orchestrateur: "Orchestrateur", ...AXES, fixer: "Agent fixer", critic: "Agent critic" };
 const PHASES = {
-  audit: { scan: "Scanners (Trivy, Semgrep, OSV, inventaires)", agents: "Sous-agents en parallèle", report: "Validation et rapport", summary: "Résumé exécutif" },
-  fix: { prepare: "Copie du projet (.fixes/, branche fix/…)", agents: "Agent fixer : un commit par finding", finalize: "Diffs exportés et rapport" },
+  audit: { scan: "Scanners", agents: "3 sous-agents", report: "Validation", summary: "Résumé" },
+  fix: { prepare: "Copie du projet", agents: "Agent fixer", finalize: "Export des diffs" },
+  critique: { agents: "Agent critic", critique: "CRITIQUE.md" },
 };
-const KIND = { audit: "Audit", fix: "Correctifs" };
-const VERIF = { verified: ["✓", "vérifié par un outil"], not_fixed: ["✕", "toujours signalé"], untested: ["○", "non vérifié, à relire"] };
+const KIND = { audit: "Audit", fix: "Correctifs", critique: "Critique" };
+const TAB_OF = { audit: "audit", fix: "fixes", critique: "critique" };  // onglet qui affiche le résultat d'un run
+const REPORT_OF = { audit: "REPORT.md", fix: "FIXES.md", critique: "CRITIQUE.md" };
 const ST = { todo: ["○", "à venir"], running: ["◐", "en cours"], done: ["✓", "terminé"], failed: ["✕", "échec"], completed: ["✓", "terminé"] };
 const RUN_ST = { running: "En cours", done: "Terminé", failed: "Échec", cancelled: "Arrêté", interrupted: "Interrompu" };
+const VERIF = { verified: ["✓", "vérifié"], not_fixed: ["✕", "toujours signalé"], untested: ["○", "à relire"] };
 
 let state = { projects: [], running: null, models: {}, replay: false };
-let pollTimer = null, lastRunStatus = null;
+let pollTimer = null;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -166,19 +180,32 @@ async function api(path, opts) {
 function fmtDate(iso) { return iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "–"; }
 function fmtTime(iso) { return iso ? new Date(iso).toLocaleTimeString("fr-FR") : ""; }
 function fmtDur(a, b) {
-  if (!a) return "–";
+  if (!a) return "";
   const s = Math.max(0, Math.round(((b ? new Date(b) : new Date()) - new Date(a)) / 1000));
   return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`;
 }
-function fmtCost(c) { return typeof c === "number" ? `≈ ${c.toFixed(2)} $` : "–"; }
+const fmtCost = (c) => (typeof c === "number" ? `≈ ${c.toFixed(2)} $` : "");
 function md(src) {
-  let html = "", list = null;
-  const close = () => { if (list) { html += `</${list}>`; list = null; } };
+  let html = "", list = null, table = null;
   const inline = (s) => s.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[\s(])_([^_]+)_(?=[\s).,;:]|$)/g, "$1<em>$2</em>");
-  for (const l of esc(src).split("\n")) {
+  const cells = (l) => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => inline(c.trim().replace(/\\\|/g, "|")));
+  const close = () => {
+    if (list) { html += `</${list}>`; list = null; }
+    if (table && table.length) {
+      const [head, ...rows] = table;
+      html += `<div class="table-wrap"><table><thead><tr>${head.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    }
+    table = null;
+  };
+  for (const l of esc(src).replace(/\r/g, "").split("\n")) {
     let m;
-    if ((m = l.match(/^\s*[-*] (.*)/))) { if (list !== "ul") { close(); html += "<ul>"; list = "ul"; } html += `<li>${inline(m[1])}</li>`; }
+    if (/^\s*\|.*\|\s*$/.test(l)) { if (!table) { close(); table = []; } if (!/^[\s|:-]+$/.test(l)) table.push(cells(l)); continue; }
+    if (table) close();
+    if ((m = l.match(/^(#{1,4}) (.*)/))) { close(); const h = Math.max(3, Math.min(5, m[1].length + 1)); html += `<h${h}>${inline(m[2])}</h${h}>`; }
+    else if ((m = l.match(/^&gt; ?(.*)/))) { close(); html += `<p class="muted">${inline(m[1])}</p>`; }
+    else if ((m = l.match(/^\s*[-*] (.*)/))) { if (list !== "ul") { close(); html += "<ul>"; list = "ul"; } html += `<li>${inline(m[1])}</li>`; }
     else if ((m = l.match(/^\s*\d+\. (.*)/))) { if (list !== "ol") { close(); html += "<ol>"; list = "ol"; } html += `<li>${inline(m[1])}</li>`; }
     else { close(); if (l.trim()) html += `<p>${inline(l)}</p>`; }
   }
@@ -187,13 +214,31 @@ function md(src) {
 }
 const inl = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
 const sevChip = (s, n) => `<span class="sev ${s}">${n !== undefined ? `${n} ` : ""}${s}<span class="sr"> (${SUBJECT[s]})</span></span>`;
-function countChips(counts) {
-  if (!counts) return `<span class="muted">Jamais audité</span>`;
-  const chips = SEVS.filter((s) => counts[s]).map((s) => sevChip(s, counts[s]));
-  return chips.length ? chips.join("") : `<span class="muted">Aucun finding</span>`;
+const countChips = (counts) => `<span class="chips">${SEVS.filter((s) => counts && counts[s]).map((s) => sevChip(s, counts[s])).join("")}</span>`;
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+function modelName(id, alias) {
+  const m = /^claude-([a-z]+)-(\d+)-(\d+)/.exec(id || "");
+  return m ? `${cap(m[1])} ${m[2]}.${m[3]}` : alias ? cap(alias) : null;
+}
+function modelBadge(r) {
+  const name = r && modelName(r.model_id, r.model);
+  return name ? `<span class="model" title="Modèle : ${esc(r.model_id || r.model)}">${esc(name)}</span>`
+    : `<span class="model unknown" title="Lancé hors de l'interface, sans AUDIT_MODEL">modèle inconnu</span>`;
+}
+function runBy(r) {
+  if (!r) return "";
+  const known = modelName(r.model_id, r.model);
+  const cli = r.origin === "cli" ? `<span class="tag" title="Lancé en ligne de commande, hors de l'interface${known ? "" : " ; modèle non enregistré (AUDIT_MODEL)"}">CLI</span>` : "";
+  return (known ? modelBadge(r) + " " : "") + cli;
+}
+const kindBadge = (k) => `<span class="kind ${KIND[k] ? k : "audit"}">${KIND[k] || KIND.audit}</span>`;
+const fixCountsOf = (items) => ({ total: items.length, ...Object.fromEntries(Object.keys(VERIF).map((k) => [k, items.filter((f) => (f.verification || {}).status === k).length])) });
+function verifChip(v) {
+  const s = (v && v.status) || "untested", [icon, label] = VERIF[s] || VERIF.untested;
+  return `<span class="verif ${s}"><span aria-hidden="true">${icon}</span> ${label}</span>`;
 }
 
-// ------------------------------------------------------------------ état global & suivi en direct
+// ------------------------------------------------------------------ état global, suivi en direct
 async function loadState() {
   state = await api("/api/state");
   renderSidebar();
@@ -202,18 +247,19 @@ async function loadState() {
 }
 function renderStatus() {
   const el = $("#status"), r = state.running;
-  if (!r) { el.className = ""; el.textContent = state.replay ? "Mode rejeu (aucun appel à claude) · aucun audit en cours" : "Aucun audit en cours"; return; }
-  el.className = "running";
-  el.innerHTML = `<span class="pulse" aria-hidden="true">●</span> ${r.kind === "fix" ? "Correctifs en cours" : "Audit en cours"} : <a href="#/run/${encodeURIComponent(r.id)}">${esc(r.project)}</a> · ${esc(modelName(r.model_id, r.model) || "")} · ${fmtDur(r.started_at)}`;
+  if (!r) { el.innerHTML = state.replay ? `<span class="tag">mode rejeu : rien n'est réellement lancé</span>` : ""; return; }
+  el.innerHTML = `<span class="pulse" aria-hidden="true">●</span> <a href="#/run/${encodeURIComponent(r.id)}">${KIND[r.kind] || KIND.audit} en cours : ${esc(r.project.split("/").pop())}</a>
+    <span class="muted">${esc(modelName(r.model_id, r.model) || "")} · ${fmtDur(r.started_at)}</span>`;
 }
 function renderSidebar() {
   for (const base of ["projets", "target"]) {
     const items = state.projects.filter((p) => p.path.startsWith(base + "/"));
     $(`#list-${base}`).innerHTML = items.length ? items.map((p) => {
       const running = state.running && state.running.project === p.path;
-      return `<li><a href="#/p/${encodeURIComponent(p.path)}" data-path="${esc(p.path)}">${esc(p.name)}
-        <small>${running ? (state.running.kind === "fix" ? "⏳ correctifs en cours" : "⏳ audit en cours") : p.last ? `${p.last.total} findings${p.fixes_count ? ` · ${p.fixes_count} correctifs` : ""} · ${fmtDate(p.last.scanned_at)}` : "jamais audité"}</small></a></li>`;
-    }).join("") : `<li class="muted">Aucun dossier</li>`;
+      const sub = running ? `⏳ ${(KIND[state.running.kind] || KIND.audit).toLowerCase()} en cours`
+        : p.last ? `${p.last.total} findings${p.fixes_count ? ` · ${p.fixes_count} correctifs` : ""}` : "jamais audité";
+      return `<li><a href="${projUrl(p.path)}" data-path="${esc(p.path)}">${esc(p.name)}<small>${sub}</small></a></li>`;
+    }).join("") : `<li class="muted small" style="padding:0 10px">vide</li>`;
   }
   markCurrent();
 }
@@ -242,20 +288,17 @@ async function poll() {
 }
 document.addEventListener("visibilitychange", () => { managePolling(); if (document.visibilityState === "visible" && state.running) poll(); });
 
-// ------------------------------------------------------------------ vues
-const TABS = { audit: "Rapport d'audit", fixes: "Correctifs", history: "Historique" };
-const COST_NOTE = "Coût estimé : équivalent tarif API calculé par Claude Code. Avec un abonnement claude.ai, il est décompté du quota, pas facturé.";
+// ------------------------------------------------------------------ routage
 function parseHash() {
   const h = location.hash;
   let m;
-  if ((m = h.match(/^#\/p\/([^/]+)(?:\/(audit|fixes|history)(?:\/([A-Za-z0-9-]+))?)?$/)))
+  if ((m = h.match(/^#\/p\/([^/]+)(?:\/(audit|fixes|critique|history)(?:\/([A-Za-z0-9-]+))?)?$/)))
     return { view: "project", path: decodeURIComponent(m[1]), tab: m[2] || "audit", focus: m[3] || null };
   if ((m = h.match(/^#\/run\/(.+)/))) return { view: "run", id: decodeURIComponent(m[1]) };
   if (h === "#/history") return { view: "history" };
   return { view: "overview" };
 }
 const projUrl = (path, tab, focus) => `#/p/${encodeURIComponent(path)}${tab && (tab !== "audit" || focus) ? "/" + tab : ""}${focus ? "/" + focus : ""}`;
-
 async function route() {
   markCurrent();
   const r = parseHash();
@@ -265,89 +308,60 @@ async function route() {
     if (r.view === "history") return await showHistory();
     showOverview();
   } catch (e) {
-    $("#main").innerHTML = `<div class="notice warn" role="alert">Erreur : ${esc(e.message)}</div>`;
+    $("#main").innerHTML = `<div class="notice" role="alert">Erreur : ${esc(e.message)}</div>`;
   }
 }
 function setMain(html, title) { $("#main").innerHTML = html; document.title = `${title} · Agent d'audit`; }
 
-// ------------------------------------------------------------------ éléments communs : type, modèle, origine
-const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-function modelName(id, alias) {
-  const m = /^claude-([a-z]+)-(\d+)-(\d+)/.exec(id || "");
-  return m ? `${cap(m[1])} ${m[2]}.${m[3]}` : alias ? cap(alias) : null;
-}
-function modelBadge(r) {
-  const name = r && modelName(r.model_id, r.model);
-  return name ? `<span class="model" title="Modèle : ${esc(r.model_id || r.model)}">${esc(name)}</span>`
-    : `<span class="model unknown" title="Lancé hors de l'interface sans AUDIT_MODEL : le modèle n'est pas enregistré">modèle non enregistré</span>`;
-}
-const originTag = (r) => (!r ? "" : r.origin === "cli" ? `<span class="tag">lancé en ligne de commande</span>` : r.origin === "import" ? `<span class="tag">importé</span>` : "");
-const kindBadge = (k) => `<span class="kind ${k === "fix" ? "fix" : "audit"}">${k === "fix" ? "Correctifs" : "Audit"}</span>`;
-const fixCountsOf = (items) => ({ total: items.length, ...Object.fromEntries(Object.keys(VERIF).map((k) => [k, items.filter((f) => (f.verification || {}).status === k).length])) });
-const verifSummary = (c) => `${c.verified} vérifié(s) par un outil · ${c.not_fixed} toujours signalé(s) · ${c.untested} à relire`;
-
-// ------------------------------------------------------------------ vue d'ensemble
+// ------------------------------------------------------------------ projets
 function showOverview() {
   const cards = state.projects.map((p) => `
     <article class="card">
       <h3><a href="${projUrl(p.path)}">${esc(p.name)}</a></h3>
-      <p class="muted" style="margin:0">${esc(p.description || p.path)}</p>
-      <div class="chips">${countChips(p.last && p.last.counts)}</div>
-      <p class="muted small" style="margin:0">${p.stats.files} fichiers · ${p.stats.size_kb} Ko · ${esc(p.stats.top_ext.join(", "))}
-        ${p.last ? `<br>Audit du ${fmtDate(p.last.scanned_at)} · ${p.fixes_count ? `${p.fixes_count} correctifs proposés` : "pas de correctif"}` : ""}</p>
+      <p class="muted small clamp">${esc(p.description || p.path)}</p>
+      <p style="margin:10px 0 0">${p.last ? countChips(p.last.counts) : `<span class="muted small">Jamais audité</span>`}</p>
+      ${p.last ? `<p class="muted small" style="margin:6px 0 0">${p.last.total} findings${p.fixes_count ? ` · ${p.fixes_count} correctifs` : ""}</p>` : ""}
     </article>`).join("");
-  setMain(`<h2>Projets</h2>
-    <p class="muted">Pour chaque dossier de <code>projets/</code> (et de <code>target/</code>) : <strong>1. l'audit</strong> relève les problèmes (sécurité, accessibilité, green IT),
-      puis <strong>2. les correctifs</strong> proposent un diff pour les plus graves, à partir de cet audit et sans toucher au code.</p>
-    <div class="grid">${cards}</div>`, "Projets");
+  setMain(`<h2 style="margin-bottom:14px">Projets</h2><div class="grid">${cards}</div>`, "Projets");
 }
 
-// ------------------------------------------------------------------ page projet : parcours + onglets
 async function showProject(path, tab, focus) {
   const p = await api(`/api/projects/${encodeURIComponent(path)}`);
   const busy = !!state.running, mine = busy && state.running.project === p.path;
-  const last = p.last, ca = p.current_audit, fx = p.fixes, cf = p.current_fix;
-  const auditAt = (ca && (ca.scanned_at || ca.started_at)) || (last && last.scanned_at);
-  const fixBase = (cf && cf.based_on && cf.based_on.at) || auditAt;
-  const fc = fx ? fixCountsOf(fx.fixes) : null;
+  const last = p.last, fx = p.fixes;
+  const auditAt = (p.current_audit && (p.current_audit.scanned_at || p.current_audit.started_at)) || (last && last.scanned_at);
+  const hint = busy ? (mine ? "Un run de ce projet est en cours." : `Un run est déjà en cours (${esc(state.running.project.split("/").pop())}).`)
+    : !last ? "Correctifs et critique partent d'un audit : lance d'abord l'audit." : "";
   const models = Object.entries(state.models).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   const nHist = p.timeline.audits.reduce((n, a) => n + 1 + a.fix_runs.length, 0) + p.timeline.orphans.length;
-  let html = `<h2>${esc(p.name)}</h2>
-    <p class="muted" style="margin:0">${esc(p.description)}</p>
-    <p class="row muted small"><code>${esc(p.path)}</code><span>${p.stats.files} fichiers · ${p.stats.size_kb} Ko</span>
-      <span>${esc(p.stats.top_ext.join(", "))}</span>${p.committed ? "" : `<span class="tag">non commité</span>`}</p>
-    <ol class="flow" aria-label="Parcours du projet : l'audit, puis les correctifs basés sur cet audit">
-      <li class="card">
-        <h3><span class="num" aria-hidden="true">1</span>Audit</h3>
-        ${last ? `<p>Audit actuel : <strong>${fmtDate(auditAt)}</strong> ${modelBadge(ca)} ${originTag(ca)}</p>
-          <div class="chips">${countChips(last.counts)}</div>` : `<p class="muted">Jamais audité.</p>`}
-        <p class="muted small">Lecture seule : scanners (Trivy, Semgrep, OSV), puis 3 sous-agents (sécurité, accessibilité, green IT).${fx ? " <strong>Relancer l'audit efface les correctifs actuels.</strong>" : ""}</p>
-        <button class="${last ? "" : "primary"}" id="launch" ${busy ? "disabled" : ""}>${last ? "Relancer l'audit" : "Lancer l'audit"}</button>
-      </li>
-      <li class="card">
-        <h3><span class="num" aria-hidden="true">2</span>Correctifs</h3>
-        ${fx ? `<p><strong>${fx.fixes.length} correctifs</strong> du ${fmtDate(cf ? cf.started_at : fx.created_at)} ${modelBadge(cf)} ${originTag(cf)}</p>
-          <p class="small">Basés sur l'audit du <strong>${fmtDate(fixBase)}</strong> · ${verifSummary(fc)}</p>`
-          : `<p class="muted">${last ? "Aucun correctif proposé pour l'audit actuel." : "Disponible après un audit : les correctifs partent de ses findings."}</p>`}
-        <p class="muted small">L'agent fixer corrige les findings les plus graves <strong>de l'audit actuel</strong>, sur une copie : le code du projet n'est jamais modifié.</p>
-        <button class="${last && !fx ? "primary" : ""}" id="launch-fix" ${busy || !last ? "disabled" : ""}>${fx ? "Proposer de nouveaux correctifs" : "Proposer des correctifs"}</button>
-      </li>
-    </ol>
-    <div class="row small launchbar"><label for="model">Modèle pour le prochain lancement</label><select id="model">${models}</select>
-      <span class="muted">${busy ? (mine ? "Un run de ce projet est en cours." : `Un run est déjà en cours (${esc(state.running.project)}) : un seul à la fois.`)
-        : state.replay ? "Mode rejeu : aucun appel à claude." : "Chaque lancement consomme du quota de ton abonnement."}</span></div>`;
-  if (mine) html += `<section aria-labelledby="live-title"><h3 id="live-title">${state.running.kind === "fix" ? "Correctifs en cours" : "Audit en cours"}</h3>
+  const crit = !!(last && last.critique_md), note = critiqueNote(last && last.critique_md);
+  const tabs = [["audit", "Dernier audit", last ? last.total : null], ["fixes", "Correctifs", fx ? fx.fixes.length : null]];
+  if (crit || tab === "critique") tabs.push(["critique", "Critique", note ? `${note}/10` : null]);
+  tabs.push(["history", "Historique", nHist || null]);
+
+  let html = `<div class="head"><h2>${esc(p.name)}</h2>
+      ${p.description ? `<p class="muted small" title="${esc(p.path)}">${esc(p.description)}</p>` : ""}</div>
+    <div class="toolbar" role="group" aria-label="Lancer">
+      <label>Modèle <select id="model">${models}</select></label>
+      <button class="${last ? "" : "primary"}" id="launch" ${busy ? "disabled" : ""}>Lancer un audit</button>
+      <button class="${last && !fx ? "primary" : ""}" id="launch-fix" ${busy || !last ? "disabled" : ""} ${hint ? 'aria-describedby="launch-hint"' : ""}>Proposer des correctifs</button>
+      <button class="${last && fx && !crit ? "primary" : ""}" id="launch-critique" ${busy || !last ? "disabled" : ""} ${hint ? 'aria-describedby="launch-hint"' : ""}>Critiquer l'audit</button>
+      ${hint ? `<span class="hint" id="launch-hint">${hint}</span>` : ""}
+    </div>`;
+  if (mine) html += `<section aria-labelledby="live-title"><h3 id="live-title">${KIND[state.running.kind] || KIND.audit} en cours</h3>
     <div id="live" data-id="${esc(state.running.id)}"><p class="muted">Chargement…</p></div></section>`;
-  const count = { audit: last ? `${last.total} findings` : "", fixes: String(fx ? fx.fixes.length : 0), history: String(nHist) };
-  html += `<nav class="tabs" aria-label="Sections du projet">${Object.entries(TABS).map(([k, l]) =>
-    `<a href="${projUrl(p.path, k)}"${k === tab ? ' aria-current="page"' : ""}>${l}${count[k] ? ` <span class="count">(${count[k]})</span>` : ""}</a>`).join("")}</nav>`;
-  if (tab === "fixes") html += fx ? renderFixes(p, fc, fixBase, focus)
-    : `<div class="notice">${last ? "Aucun correctif proposé pour l'audit actuel : utilise « Proposer des correctifs » ci-dessus." : "Les correctifs se basent sur un audit : lance d'abord l'audit."}</div>`;
-  else if (tab === "history") html += `<p class="muted small">Du plus récent au plus ancien. Chaque run de correctifs est rangé sous l'audit dont il part.</p>${renderTimeline(p.timeline)}<p class="muted small">${COST_NOTE}</p>`;
-  else html += last ? renderAudit(p, ca, auditAt) : `<div class="notice">Ce projet n'a jamais été audité : lance l'audit ci-dessus.</div>`;
+  html += `<nav class="tabs" aria-label="Sections du projet">${tabs.map(([k, l, n]) =>
+    `<a href="${projUrl(p.path, k)}"${k === tab ? ' aria-current="page"' : ""}>${l}${n !== null ? ` <span class="count">(${n})</span>` : ""}</a>`).join("")}</nav>`;
+  if (tab === "fixes") html += renderFixesTab(p, auditAt, focus);
+  else if (tab === "critique") html += renderCritiqueTab(p, auditAt, note);
+  else if (tab === "history") html += renderTimeline(p.timeline);
+  else html += renderAuditTab(p, auditAt);
   setMain(html, p.name);
-  $("#launch").addEventListener("click", () => launch(p.path, "audit", !!fx, auditAt));
-  $("#launch-fix").addEventListener("click", () => launch(p.path, "fix", !!fx, auditAt));
+
+  const ctx = { hasFixes: !!fx, hasCritique: crit, auditAt };
+  $("#launch").addEventListener("click", () => launch(p.path, "audit", ctx));
+  $("#launch-fix").addEventListener("click", () => launch(p.path, "fix", ctx));
+  $("#launch-critique").addEventListener("click", () => launch(p.path, "critique", ctx));
   if (mine) poll();
   if (tab === "audit") bindFindingFilters(last, fx, p.path);
   if (tab === "fixes" && focus) {
@@ -356,67 +370,34 @@ async function showProject(path, tab, focus) {
   }
 }
 
-function renderAudit(p, ca, auditAt) {
-  const last = p.last;
+// ------------------------------------------------------------------ onglet « Dernier audit »
+function renderAuditTab(p, auditAt) {
+  const last = p.last, ca = p.current_audit;
+  if (!last) return `<div class="card empty"><p>Pas encore d'audit pour ce projet.</p><p class="small">« Lancer un audit » : scanners, puis 3 sous-agents (sécurité, accessibilité, green IT).</p></div>`;
   const rows = Object.entries(AXES).map(([k, label]) => {
     const a = last.axes[k];
     if (!a || a.status !== "ok") return `<tr><th scope="row">${label}</th><td colspan="6" class="muted">non couvert (${esc(a ? a.status : "absent")})</td></tr>`;
-    return `<tr><th scope="row">${label}</th>${SEVS.map((s) => `<td class="num">${a.by_severity[s] || 0}</td>`).join("")}<td class="num"><strong>${a.count}</strong></td></tr>`;
+    return `<tr><th scope="row">${label}</th>${SEVS.map((s) => `<td class="num">${a.by_severity[s] || ""}</td>`).join("")}<td class="num"><strong>${a.count}</strong></td></tr>`;
   }).join("");
-  const tools = Object.entries(last.tools || {}).map(([n, t]) => `<span class="tag">${t.status === "ok" ? "✓" : t.status === "missing" ? "✕" : "!"} ${esc(n)} : ${esc(t.status)}</span>`).join(" ");
-  return `<p class="row small"><span>Audit du <strong>${fmtDate(auditAt)}</strong></span> ${modelBadge(ca)} ${originTag(ca)}
-      ${last.has_report ? `<a href="/api/report/${encodeURIComponent(last.audit)}" target="_blank" rel="noopener">REPORT.md complet</a>` : ""}
-      ${ca && ca.id ? `<a href="#/run/${encodeURIComponent(ca.id)}">déroulé</a>` : ""}</p>
-    <p class="row small">${tools}</p>
+  const tools = Object.entries(last.tools || {}).map(([n, t]) => `${t.status === "ok" ? "✓" : t.status === "missing" ? "✕" : "–"} ${esc(n)}`).join(" · ");
+  return `<div class="panel-head"><strong>Audit du ${fmtDate(auditAt)}</strong> ${runBy(ca)} ${countChips(last.counts)}
+      <span class="links">${ca && ca.id ? `<a href="#/run/${encodeURIComponent(ca.id)}">déroulé</a>` : ""}
+      ${last.has_report ? `<a href="/api/report/${encodeURIComponent(last.audit)}" target="_blank" rel="noopener">REPORT.md</a>` : ""}</span></div>
     ${last.summary_md ? `<section class="card summary" aria-label="Résumé exécutif">${md(last.summary_md)}</section>` : ""}
-    <div class="table-wrap" style="margin-top:14px"><table>
+    <div class="table-wrap"><table>
       <caption class="sr">Findings validés par axe et par gravité</caption>
       <thead><tr><th scope="col">Axe</th>${SEVS.map((s) => `<th scope="col" class="num">${sevChip(s)}</th>`).join("")}<th scope="col" class="num">Total</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <p class="muted small">Échelle du sujet : critical = critique · high et medium = majeure · low et info = mineure. Seuls les findings validés (fichier et ligne vérifiés) sont comptés.</p>
+    <p class="foot">Outils : ${tools}</p>
     <h3 id="findings-title">Findings (${last.total})</h3>
     <div class="filters" role="group" aria-labelledby="findings-title">
       <button type="button" data-axe="all" aria-pressed="true">Tous</button>
       ${Object.entries(AXES).map(([k, l]) => `<button type="button" data-axe="${k}" aria-pressed="false">${l} (${last.axes[k] ? last.axes[k].count : 0})</button>`).join("")}
-      <label for="sevfilter" style="margin-left:8px">Gravité minimale</label>
+      <label for="sevfilter" style="margin-left:6px">Gravité min.</label>
       <select id="sevfilter">${SEVS.map((s) => `<option value="${s}" ${s === "info" ? "selected" : ""}>${s}</option>`).join("")}</select>
     </div>
     <div id="findings"></div>`;
 }
-
-// ------------------------------------------------------------------ correctifs proposés (/fix)
-function renderDiff(text, label) {
-  if (!text) return `<p class="muted">Diff indisponible.</p>`;
-  const lines = text.replace(/\n$/, "").split("\n").map((l) => {
-    const c = l.startsWith("@@") ? "hunk" : /^(diff --git|index |--- |\+\+\+ |new file|deleted file)/.test(l) ? "meta"
-      : l[0] === "+" ? "add" : l[0] === "-" ? "del" : "";
-    return `<span${c ? ` class="${c}"` : ""}>${esc(l) || " "}</span>`;
-  }).join("");
-  return `<div class="diff" role="region" tabindex="0" aria-label="Diff du correctif ${esc(label)} (lignes + ajoutées, − retirées)">${lines}</div>`;
-}
-function verifChip(v) {
-  const s = (v && v.status) || "untested", [icon, label] = VERIF[s] || VERIF.untested;
-  return `<span class="verif ${s}"><span aria-hidden="true">${icon}</span> ${label}</span>`;
-}
-const fixFiles = (f) => (f.files || []).map((x) => `${esc(x.file)} (+${x.added}/−${x.removed})`).join(", ");
-function renderFixes(p, fc, fixBase, focus) {
-  const fx = p.fixes, cf = p.current_fix;
-  const items = fx.fixes.map((f, i) => `
-    <details class="finding fix" id="fix-${esc(f.finding_id)}" ${(focus ? f.finding_id === focus : i === 0) ? "open" : ""}><summary>${sevChip(f.severity)} <strong>${esc(f.finding_id)}</strong> ${esc(f.message)}
-      <code>${esc(f.commit)}</code> ${verifChip(f.verification)} <span class="loc">${fixFiles(f)}</span></summary>
-      <div><p class="muted" style="margin:0">Finding corrigé : ${esc(f.title)}<br>Vérification : ${esc((f.verification || {}).detail)}</p>
-      ${renderDiff(f.diff_text, f.finding_id)}</div></details>`).join("");
-  return `<p class="row small"><span>Correctifs du <strong>${fmtDate(cf ? cf.started_at : fx.created_at)}</strong></span> ${modelBadge(cf)} ${originTag(cf)}
-      <span>basés sur l'audit du <strong>${fmtDate(fixBase)}</strong> ${cf && cf.based_on ? modelBadge(cf.based_on) : ""}</span>
-      <a href="/api/fixes/${encodeURIComponent(fx.audit)}" target="_blank" rel="noopener">FIXES.md</a>
-      ${cf && cf.id ? `<a href="#/run/${encodeURIComponent(cf.id)}">déroulé</a>` : ""}</p>
-    <div class="notice"><strong>Le code de <code>${esc(fx.project)}</code> n'a pas été modifié.</strong>
-      L'agent <code>fixer</code> a travaillé sur une copie (<code>${esc(fx.workdir)}</code>) : un commit par finding sur la branche <code>${esc(fx.branch)}</code>.<br>
-      ${verifSummary(fc)}.<br>
-      Pour les appliquer : <code>git apply --directory=${esc(fx.project)} results/${esc(fx.audit)}/fixes/all.patch</code></div>
-    ${items}`;
-}
-
 function bindFindingFilters(last, fixes, path) {
   if (!last) return;
   const fixOf = Object.fromEntries(((fixes && fixes.fixes) || []).map((f) => [f.finding_id, f]));
@@ -424,19 +405,18 @@ function bindFindingFilters(last, fixes, path) {
   const draw = () => {
     const min = SEVS.indexOf($("#sevfilter").value);
     const items = Object.entries(last.axes).filter(([k]) => axe === "all" || k === axe)
-      .flatMap(([k, a]) => (a.findings || []).map((f) => ({ ...f, axeLabel: AXES[k] })))
+      .flatMap(([, a]) => a.findings || [])
       .filter((f) => SEVS.indexOf(f.severity) <= min)
       .sort((a, b) => SEVS.indexOf(a.severity) - SEVS.indexOf(b.severity));
-    const notes = axe !== "all" && last.axes[axe] && last.axes[axe].notes ? `<div class="notice"><strong>Périmètre :</strong> ${esc(last.axes[axe].notes)}</div>` : "";
-    $("#findings").innerHTML = notes + (items.length ? items.map((f) => `
-      <details class="finding"><summary>${sevChip(f.severity)} <strong>${esc(f.id)}</strong> ${esc(f.title)}
-        <span class="loc">${esc(f.file)}${f.line ? ":" + f.line : ""}</span>
-        <span class="tag">${esc(f.source)}</span><span class="tag">${esc(f.confidence)}</span>${fixOf[f.id] ? `<span class="tag fixed">correctif proposé</span>` : ""}</summary>
+    const notes = axe !== "all" && last.axes[axe] && last.axes[axe].notes ? `<p class="foot" style="margin-bottom:8px"><strong>Périmètre :</strong> ${esc(last.axes[axe].notes)}</p>` : "";
+    $("#findings").innerHTML = notes + (items.length ? items.map((f) => {
+      const fix = fixOf[f.id];
+      return `<details class="item"><summary>${sevChip(f.severity)} <strong>${esc(f.id)}</strong> ${esc(f.title)}
+        <span class="loc">${esc(f.file)}${f.line ? ":" + f.line : ""}</span>${fix ? `<span class="verif verified">· correctif proposé</span>` : ""}</summary>
         <div><pre>${esc(f.evidence)}</pre><p><strong>Remédiation :</strong> ${esc(f.remediation)}</p>
-        ${f.references.length ? `<p class="muted"><strong>Références :</strong> ${f.references.map(esc).join(" · ")}</p>` : ""}
-        ${fixOf[f.id] ? `<div class="fixnote"><strong>Correctif proposé</strong> (commit <code>${esc(fixOf[f.id].commit)}</code>) : ${esc(fixOf[f.id].message)} · ${verifChip(fixOf[f.id].verification)}
-          · <a href="${projUrl(path, "fixes", f.id)}">voir le diff</a></div>` : ""}</div></details>`).join("")
-      : `<p class="muted">Aucun finding pour ce filtre.</p>`);
+        <p class="foot">Source : ${esc(f.source)} · confiance : ${esc(f.confidence)}${f.references.length ? ` · ${f.references.map(esc).join(" · ")}` : ""}</p>
+        ${fix ? `<div class="fixnote">Correctif proposé : ${esc(fix.message)} · ${verifChip(fix.verification)} · <a href="${projUrl(path, "fixes", f.id)}">voir le diff</a></div>` : ""}</div></details>`;
+    }).join("") : `<p class="muted">Aucun finding pour ce filtre.</p>`);
   };
   document.querySelectorAll(".filters [data-axe]").forEach((b) => b.addEventListener("click", () => {
     axe = b.dataset.axe;
@@ -447,115 +427,148 @@ function bindFindingFilters(last, fixes, path) {
   draw();
 }
 
+// ------------------------------------------------------------------ onglet « Correctifs »
+function renderDiff(text, label) {
+  if (!text) return `<p class="muted">Diff indisponible.</p>`;
+  const lines = text.replace(/\n$/, "").split("\n").map((l) => {
+    const c = l.startsWith("@@") ? "hunk" : /^(diff --git|index |--- |\+\+\+ |new file|deleted file)/.test(l) ? "meta"
+      : l[0] === "+" ? "add" : l[0] === "-" ? "del" : "";
+    return `<span${c ? ` class="${c}"` : ""}>${esc(l) || " "}</span>`;
+  }).join("");
+  return `<div class="diff" role="region" tabindex="0" aria-label="Diff du correctif ${esc(label)} (lignes + ajoutées, − retirées)">${lines}</div>`;
+}
+function renderFixesTab(p, auditAt, focus) {
+  const fx = p.fixes, cf = p.current_fix;
+  if (!fx) return `<div class="card empty"><p>Pas encore de correctifs pour ${p.last ? `l'audit du ${fmtDate(auditAt)}` : "ce projet"}.</p>
+    <p class="small">« Proposer des correctifs » : l'agent corrige les findings les plus graves sur une copie du projet, un commit par finding.</p></div>`;
+  const c = fixCountsOf(fx.fixes);
+  const base = (cf && cf.based_on && cf.based_on.at) || auditAt;
+  const items = fx.fixes.map((f, i) => `
+    <details class="item fix" id="fix-${esc(f.finding_id)}" ${(focus ? f.finding_id === focus : i === 0) ? "open" : ""}>
+      <summary>${sevChip(f.severity)} <strong>${esc(f.finding_id)}</strong> ${esc(f.message)} ${verifChip(f.verification)}</summary>
+      <div><p class="foot" style="margin-top:0">${esc(f.title)} · ${(f.files || []).map((x) => `<span class="loc">${esc(x.file)}</span> +${x.added}/−${x.removed}`).join(", ")} · commit <code>${esc(f.commit)}</code></p>
+      ${f.verification && f.verification.status !== "untested" ? `<p class="foot">${esc(f.verification.detail)}</p>` : ""}
+      ${renderDiff(f.diff_text, f.finding_id)}</div></details>`).join("");
+  return `<div class="panel-head"><strong>${fx.fixes.length} correctifs du ${fmtDate(cf ? cf.started_at : fx.created_at)}</strong> ${runBy(cf)}
+      <span class="muted small">à partir de l'audit du ${fmtDate(base)}</span>
+      <span class="links">${cf && cf.id ? `<a href="#/run/${encodeURIComponent(cf.id)}">déroulé</a>` : ""}
+      <a href="/api/fixes/${encodeURIComponent(fx.audit)}" target="_blank" rel="noopener">FIXES.md</a></span></div>
+    <p class="foot" style="margin:-6px 0 12px">${[c.verified && `${c.verified} vérifié(s) par un outil`, c.not_fixed && `${c.not_fixed} toujours signalé(s)`, c.untested && `${c.untested} à relire`].filter(Boolean).join(", ")}
+      · écrits sur une copie : le projet n'est pas modifié</p>
+    ${items}`;
+}
+
+// ------------------------------------------------------------------ onglet « Critique » (CRITIQUE.md, agent critic)
+function critiqueNote(src) {
+  const m = /Note de fiabilité[^:\n]*:\s*(\d+(?:[.,]\d+)?)\s*\/\s*10/.exec(src || "");
+  return m ? m[1] : null;
+}
+function renderCritiqueTab(p, auditAt, note) {
+  const src = p.last && p.last.critique_md;
+  if (!src) return `<div class="card empty"><p>Pas de critique pour cet audit.</p><p class="small">« Critiquer l'audit » : l'agent critic conteste les choix techniques du projet et l'audit lui-même.</p></div>`;
+  const cc = p.current_critique;
+  const start = src.search(/^## /m);  // le titre et l'avertissement sont remplacés par l'en-tête ci-dessous
+  return `<div class="panel-head"><strong>Contre-expertise de l'audit du ${fmtDate(auditAt)}</strong>
+${runBy(cc)} ${note ? `<span class="model">fiabilité de l'audit : ${esc(note)}/10</span>` : ""}
+      <span class="links">${cc && cc.id ? `<a href="#/run/${encodeURIComponent(cc.id)}">déroulé</a>` : ""}
+      <a href="/api/critique/${encodeURIComponent(p.last.audit)}" target="_blank" rel="noopener">CRITIQUE.md</a></span></div>
+    <section class="card prose" aria-label="Critique">${md(start > 0 ? src.slice(start) : src)}</section>`;
+}
+
 // ------------------------------------------------------------------ historique : audits, et sous chacun ses correctifs
-function runResult(r) {
-  if (r.kind === "fix") return r.fixes ? `${r.fixes.total} correctifs · ${r.fixes.verified} vérifié(s)` : "–";
-  return r.counts ? `<span class="chips">${countChips(r.counts)}</span>` : "–";
-}
-function runLinks(r) {
-  const out = [];
-  if (r.id) out.push(`<a href="#/run/${encodeURIComponent(r.id)}">déroulé</a>`);
-  if (r.kind === "fix") {
-    if (r.current) out.push(`<a href="${projUrl(r.project, "fixes")}">diffs</a>`);
-    else if (r.id && r.fixes) out.push(`<a href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" rel="noopener">FIXES.md</a>`);
-  } else if (r.current) out.push(`<a href="${projUrl(r.project)}">rapport</a>`);
-  else if (r.id && r.counts) out.push(`<a href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" rel="noopener">REPORT.md</a>`);
-  return out.join(" · ");
-}
 function runRow(r) {
-  const dur = r.origin === "cli" || !r.started_at ? "" : r.status === "running" ? fmtDur(r.started_at) : fmtDur(r.started_at, r.ended_at);
-  return `<div class="tl-row">${kindBadge(r.kind)} <strong>${fmtDate(r.started_at)}</strong> ${modelBadge(r)}
-    <span>${esc(RUN_ST[r.status] || r.status)}</span>${r.current ? `<span class="tag current">${r.kind === "fix" ? "actuels" : "actuel"}</span>` : ""}${originTag(r)}${r.replay ? `<span class="tag">rejeu</span>` : ""}
-    ${dur ? `<span class="muted">${dur}</span>` : ""}${typeof r.cost_usd === "number" ? `<span class="muted">${fmtCost(r.cost_usd)}</span>` : ""}
-    <span>${runResult(r)}</span><span class="links">${runLinks(r)}</span></div>`;
+  const dur = r.origin === "cli" ? "" : r.status === "running" ? fmtDur(r.started_at) : fmtDur(r.started_at, r.ended_at);
+  const result = r.kind === "fix" ? (r.fixes ? `${r.fixes.total} correctifs` : "")
+    : r.kind === "critique" ? (r.critique_note ? `fiabilité ${esc(r.critique_note)}/10` : "") : (r.counts ? countChips(r.counts) : "");
+  const links = [];
+  if (r.id) links.push(`<a href="#/run/${encodeURIComponent(r.id)}">déroulé</a>`);
+  if (r.current) links.push(`<a href="${projUrl(r.project, TAB_OF[r.kind] || "audit")}">voir</a>`);
+  else if (r.id && (r.counts || r.fixes || r.critique_note)) links.push(`<a href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" rel="noopener">${REPORT_OF[r.kind] || REPORT_OF.audit}</a>`);
+  return `<div class="tl-row">${kindBadge(r.kind)} <strong>${fmtDate(r.started_at)}</strong> ${runBy(r)}
+    ${r.status !== "done" ? `<span>${esc(RUN_ST[r.status] || r.status)}</span>` : ""}
+    ${dur ? `<span class="muted small">${dur}</span>` : ""} ${fmtCost(r.cost_usd) ? `<span class="muted small" title="Équivalent tarif API ; avec un abonnement, décompté du quota">${fmtCost(r.cost_usd)}</span>` : ""}
+    ${result} <span class="links small">${links.join("")}</span></div>`;
 }
 function renderTimeline(tl) {
-  if (!tl.audits.length && !tl.orphans.length) return `<p class="muted">Rien d'enregistré pour l'instant.</p>`;
+  if (!tl.audits.length && !tl.orphans.length) return `<div class="card empty"><p>Rien pour l'instant.</p></div>`;
   const audits = tl.audits.map((a) => `<li class="tl-audit">${runRow(a)}
-    ${a.fix_runs.length ? `<ul class="tl-fixes" aria-label="Correctifs basés sur cet audit">${a.fix_runs.map((f) => `<li>${runRow(f)}</li>`).join("")}</ul>`
-      : `<p class="muted small tl-none">Aucun correctif proposé à partir de cet audit.</p>`}</li>`).join("");
-  const orphans = tl.orphans.map((f) => `<li class="tl-audit">${runRow(f)}<p class="muted small tl-none">Audit de départ introuvable.</p></li>`).join("");
+    ${a.fix_runs.length ? `<ul class="tl-fixes" aria-label="À partir de cet audit">${a.fix_runs.map((f) => `<li>${runRow(f)}</li>`).join("")}</ul>` : ""}</li>`).join("");
+  const orphans = tl.orphans.map((f) => `<li class="tl-audit">${runRow(f)}</li>`).join("");
   return `<ol class="timeline">${audits}${orphans}</ol>`;
 }
 async function showHistory() {
   const all = await api("/api/timeline");
-  const body = all.length ? all.map((t, i) => `<section aria-labelledby="h-${i}"><h3 id="h-${i}"><a href="${projUrl(t.project, "history")}">${esc(t.name)}</a>
-      <span class="muted small">${esc(t.project)}</span></h3>${renderTimeline(t)}</section>`).join("")
-    : `<p class="muted">Rien d'enregistré pour l'instant.</p>`;
-  setMain(`<h2>Historique</h2>
-    <p class="muted">Par projet, du plus récent au plus ancien : chaque <strong>audit</strong>, et en dessous les <strong>correctifs</strong> proposés à partir de cet audit.
-      Le modèle est indiqué pour chaque run lancé depuis l'interface. Pour un run lancé en ligne de commande (Gemini CLI, Antigravity, <code>claude -p</code>…),
-      il s'affiche si la variable <code>AUDIT_MODEL</code> était définie, par exemple <code>AUDIT_MODEL="Gemini 3 Pro"</code>.</p>
-    ${body}<p class="muted small">${COST_NOTE}</p>`, "Historique");
+  const body = all.length ? all.map((t, i) => `<section aria-labelledby="h-${i}"><h3 id="h-${i}"><a href="${projUrl(t.project)}">${esc(t.name)}</a></h3>${renderTimeline(t)}</section>`).join("")
+    : `<div class="card empty"><p>Rien pour l'instant.</p></div>`;
+  setMain(`<h2>Historique</h2><p class="muted small" style="margin:4px 0 0">Correctifs et critiques sont rangés sous l'audit dont ils partent.</p>${body}`, "Historique");
 }
 
 // ------------------------------------------------------------------ déroulé d'un run
 async function showRun(id) {
   const run = await api(`/api/runs/${encodeURIComponent(id)}`);
   const m = run.meta, kind = m.kind || "audit";
-  let ctx = "";
-  if (kind === "fix" && m.based_on)
-    ctx = `<p class="row small"><span>Basés sur l'audit du <strong>${fmtDate(m.based_on.at)}</strong></span> ${modelBadge(m.based_on)}
-      ${m.based_on.id ? `<a href="#/run/${encodeURIComponent(m.based_on.id)}">déroulé de cet audit</a>` : originTag(m.based_on)}</p>`;
-  if (kind === "audit") {
-    const fr = m.fix_runs || [];
-    ctx = fr.length ? `<p class="small">Correctifs proposés à partir de cet audit : ${fr.map((f) => f.id ? `<a href="#/run/${encodeURIComponent(f.id)}">${fmtDate(f.started_at)}</a>` : fmtDate(f.started_at)).join(", ")}</p>` : "";
-    if (!m.current && m.status !== "running") ctx += `<p class="muted small">Cet audit a été remplacé par un audit plus récent ; son rapport reste consultable ci-dessous.</p>`;
-  }
-  setMain(`<p><a href="${projUrl(m.project, kind === "fix" ? "fixes" : "audit")}">← ${esc(m.project)}</a></p>
-    <h2>${kindBadge(kind)} ${esc(m.project)} · ${fmtDate(m.started_at)}</h2>${ctx}<div id="live" data-id="${esc(id)}"></div>`,
-    kind === "fix" ? "Déroulé des correctifs" : "Déroulé de l'audit");
+  const ctx = kind !== "audit" && m.based_on ? `<p class="muted small" style="margin:4px 0 0">À partir de l'audit du ${fmtDate(m.based_on.at)}
+    ${m.based_on.id ? `(<a href="#/run/${encodeURIComponent(m.based_on.id)}">déroulé</a>)` : ""}</p>` : "";
+  setMain(`<p style="margin:0 0 8px"><a href="${projUrl(m.project, TAB_OF[kind] || "audit")}">← ${esc(m.project.split("/").pop())}</a></p>
+    <h2>${kindBadge(kind)} ${esc(m.project.split("/").pop())} · ${fmtDate(m.started_at)}</h2>${ctx}
+    <div id="live" data-id="${esc(id)}"></div>`, KIND[kind] || KIND.audit);
   renderRunInto($("#live"), run);
 }
-
 function renderRunInto(el, run) {
-  const m = run.meta, running = m.status === "running";
+  const m = run.meta, running = m.status === "running", kind = m.kind || "audit";
   const logEl = el.querySelector(".log");
   const stick = !logEl || logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 40;
-  const kind = m.kind || "audit";
-  const phases = Object.entries(PHASES[kind]).map(([k, label]) => {
+  const phases = Object.entries(PHASES[kind] || PHASES.audit).map(([k, label]) => {
     const s = run.phases[k] || "todo";
-    return `<li><span class="st ${s}" aria-hidden="true">${ST[s][0]}</span> ${label}<br><span class="muted" style="font-size:13px">${ST[s][1]}</span></li>`;
+    return `<li><span class="st ${s}" aria-hidden="true">${ST[s][0]}</span> ${label}<span class="sr"> : ${ST[s][1]}</span></li>`;
   }).join("");
-  const agents = run.agents.length ? run.agents.map((a) => `
+  const agents = run.agents.map((a) => `
     <div class="card"><div class="row" style="justify-content:space-between"><strong>${esc(WHO[a.type] || a.type)}</strong>
       <span class="st ${a.state === "completed" ? "done" : a.state}">${(ST[a.state] || ST.running)[0]} ${(ST[a.state] || ["", a.state])[1]}</span></div>
-      <p class="muted" style="margin:4px 0;font-size:13px">${a.calls} actions · ${Math.round((a.tokens || 0) / 1000)}k tokens · ${fmtDur(a.started_at, a.ended_at || (running ? null : m.ended_at))}</p>
-      <p style="margin:0;font-size:13.5px">${inl(a.state === "running" ? a.last : a.summary || a.last)}</p></div>`).join("")
-    : `<p class="muted">${kind === "fix" ? "L'agent fixer démarre une fois la copie du projet prête." : "Les sous-agents démarrent après les scanners."}</p>`;
+      <p class="muted">${a.calls} actions · ${Math.round((a.tokens || 0) / 1000)}k tokens · ${fmtDur(a.started_at, a.ended_at || (running ? null : m.ended_at))}</p>
+      <p class="clamp3" title="${esc(a.state === "running" ? a.last : a.summary || a.last)}">${inl(a.state === "running" ? a.last : a.summary || a.last)}</p></div>`).join("");
   const events = run.events.length ? run.events.map((e) => `<li class="${e.kind}"><time>${fmtTime(e.ts)}</time><span class="who">${esc(WHO[e.who] || e.who)}</span><span>${inl(e.text)}</span></li>`).join("")
-    : `<li><span></span><span></span><span class="muted">${run.meta.imported ? "Journal non disponible." : "En attente des premiers événements…"}</span></li>`;
+    : `<li><span></span><span></span><span class="muted">${m.imported ? "Journal non disponible." : "En attente des premiers événements…"}</span></li>`;
+  const links = [];
+  if (m.counts) links.push(`<a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">REPORT.md</a>`);
+  if (m.fixes && m.current) links.push(`<a href="${projUrl(m.project, "fixes")}">voir les diffs</a>`);
+  if (m.fixes) links.push(`<a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">FIXES.md</a>`);
+  if (m.critique_note && m.current) links.push(`<a href="${projUrl(m.project, "critique")}">voir la critique</a>`);
+  if (m.critique_note) links.push(`<a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">CRITIQUE.md</a>`);
   el.innerHTML = `
-    <p class="row" style="font-size:14px"><span><strong>${esc(RUN_ST[m.status] || m.status)}</strong></span>
-      <span>Durée : ${running ? fmtDur(m.started_at) : fmtDur(m.started_at, m.ended_at)}</span>
-      <span>Modèle : ${modelBadge({ model_id: run.model || m.model_id, model: m.model })}</span><span>Coût estimé : ${fmtCost(run.cost_usd ?? m.cost_usd)}</span>
+    <div class="row small" style="margin-top:12px"><strong>${esc(RUN_ST[m.status] || m.status)}</strong>
+      <span>${running ? fmtDur(m.started_at) : fmtDur(m.started_at, m.ended_at)}</span>
+      ${modelBadge({ model_id: run.model || m.model_id, model: m.model })}
+      ${fmtCost(run.cost_usd ?? m.cost_usd) ? `<span title="Équivalent tarif API ; avec un abonnement, décompté du quota">${fmtCost(run.cost_usd ?? m.cost_usd)}</span>` : ""}
       ${run.denials ? `<span>${run.denials} permission(s) refusée(s)</span>` : ""}
-      ${m.counts ? `<a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">Rapport de cet audit</a>` : ""}
-      ${m.fixes && m.current ? `<a href="${projUrl(m.project, "fixes")}">Voir les ${m.fixes.total} correctifs et leurs diffs</a>` : ""}
-      ${m.fixes ? `
-        <a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">FIXES.md</a>` : ""}
-      ${running ? `<button class="danger" id="cancel">Arrêter</button>` : ""}</p>
-    ${kind === "fix" ? `<p class="muted" style="font-size:13.5px">Les correctifs sont écrits sur une copie du projet (<code>.fixes/${esc(m.audit)}/</code>) : le code de <code>${esc(m.project)}</code> n'est pas modifié.</p>` : ""}
+      ${links.join("")}
+      ${running ? `<button class="danger" id="cancel">Arrêter</button>` : ""}</div>
     <ol class="phases" aria-label="Étapes">${phases}</ol>
-    <div class="agents">${agents}</div>
+    ${agents ? `<div class="agents">${agents}</div>` : ""}
     <h3>Journal</h3><ol class="log" aria-label="Journal">${events}</ol>`;
   const newLog = el.querySelector(".log");
   if (stick) newLog.scrollTop = newLog.scrollHeight;
   const c = el.querySelector("#cancel");
   if (c) c.addEventListener("click", async () => {
-    if (!confirm("Arrêter le run en cours ? Les sous-agents seront interrompus.")) return;
+    if (!confirm("Arrêter ce run ?")) return;
     await api(`/api/runs/${encodeURIComponent(m.id)}/cancel`, { method: "POST" });
     poll();
   });
 }
 
-async function launch(path, kind, hasFixes, auditAt) {
-  const model = $("#model").value;
-  let msg = kind === "fix"
-    ? `Proposer des correctifs pour ${path} avec ${model} ?\n\nCela exécute claude -p "/fix ${path}" : l'agent fixer corrige les findings les plus graves sur une COPIE du projet (.fixes/), un commit par finding. Le code de ${path} n'est pas modifié.\n\nIls partent des findings de l'audit actuel (${fmtDate(auditAt)}).`
-    : `Lancer l'audit de ${path} avec ${model} ?\n\nCela exécute claude -p "/audit ${path}" (environ 4 à 10 minutes ; Opus : environ 2 à 5 $ en équivalent API).`;
-  if (hasFixes) msg += kind === "fix" ? "\n\nLes correctifs déjà proposés seront remplacés." : "\n\nLes correctifs déjà proposés seront effacés : ils dépendent de l'audit.";
-  msg += state.replay ? "\n\nMode rejeu : aucun appel à claude." : "\n\nCela consomme du quota de ton abonnement.";
+// ------------------------------------------------------------------ lancement
+async function launch(path, kind, { hasFixes, hasCritique, auditAt }) {
+  const model = $("#model").value, name = path.split("/").pop();
+  let msg = {
+    audit: `Lancer un audit de ${name} (${model}) ?\n\nDurée : 4 à 10 min.`,
+    fix: `Proposer des correctifs pour ${name} (${model}) ?\n\nÀ partir de l'audit du ${fmtDate(auditAt)}. Le projet n'est pas modifié : l'agent travaille sur une copie.`,
+    critique: `Critiquer l'audit de ${name} (${model}) ?\n\nL'agent critic relit l'audit du ${fmtDate(auditAt)} et le code, puis écrit CRITIQUE.md. Rien d'autre n'est modifié.`,
+  }[kind];
+  if (kind === "audit" && (hasFixes || hasCritique))
+    msg += "\n" + (hasFixes && hasCritique ? "Les correctifs et la critique actuels seront effacés." : hasFixes ? "Les correctifs actuels seront effacés." : "La critique actuelle sera effacée.");
+  if (kind === "fix" && hasFixes) msg += "\nLes correctifs actuels seront remplacés.";
+  if (kind === "critique" && hasCritique) msg += "\nLa critique actuelle sera remplacée.";
+  msg += state.replay ? "\n\nMode rejeu : rien n'est réellement lancé." : "\n\nConsomme du quota.";
   if (!confirm(msg)) return;
   try {
     const run = await api("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project: path, model, kind }) });
@@ -564,7 +577,7 @@ async function launch(path, kind, hasFixes, auditAt) {
   } catch (e) { alert("Impossible de lancer : " + e.message); }
 }
 
-let prevProject = null;
+let prevProject = parseHash().path || null;
 window.addEventListener("hashchange", async () => {
   const r = parseHash(), sameProject = r.view === "project" && r.path === prevProject;
   prevProject = r.view === "project" ? r.path : null;
@@ -573,8 +586,7 @@ window.addEventListener("hashchange", async () => {
   const tab = sameProject && document.querySelector(".tabs [aria-current]");
   if (tab) tab.focus(); else $("#main").focus({ preventScroll: true });
 });
-prevProject = parseHash().path || null;
-loadState().then(route).catch((e) => { $("#main").innerHTML = `<div class="notice warn" role="alert">Serveur injoignable : ${esc(e.message)}</div>`; });
+loadState().then(route).catch((e) => { $("#main").innerHTML = `<div class="notice" role="alert">Serveur injoignable : ${esc(e.message)}</div>`; });
 </script>
 </body>
 </html>
