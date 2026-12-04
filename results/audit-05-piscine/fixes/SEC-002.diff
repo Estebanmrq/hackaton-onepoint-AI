@@ -1,0 +1,39 @@
+diff --git a/src/routes/auth.js b/src/routes/auth.js
+index 8e560b6..92e37aa 100644
+--- a/src/routes/auth.js
++++ b/src/routes/auth.js
+@@ -5,10 +5,20 @@ const rateLimit = require("express-rate-limit");
+ const db = require("../db");
+ 
+ const router = express.Router();
+-const limiteur = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false });
++const limiteurIp = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false });
++const limiteurCompte = rateLimit({
++  windowMs: 15 * 60 * 1000,
++  limit: 10,
++  standardHeaders: "draft-7",
++  legacyHeaders: false,
++  keyGenerator: function (req) {
++    const email = req.body && typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
++    return email || req.ip;
++  },
++});
+ const parEmail = db.prepare("SELECT id, email, mot_de_passe FROM nageurs WHERE email = ?");
+ 
+-router.post("/connexion", limiteur, async function (req, res, next) {
++router.post("/connexion", limiteurIp, limiteurCompte, async function (req, res, next) {
+   try {
+     const { email, motDePasse } = req.body;
+     if (typeof email !== "string" || typeof motDePasse !== "string") {
+diff --git a/src/server.js b/src/server.js
+index d5c3b75..5843b67 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -12,6 +12,7 @@ if (!process.env.JWT_SECRET) {
+ }
+ 
+ const app = express();
++app.set("trust proxy", 1);
+ const origines = (process.env.ORIGINES_AUTORISEES || "").split(",").filter(Boolean);
+ 
+ app.use(helmet());

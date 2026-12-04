@@ -1,0 +1,36 @@
+diff --git a/public/index.html b/public/index.html
+index f1e4f41..7910ca0 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -49,7 +49,7 @@
+     </section>
+ 
+     <section id="creneaux" aria-labelledby="titre-creneaux">
+-      <h2 id="titre-creneaux">Réserver un créneau de nage</h2>
++      <h2 id="titre-creneaux" tabindex="-1">Réserver un créneau de nage</h2>
+       <form id="form-creneau">
+         <input type="hidden" name="creneau" id="creneau-choisi">
+         <label for="tri">Trier les créneaux par</label>
+diff --git a/public/js/app.js b/public/js/app.js
+index addecc3..9952e15 100644
+--- a/public/js/app.js
++++ b/public/js/app.js
+@@ -28,6 +28,7 @@ async function chargerCreneaux() {
+     texte.textContent = formaterHeure(c.debut) + " · " + c.bassin + " · " + c.places_restantes + " places ";
+     const bouton = document.createElement("button");
+     bouton.type = "button";
++    bouton.dataset.id = c.id;
+     bouton.textContent = "Réserver";
+     bouton.setAttribute("aria-label", "Réserver le créneau du " + formaterHeure(c.debut) + ", " + c.bassin);
+     bouton.addEventListener("click", function () { reserver(c.id); });
+@@ -49,7 +50,9 @@ async function reserver(id) {
+   });
+   document.getElementById("texte-affluence").textContent =
+     reponse.ok ? "Créneau réservé." : "Ce créneau n'est plus disponible.";
+-  chargerCreneaux();
++  await chargerCreneaux();
++  const cible = document.querySelector('#liste-creneaux button[data-id="' + id + '"]') || document.getElementById("titre-creneaux");
++  if (cible) cible.focus();
+ }
+ 
+ document.getElementById("tri").addEventListener("change", chargerCreneaux);

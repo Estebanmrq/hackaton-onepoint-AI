@@ -4,7 +4,7 @@
 |---|---|
 | Cible | `projets/audit-05-piscine` (https://github.com/Estebanmrq/hackaton-onepoint-AI.git @ 92f7b41) |
 | Scan | 2026-12-04T09:37:34Z |
-| Rapport généré | 2026-12-04T10:30:22Z |
+| Rapport généré | 2026-12-04T14:20:04Z |
 | Findings retenus | **19** |
 
 ## Résumé exécutif
@@ -47,6 +47,23 @@
 | 9 | 🔵 low | Sécurité | [SEC-006](#sec-006) | Énumération des e-mails par mesure du temps de réponse à la connexion | `src/routes/auth.js:18` | llm | likely |
 | 10 | 🔵 low | Sécurité | [SEC-007](#sec-007) | Jeton JWT valable 30 jours, sans révocation ni contrôle de l'existence du compte | `src/routes/auth.js:20` | llm | likely |
 
+## Correctifs proposés
+
+**6 correctifs proposés** : 1 vérifiés par un outil, 0 toujours signalés, 5 non vérifiés automatiquement.
+Ils ont été écrits par l'agent `fixer` sur une **copie** du projet (`.fixes/audit-05-piscine`, branche `fix/audit-05-piscine`, un commit par finding). **Le code de `projets/audit-05-piscine` n'est pas modifié.**
+Pour appliquer un correctif : `git apply --directory=projets/audit-05-piscine results/audit-05-piscine/fixes/<ID>.diff` (ou `all.patch` pour tous).
+
+| Finding | Gravité | Correctif | Vérification | Fichiers | Diff |
+|---|---|---|---|---|---|
+| SEC-001 | high | Met à jour compression vers 1.8.2 pour corriger GHSA-vc2v-76pw-4v95 (`fc445b7`) | ✅ vérifié : API OSV : compression@1.8.2 : 0 vulnérabilité(s) connue(s) | `package.json` (+1/−1) | [SEC-001.diff](fixes/SEC-001.diff) |
+| A11Y-001 | high | Ajoute une alternative textuelle descriptive au plan d'accès (`1a8e856`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `public/index.html` (+1/−1) | [A11Y-001.diff](fixes/A11Y-001.diff) |
+| SEC-002 | medium | Configure trust proxy et ajoute un limiteur par compte sur la connexion (`cf9aebe`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `src/routes/auth.js` (+12/−2), `src/server.js` (+1/−0) | [SEC-002.diff](fixes/SEC-002.diff) |
+| SEC-003 | medium | Empêche les réservations en double, plafonne par nageur et ajoute un rate limit (`658112d`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `scripts/initialiser.js` (+1/−1), `src/routes/creneaux.js` (+22/−5) | [SEC-003.diff](fixes/SEC-003.diff) |
+| A11Y-002 | medium | Renforce le contraste du focus clavier sur fond blanc et conserve l'ambre sur l'en-tête (`aebfc47`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `public/css/style.css` (+5/−1) | [A11Y-002.diff](fixes/A11Y-002.diff) |
+| A11Y-003 | medium | Restaure le focus clavier sur le créneau ou le titre de section après une réservation (`75d864b`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `public/index.html` (+1/−1), `public/js/app.js` (+4/−1) | [A11Y-003.diff](fixes/A11Y-003.diff) |
+
+Détail et diffs : [`fixes/FIXES.md`](fixes/FIXES.md).
+
 ## Détail par axe
 
 ### Sécurité (10 findings)
@@ -71,6 +88,8 @@ package.json:18 "compression": "1.7.5" (version exacte, pinned=true, package.jso
 
 **Références** : GHSA-vc2v-76pw-4v95, CVE-2026-87776, CWE-401, OWASP A06:2021
 
+**Correctif proposé** : Met à jour compression vers 1.8.2 pour corriger GHSA-vc2v-76pw-4v95 · [diff](fixes/SEC-001.diff) · ✅ vérifié
+
 <a id="sec-002"></a>
 
 #### 🟡 SEC-002 : Limiteur de connexion partagé par tous les clients derrière le proxy : blocage du login par un anonyme
@@ -88,6 +107,8 @@ src/routes/auth.js:8 `const limiteur = rateLimit({ windowMs: 15 * 60 * 1000, lim
 **Remédiation** : Déclarer le proxy dans src/server.js avant les routes : `app.set("trust proxy", 1);` (nombre exact de proxys de confiance). Ajouter un second limiteur par compte (keyGenerator sur l'e-mail normalisé) pour freiner le bruteforce distribué sans bloquer tous les utilisateurs.
 
 **Références** : CWE-645, CWE-348, OWASP A07:2021
+
+**Correctif proposé** : Configure trust proxy et ajoute un limiteur par compte sur la connexion · [diff](fixes/SEC-002.diff) · ⚪ non vérifié (à relire)
 
 <a id="sec-003"></a>
 
@@ -111,6 +132,8 @@ scripts/initialiser.js:7 `CREATE TABLE IF NOT EXISTS reservations (id INTEGER PR
 **Remédiation** : Dans la transaction reserver, refuser si une réservation existe déjà pour (creneau_id, nageur_id), et ajouter la contrainte `UNIQUE(creneau_id, nageur_id)`. Plafonner le nombre de réservations actives par nageur, ajouter `AND debut >= datetime('now')` à l'UPDATE et appliquer un rateLimit sur POST /:id/reservation.
 
 **Références** : CWE-799, CWE-840, OWASP A04:2021
+
+**Correctif proposé** : Empêche les réservations en double, plafonne par nageur et ajoute un rate limit · [diff](fixes/SEC-003.diff) · ⚪ non vérifié (à relire)
 
 <a id="sec-005"></a>
 
@@ -271,6 +294,8 @@ L'image porte de l'information (public/img/plan.svg:1) : <text ...>Piscine</text
 
 **Références** : WCAG 2.2 — 1.1.1 Contenu non textuel (A), RGAA 4.1 — 1.1, RGAA 4.1 — 1.3
 
+**Correctif proposé** : Ajoute une alternative textuelle descriptive au plan d'accès · [diff](fixes/A11Y-001.diff) · ⚪ non vérifié (à relire)
+
 <a id="a11y-002"></a>
 
 #### 🟡 A11Y-002 : Indicateur de focus #f2a900 trop peu contrasté sur fond blanc (2,01:1 au lieu de 3:1)
@@ -296,6 +321,8 @@ Le fond de page est blanc (style.css:3 --fond: #ffffff; style.css:11 background:
 
 **Références** : WCAG 2.2 — 1.4.11 Contraste du contenu non textuel (AA), WCAG 2.2 — 2.4.7 Visibilité du focus (AA), RGAA 4.1 — 3.3, RGAA 4.1 — 10.7
 
+**Correctif proposé** : Renforce le contraste du focus clavier sur fond blanc et conserve l'ambre sur l'en-tête · [diff](fixes/A11Y-002.diff) · ⚪ non vérifié (à relire)
+
 <a id="a11y-003"></a>
 
 #### 🟡 A11Y-003 : Perte du focus après une réservation : la liste est reconstruite et le bouton activé disparaît
@@ -320,6 +347,8 @@ cible.focus();
 Ajouter aussi tabindex="-1" au titre : <h2 id="titre-creneaux" tabindex="-1">Réserver un créneau de nage</h2>
 
 **Références** : WCAG 2.2 — 2.4.3 Parcours du focus (A), RGAA 4.1 — 12.8, RGAA 4.1 — 7.1
+
+**Correctif proposé** : Restaure le focus clavier sur le créneau ou le titre de section après une réservation · [diff](fixes/A11Y-003.diff) · ⚪ non vérifié (à relire)
 
 <a id="a11y-004"></a>
 
@@ -487,7 +516,7 @@ Usages : src/db.js:3 `const db = new Database(process.env.DB_PATH || "./data/pis
 
 1. **Scanners déterministes** (`scripts/scan.sh`) : Trivy, Semgrep, OSV-Scanner, API OSV (package.json sans lockfile), inventaires a11y et green → [`raw/audit-05-piscine/`](../../raw/audit-05-piscine/).
 2. **Sous-agents LLM** (`.claude/agents/`) : trient les sorties d'outils, éliminent les faux positifs, vérifient l'exploitabilité dans le code et complètent par une lecture ciblée → `results/audit-05-piscine/<axe>.json`.
-3. **Validation et fusion** (`scripts/report.py`) : schéma (jsonschema), fichier et ligne cités vérifiés dans la cible, findings invalides écartés → ce rapport.
+3. **Validation et fusion** (`scripts/report.py`) : schéma (contrôle minimal (jsonschema absent)), fichier et ligne cités vérifiés dans la cible, findings invalides écartés → ce rapport.
 
 **Confiance** : `confirmed` = signalé par un outil et vérifié ; `likely` = très probable ; `possible` = à vérifier. Un finding issu uniquement de la lecture du code (`source: llm`) ne dépasse jamais `likely`.
 Périmètre exclu : .git, node_modules, vendor, bower_components, test, tests, __tests__, spec, e2e, cypress, coverage, .venv, venv, __pycache__, devDependencies (sauf justification).

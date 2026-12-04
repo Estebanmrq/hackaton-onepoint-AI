@@ -1,0 +1,159 @@
+{
+  "audit": "audit-05-piscine",
+  "project": "projets/audit-05-piscine",
+  "workdir": ".fixes/audit-05-piscine",
+  "branch": "fix/audit-05-piscine",
+  "base_commit": "ec14420",
+  "created_at": "2026-12-04T14:17:39Z",
+  "model": "Antigravity (Gemini 4 Neon)",
+  "fixes": [
+    {
+      "finding_id": "SEC-001",
+      "axe": "security",
+      "severity": "high",
+      "title": "compression@1.7.5 vulnérable à un déni de service par fuite mémoire (GHSA-vc2v-76pw-4v95)",
+      "source": "osv-api",
+      "message": "Met à jour compression vers 1.8.2 pour corriger GHSA-vc2v-76pw-4v95",
+      "commit": "fc445b7",
+      "committed_at": "2026-12-04T14:18:26Z",
+      "files": [
+        {
+          "file": "package.json",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-001.diff",
+      "verification": {
+        "status": "verified",
+        "detail": "API OSV : compression@1.8.2 : 0 vulnérabilité(s) connue(s)"
+      }
+    },
+    {
+      "finding_id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Plan d'accès (img/plan.svg) sans attribut alt dans le contenu principal",
+      "source": "llm",
+      "message": "Ajoute une alternative textuelle descriptive au plan d'accès",
+      "commit": "1a8e856",
+      "committed_at": "2026-12-04T14:18:37Z",
+      "files": [
+        {
+          "file": "public/index.html",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "A11Y-001.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-002",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Limiteur de connexion partagé par tous les clients derrière le proxy : blocage du login par un anonyme",
+      "source": "llm",
+      "message": "Configure trust proxy et ajoute un limiteur par compte sur la connexion",
+      "commit": "cf9aebe",
+      "committed_at": "2026-12-04T14:18:49Z",
+      "files": [
+        {
+          "file": "src/routes/auth.js",
+          "added": 12,
+          "removed": 2
+        },
+        {
+          "file": "src/server.js",
+          "added": 1,
+          "removed": 0
+        }
+      ],
+      "diff": "SEC-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-003",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Réservations sans limite par nageur : un seul compte peut vider toutes les places",
+      "source": "llm",
+      "message": "Empêche les réservations en double, plafonne par nageur et ajoute un rate limit",
+      "commit": "658112d",
+      "committed_at": "2026-12-04T14:19:12Z",
+      "files": [
+        {
+          "file": "scripts/initialiser.js",
+          "added": 1,
+          "removed": 1
+        },
+        {
+          "file": "src/routes/creneaux.js",
+          "added": 22,
+          "removed": 5
+        }
+      ],
+      "diff": "SEC-003.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-002",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Indicateur de focus #f2a900 trop peu contrasté sur fond blanc (2,01:1 au lieu de 3:1)",
+      "source": "llm",
+      "message": "Renforce le contraste du focus clavier sur fond blanc et conserve l'ambre sur l'en-tête",
+      "commit": "aebfc47",
+      "committed_at": "2026-12-04T14:19:28Z",
+      "files": [
+        {
+          "file": "public/css/style.css",
+          "added": 5,
+          "removed": 1
+        }
+      ],
+      "diff": "A11Y-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-003",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Perte du focus après une réservation : la liste est reconstruite et le bouton activé disparaît",
+      "source": "llm",
+      "message": "Restaure le focus clavier sur le créneau ou le titre de section après une réservation",
+      "commit": "75d864b",
+      "committed_at": "2026-12-04T14:19:52Z",
+      "files": [
+        {
+          "file": "public/index.html",
+          "added": 1,
+          "removed": 1
+        },
+        {
+          "file": "public/js/app.js",
+          "added": 4,
+          "removed": 1
+        }
+      ],
+      "diff": "A11Y-003.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    }
+  ],
+  "finalized_at": "2026-12-04T14:20:04Z"
+}
