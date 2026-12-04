@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inscriptions — COT</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js"></script>
+</head>
+<body>
+  <header class="entete">
+    <a href="index.html"><img src="img/logo.png" alt="Club Omnisport des Tilleuls, accueil" class="logo"></a>
+    <nav id="menu">
+      <ul>
+        <li><a href="index.html">Accueil</a></li>
+        <li><a href="inscription.html" aria-current="page">Inscriptions</a></li>
+        <li><a href="galerie.html">Galerie</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>Inscription saison 2025-2026</h1>
+    <p>Les champs en <span class="rouge">rouge</span> sont obligatoires.</p>
+
+    <form id="form-inscription">
+      <fieldset>
+        <legend>L'adhérent</legend>
+        <input type="text" name="nom" placeholder="Nom" class="obligatoire">
+        <input type="text" name="prenom" placeholder="Prénom" class="obligatoire">
+        <input type="text" name="naissance" placeholder="Date de naissance (JJ/MM/AAAA)" class="obligatoire">
+        <label for="section">Section</label>
+        <select id="section" name="section">
+          <option>Basket</option>
+          <option>Handball</option>
+          <option>Volley-ball</option>
+          <option>Badminton</option>
+        </select>
+      </fieldset>
+
+      <fieldset>
+        <legend>Contact</legend>
+        <input type="email" name="email" placeholder="E-mail" class="obligatoire">
+        <input type="tel" name="telephone" placeholder="Téléphone">
+        <input type="text" name="adresse" placeholder="Adresse postale">
+      </fieldset>
+
+      <fieldset>
+        <legend>Santé</legend>
+        <label for="certificat">Certificat médical (PDF)</label>
+        <input type="file" id="certificat" name="certificat">
+        <label for="allergies">Allergies ou traitement en cours</label>
+        <textarea id="allergies" name="allergies" rows="3"></textarea>
+      </fieldset>
+
+      <input type="hidden" name="saison" value="2025-2026">
+      <button type="submit" class="btn-principal">Envoyer mon inscription</button>
+      <p id="message-formulaire"></p>
+    </form>
+  </main>
+
+  <footer class="pied">
+    <p>Club Omnisport des Tilleuls · 4 allée des Tilleuls, 93100 Montreuil</p>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/inscription.js"></script>
+</body>
+</html>

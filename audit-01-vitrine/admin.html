@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Espace bénévoles — COT</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Espace bénévoles</h1>
+
+    <form id="form-connexion">
+      <label for="mot-de-passe">Mot de passe</label>
+      <input type="password" id="mot-de-passe">
+      <button type="submit" class="btn-principal">Entrer</button>
+    </form>
+
+    <section id="tableau-bord" hidden>
+      <h2>Inscriptions reçues</h2>
+      <p><a href="https://api.club-tilleuls.example/export/inscriptions.csv">Télécharger le fichier des adhérents</a></p>
+      <p><a href="https://api.club-tilleuls.example/export/certificats.zip">Télécharger les certificats médicaux</a></p>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

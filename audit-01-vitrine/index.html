@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>COT — Club Omnisport des Tilleuls</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/js/bootstrap.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js"></script>
+</head>
+<body>
+  <header class="entete">
+    <a href="index.html"><img src="img/logo.png" class="logo"></a>
+    <div class="burger" onclick="basculerMenu()">☰</div>
+    <nav id="menu">
+      <ul>
+        <li><a href="index.html">Accueil</a></li>
+        <li><a href="inscription.html">Inscriptions</a></li>
+        <li><a href="galerie.html">Galerie</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <video src="https://media.club-tilleuls.example/video/presentation-saison-4k.mp4" autoplay loop muted playsinline></video>
+    <div class="hero-texte">
+      <h1>Bougez avec le COT</h1>
+      <p>12 sections sportives, 900 licenciés, une seule famille.</p>
+      <a href="inscription.html" class="btn-secondaire">Je m'inscris</a>
+    </div>
+  </section>
+
+  <main class="container">
+    <h1>Actualités du club</h1>
+
+    <form id="recherche" class="recherche" role="search">
+      <label for="champ-recherche">Rechercher une actualité</label>
+      <input type="search" id="champ-recherche" name="q">
+      <button type="submit">Rechercher</button>
+    </form>
+    <p id="resultat-recherche"></p>
+
+    <div class="carrousel">
+      <div class="fleche gauche" onclick="carrouselPrecedent()">‹</div>
+      <div id="carrousel-contenu"></div>
+      <div class="fleche droite" onclick="carrouselSuivant()">›</div>
+    </div>
+
+    <div id="actualites"></div>
+
+    <h3>Prochains matchs</h3>
+    <table class="matchs">
+      <tr>
+        <td><b>Date</b></td>
+        <td><b>Section</b></td>
+        <td><b>Adversaire</b></td>
+        <td><b>Lieu</b></td>
+      </tr>
+      <tr><td>Sam. 7 déc.</td><td>Basket U15</td><td>AS Montreuil</td><td>Gymnase des Tilleuls</td></tr>
+      <tr><td>Dim. 8 déc.</td><td>Handball seniors</td><td>US Ivry</td><td>Extérieur</td></tr>
+      <tr><td>Sam. 14 déc.</td><td>Volley féminin</td><td>Paris Volley Club</td><td>Gymnase des Tilleuls</td></tr>
+    </table>
+    <p id="scores-direct" class="scores"></p>
+
+    <h3>Nos sections</h3>
+    <div class="sections">
+      <div class="section-carte">
+        <h5>Basket</h5>
+        <p>De l'école de mini-basket aux seniors régionaux.</p>
+        <a href="contact.html">En savoir plus</a>
+      </div>
+      <div class="section-carte">
+        <h5>Handball</h5>
+        <p>Quatre équipes engagées en championnat départemental.</p>
+        <a href="contact.html">En savoir plus</a>
+      </div>
+      <div class="section-carte">
+        <h5>Volley-ball</h5>
+        <p>Loisir mixte le mardi, compétition le jeudi.</p>
+        <a href="contact.html">En savoir plus</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pied">
+    <p>Club Omnisport des Tilleuls · 4 allée des Tilleuls, 93100 Montreuil</p>
+    <p class="mentions">Association loi 1901 · <a href="admin.html">Espace bénévoles</a></p>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/ancien-carrousel.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
