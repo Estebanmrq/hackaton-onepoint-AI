@@ -1,6 +1,6 @@
 {
   "axe": "security",
-  "target": "audit-finale",
+  "target": "projets/audit-finale",
   "notes": "Outils : Trivy 0.76.2 (ok, 0 résultat : aucun lockfile et aucun secret au format reconnu par ses règles) ; Semgrep 1.186.0 (10 résultats sur 14 fichiers, 0 erreur ; extra.lines indisponible, tout le code a été relu) ; OSV-Scanner non exécuté faute de lockfile (statut no-manifest, pas de raw/audit-finale/osv.json) ; API OSV sur package.json (5 paquets vulnérables, tous en version exacte ; dotenv 16.0.0 et express-session 1.17.0 sans vulnérabilité remontée). Périmètre lu en entier : server.js, db.js, routes/trajets.js, routes/compte.js, views/*.ejs, views/partials/*.ejs, public/js/carte.js, package.json, .env, README.md. Les 6 règles Semgrep express-cookie-settings sont regroupées en SEC-010 ; aucun résultat Semgrep écarté comme faux positif. Limites : sans lockfile, les dépendances transitives (body-parser, qs, path-to-regexp, send…) ne sont pas analysées ; version de Node, NODE_ENV, HTTPS et répertoire de lancement inconnus ; le statut git de .env n'a pas pu être vérifié par commande (pas de .gitignore dans la cible, le fichier est présent dans le dépôt audité). Non retenus faute de place (15 max) : rejet de promesse non géré dans GET / (axios appelé en boucle sans try/catch, routes/trajets.js:19-26) qui peut arrêter le processus et épuiser le quota de l'API de géocodage ; scripts et CSS CDN sans attribut integrity (views/partials/entete.ejs:7-10) ; absence d'en-têtes de sécurité (pas de helmet ni de CSP). Le README indique « Projet pédagogique : ne pas déployer » : les gravités sont évaluées comme si l'application était exposée.",
   "findings": [
     {
@@ -14,7 +14,11 @@
       "source": "semgrep",
       "confidence": "confirmed",
       "remediation": "Supprimer eval. Utiliser une liste blanche de filtres côté serveur : const FILTRES = { \"prix-max-3\": t => t.prix <= 3, \"places-min-2\": t => t.places >= 2 }; const f = FILTRES[req.query.filtre]; if (f) liste = lignes.filter(f); puis remplacer les value des <option> par ces clés.",
-      "references": ["CWE-95", "CWE-94", "OWASP A03:2021"]
+      "references": [
+        "CWE-95",
+        "CWE-94",
+        "OWASP A03:2021"
+      ]
     },
     {
       "id": "SEC-002",
@@ -27,7 +31,11 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Utiliser une requête paramétrée : db.all(\"SELECT ... WHERE t.depart LIKE ? ORDER BY t.date\", [\"%\" + ville + \"%\"], callback). Ajouter un gestionnaire d'erreurs final qui journalise côté serveur et renvoie un message générique au client.",
-      "references": ["CWE-89", "CWE-209", "OWASP A03:2021"]
+      "references": [
+        "CWE-89",
+        "CWE-209",
+        "OWASP A03:2021"
+      ]
     },
     {
       "id": "SEC-003",
@@ -40,7 +48,11 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Ne servir que le dossier public : app.use(\"/public\", express.static(path.join(__dirname, \"public\"))); (les URL /public/... des vues restent valides). Déplacer covoit.db hors de toute arborescence servie (ex. data/covoit.db, chemin construit avec path.join).",
-      "references": ["CWE-552", "CWE-538", "OWASP A05:2021"]
+      "references": [
+        "CWE-552",
+        "CWE-538",
+        "OWASP A05:2021"
+      ]
     },
     {
       "id": "SEC-004",
@@ -53,7 +65,10 @@
       "source": "semgrep",
       "confidence": "confirmed",
       "remediation": "Remplacer par <%= c.texte %> (échappement EJS). Si un formatage est voulu, assainir côté serveur avec une liste blanche (sanitize-html ou DOMPurify) avant le stockage. Exiger une session pour commenter et ajouter une Content-Security-Policy.",
-      "references": ["CWE-79", "OWASP A03:2021"]
+      "references": [
+        "CWE-79",
+        "OWASP A03:2021"
+      ]
     },
     {
       "id": "SEC-005",
@@ -66,7 +81,11 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Révoquer et régénérer la clé de géocodage chez le fournisseur ; changer SESSION_SECRET (valeur aléatoire d'au moins 32 octets, ex. crypto.randomBytes(32).toString(\"hex\")). Purger .env de l'historique git (git filter-repo), ajouter .env au .gitignore et fournir un .env.example. Supprimer le repli en dur : arrêter le démarrage si SESSION_SECRET est absent.",
-      "references": ["CWE-798", "CWE-540", "OWASP A07:2021"]
+      "references": [
+        "CWE-798",
+        "CWE-540",
+        "OWASP A07:2021"
+      ]
     },
     {
       "id": "SEC-006",
@@ -79,7 +98,11 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Prendre l'identité dans la session : db.run(\"UPDATE membres SET prenom = ?, telephone = ? WHERE id = ?\", [req.body.prenom, req.body.telephone, req.session.membre.id], ...) et retirer :id de la route (POST /compte/profil). À défaut, renvoyer 403 si Number(req.params.id) !== req.session.membre.id.",
-      "references": ["CWE-639", "CWE-862", "OWASP A01:2021"]
+      "references": [
+        "CWE-639",
+        "CWE-862",
+        "OWASP A01:2021"
+      ]
     },
     {
       "id": "SEC-007",
@@ -92,7 +115,13 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Hacher les mots de passe avec bcrypt (coût ≥ 12) ou argon2id (paquet argon2), et migrer chaque compte à sa prochaine connexion. Générer le jeton avec crypto.randomBytes(32).toString(\"hex\"), n'en stocker qu'un hash, avec une expiration courte (≤ 1 h) et un usage unique. Ajouter express-rate-limit sur /compte/connexion et /compte/mot-de-passe-oublie.",
-      "references": ["CWE-916", "CWE-759", "CWE-338", "CWE-307", "OWASP A02:2021"]
+      "references": [
+        "CWE-916",
+        "CWE-759",
+        "CWE-338",
+        "CWE-307",
+        "OWASP A02:2021"
+      ]
     },
     {
       "id": "SEC-008",
@@ -105,7 +134,13 @@
       "source": "osv-api",
       "confidence": "confirmed",
       "remediation": "Passer à ejs 3.1.10 ou plus (\"ejs\": \"^3.1.10\") et committer le package-lock.json.",
-      "references": ["CVE-2022-29078", "GHSA-phwq-j96m-2c2q", "CVE-2024-33883", "GHSA-ghr5-ch3p-vcr6", "OWASP A06:2021"]
+      "references": [
+        "CVE-2022-29078",
+        "GHSA-phwq-j96m-2c2q",
+        "CVE-2024-33883",
+        "GHSA-ghr5-ch3p-vcr6",
+        "OWASP A06:2021"
+      ]
     },
     {
       "id": "SEC-009",
@@ -118,7 +153,11 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Retirer m.telephone et m.email de la requête publique et n'afficher le téléphone qu'aux passagers ayant réservé le trajet, après vérification de la session (minimisation des données, RGPD).",
-      "references": ["CWE-359", "CWE-200", "OWASP A01:2021"]
+      "references": [
+        "CWE-359",
+        "CWE-200",
+        "OWASP A01:2021"
+      ]
     },
     {
       "id": "SEC-010",
@@ -131,7 +170,12 @@
       "source": "semgrep",
       "confidence": "confirmed",
       "remediation": "Configurer cookie: { httpOnly: true, secure: true, sameSite: \"lax\", maxAge: 2 * 60 * 60 * 1000 }, name: \"covoit.sid\", resave: false, saveUninitialized: false, et app.set(\"trust proxy\", 1) derrière un proxy HTTPS. À la connexion, appeler req.session.regenerate() puis ne stocker que { id, prenom }.",
-      "references": ["CWE-1004", "CWE-614", "CWE-384", "OWASP A07:2021"]
+      "references": [
+        "CWE-1004",
+        "CWE-614",
+        "CWE-384",
+        "OWASP A07:2021"
+      ]
     },
     {
       "id": "SEC-011",
@@ -144,7 +188,10 @@
       "source": "semgrep",
       "confidence": "confirmed",
       "remediation": "Ajouter un jeton anti-CSRF (csrf-sync ou csrf-csrf ; csurf est abandonné), l'injecter dans chaque formulaire, et fixer cookie.sameSite à \"lax\" ou \"strict\".",
-      "references": ["CWE-352", "OWASP A01:2021"]
+      "references": [
+        "CWE-352",
+        "OWASP A01:2021"
+      ]
     },
     {
       "id": "SEC-012",
@@ -157,7 +204,14 @@
       "source": "osv-api",
       "confidence": "confirmed",
       "remediation": "Passer à axios 1.20.0 ou plus (0.34.0 minimum si l'on reste en 0.x) et committer le package-lock.json.",
-      "references": ["CVE-2025-27152", "GHSA-jr5f-v2jv-69x6", "CVE-2026-44495", "CVE-2026-42033", "CVE-2026-25639", "OWASP A06:2021"]
+      "references": [
+        "CVE-2025-27152",
+        "GHSA-jr5f-v2jv-69x6",
+        "CVE-2026-44495",
+        "CVE-2026-42033",
+        "CVE-2026-25639",
+        "OWASP A06:2021"
+      ]
     },
     {
       "id": "SEC-013",
@@ -170,7 +224,13 @@
       "source": "osv-api",
       "confidence": "confirmed",
       "remediation": "Passer à moment 2.31.0 ou plus, ou migrer vers Intl.DateTimeFormat ou date-fns (moment est en mode maintenance).",
-      "references": ["CVE-2022-31129", "GHSA-wc69-rhjr-hc9g", "CVE-2026-17495", "GHSA-4p3w-j4w9-5jqw", "OWASP A06:2021"]
+      "references": [
+        "CVE-2022-31129",
+        "GHSA-wc69-rhjr-hc9g",
+        "CVE-2026-17495",
+        "GHSA-4p3w-j4w9-5jqw",
+        "OWASP A06:2021"
+      ]
     },
     {
       "id": "SEC-014",
@@ -183,7 +243,13 @@
       "source": "osv-api",
       "confidence": "confirmed",
       "remediation": "Passer à sqlite3 5.1.5 ou plus (dernière 5.x) et committer le package-lock.json ; vérifier typeof valeur === \"string\" sur les champs de req.body avant de les lier.",
-      "references": ["CVE-2022-43441", "GHSA-jqv5-7xpx-qj74", "CVE-2022-21227", "GHSA-9qrh-qjmc-5w2p", "OWASP A06:2021"]
+      "references": [
+        "CVE-2022-43441",
+        "GHSA-jqv5-7xpx-qj74",
+        "CVE-2022-21227",
+        "GHSA-9qrh-qjmc-5w2p",
+        "OWASP A06:2021"
+      ]
     },
     {
       "id": "SEC-015",
@@ -196,7 +262,13 @@
       "source": "osv-api",
       "confidence": "confirmed",
       "remediation": "Passer à express 4.20.0 ou plus (idéalement la dernière 4.x ou la 5.x), ce qui met aussi à jour ses dépendances transitives, et committer le package-lock.json.",
-      "references": ["CVE-2024-29041", "GHSA-rv95-896h-c2vc", "CVE-2024-43796", "GHSA-qw6h-vgh9-j6wx", "OWASP A06:2021"]
+      "references": [
+        "CVE-2024-29041",
+        "GHSA-rv95-896h-c2vc",
+        "CVE-2024-43796",
+        "GHSA-qw6h-vgh9-j6wx",
+        "OWASP A06:2021"
+      ]
     }
   ]
 }

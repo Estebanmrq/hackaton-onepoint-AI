@@ -1,6 +1,6 @@
 {
   "axe": "a11y",
-  "target": "audit-finale",
+  "target": "projets/audit-finale",
   "notes": "4/4 fichiers d'interface lus (views/index.ejs, views/trajet.ejs, views/partials/entete.ejs, views/partials/pied.ejs), plus public/css/style.css (seule feuille de style locale), public/js/carte.js et routes/*.js pour reconstituer les pages rendues (entete + page + pied). Contrastes calculés avec scripts/contrast.py. Limites : analyse statique sans rendu ni lecteur d'écran ; CSS externes (Leaflet, Font Awesome via CDN) non analysées ; contenu des images avatars et de l'iframe OpenStreetMap non vérifiable ; la page /compte liée depuis la navigation n'a pas de vue GET dans le dépôt (seules des routes POST existent), elle n'a donc pas pu être auditée.",
   "findings": [
     {

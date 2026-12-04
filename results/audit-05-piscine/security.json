@@ -1,6 +1,6 @@
 {
   "axe": "security",
-  "target": "audit-05-piscine",
+  "target": "projets/audit-05-piscine",
   "notes": "Outils : trivy ok (aucun lockfile, donc 0 dépendance et 0 secret détectés), semgrep ok (3 résultats : 1 gardé, 2 écartés), osv-scanner no-manifest (osv.json absent), osv-api ok (1 paquet vulnérable sur 7 dépendances directes : compression ; bcrypt 5.1.1, better-sqlite3 11.7.0, express 4.21.2, express-rate-limit 7.4.1, helmet 8.0.0 et jsonwebtoken 9.0.2 n'ont aucune vulnérabilité OSV à la version épinglée). Périmètre : les 17 fichiers de la cible ont été lus (src/, scripts/, public/, package.json, .env.example, README). Écartés : semgrep express-check-csurf-middleware-usage (src/server.js:14), car l'authentification passe par un jeton Bearer dans l'en-tête Authorization lu depuis sessionStorage, sans aucun cookie, donc la CSRF ne s'applique pas ; semgrep cors-misconfiguration (src/server.js:23), car l'Origin n'est renvoyée que si elle figure exactement dans la liste blanche ORIGINES_AUTORISEES, sans Access-Control-Allow-Credentials : faux positif ; eslint (devDependency) ; la fixture de tests/creneaux.test.js (mot de passe de test, pas un secret réel) ; le JWT_SECRET de .env.example (valeur d'exemple, traitée seulement comme défaut accepté en SEC-009). Pas de fichier .env, *.pem, *.key ni config* commité. Points positifs vérifiés : helmet, requêtes SQL préparées, bcrypt, algorithme JWT épinglé à HS256, textContent côté client, gestionnaire d'erreurs sans stack trace, écoute sur 127.0.0.1. Limites : sans lockfile, les dépendances transitives ne sont pas analysées ; la correspondance entre le hash bcrypt du compte de démo et le mot de passe du commentaire n'a pas été vérifiée (pas d'exécution) ; CVE-2026-87776 provient de l'API OSV et n'a pas été recoupée par une autre source.",
   "findings": [
     {
@@ -14,7 +14,12 @@
       "source": "osv-api",
       "confidence": "confirmed",
       "remediation": "Passer compression à 1.8.2 ou plus (\"compression\": \"1.8.2\"), générer et commiter le package-lock.json, puis relancer le scan.",
-      "references": ["GHSA-vc2v-76pw-4v95", "CVE-2026-87776", "CWE-401", "OWASP A06:2021"]
+      "references": [
+        "GHSA-vc2v-76pw-4v95",
+        "CVE-2026-87776",
+        "CWE-401",
+        "OWASP A06:2021"
+      ]
     },
     {
       "id": "SEC-002",
@@ -27,7 +32,11 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Déclarer le proxy dans src/server.js avant les routes : `app.set(\"trust proxy\", 1);` (nombre exact de proxys de confiance). Ajouter un second limiteur par compte (keyGenerator sur l'e-mail normalisé) pour freiner le bruteforce distribué sans bloquer tous les utilisateurs.",
-      "references": ["CWE-645", "CWE-348", "OWASP A07:2021"]
+      "references": [
+        "CWE-645",
+        "CWE-348",
+        "OWASP A07:2021"
+      ]
     },
     {
       "id": "SEC-003",
@@ -40,7 +49,11 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Dans la transaction reserver, refuser si une réservation existe déjà pour (creneau_id, nageur_id), et ajouter la contrainte `UNIQUE(creneau_id, nageur_id)`. Plafonner le nombre de réservations actives par nageur, ajouter `AND debut >= datetime('now')` à l'UPDATE et appliquer un rateLimit sur POST /:id/reservation.",
-      "references": ["CWE-799", "CWE-840", "OWASP A04:2021"]
+      "references": [
+        "CWE-799",
+        "CWE-840",
+        "OWASP A04:2021"
+      ]
     },
     {
       "id": "SEC-004",
@@ -53,7 +66,11 @@
       "source": "semgrep",
       "confidence": "likely",
       "remediation": "Ne créer le compte de démo que sur demande explicite hors production (ex. `if (process.env.CREER_COMPTE_DEMO === \"1\" && process.env.NODE_ENV !== \"production\")`). Générer le mot de passe aléatoirement à l'initialisation (crypto.randomBytes), l'afficher une seule fois et le retirer du commentaire.",
-      "references": ["CWE-798", "CWE-1392", "OWASP A07:2021"]
+      "references": [
+        "CWE-798",
+        "CWE-1392",
+        "OWASP A07:2021"
+      ]
     },
     {
       "id": "SEC-005",
@@ -65,7 +82,12 @@
       "source": "scan.sh",
       "confidence": "confirmed",
       "remediation": "Générer le package-lock.json (`npm install --package-lock-only`), le commiter et installer en CI et en production avec `npm ci`. Relancer ensuite Trivy ou OSV-Scanner pour auditer les dépendances transitives.",
-      "references": ["CWE-829", "CWE-1104", "OWASP A06:2021", "OWASP A08:2021"]
+      "references": [
+        "CWE-829",
+        "CWE-1104",
+        "OWASP A06:2021",
+        "OWASP A08:2021"
+      ]
     },
     {
       "id": "SEC-006",
@@ -78,7 +100,11 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Toujours exécuter bcrypt.compare, avec un hash factice précalculé de même coût si l'e-mail est inconnu : `const hash = nageur ? nageur.mot_de_passe : HASH_FACTICE; const valide = (await bcrypt.compare(motDePasse, hash)) && Boolean(nageur);`.",
-      "references": ["CWE-208", "CWE-204", "OWASP A07:2021"]
+      "references": [
+        "CWE-208",
+        "CWE-204",
+        "OWASP A07:2021"
+      ]
     },
     {
       "id": "SEC-007",
@@ -91,7 +117,10 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Réduire expiresIn à 15–60 min et ajouter un refresh token révocable (cookie httpOnly, secure, SameSite=Strict), ou un identifiant jti vérifié contre une liste de révocation. Dans authentifier, vérifier que req.utilisateur.id existe toujours en base.",
-      "references": ["CWE-613", "OWASP A07:2021"]
+      "references": [
+        "CWE-613",
+        "OWASP A07:2021"
+      ]
     },
     {
       "id": "SEC-008",
@@ -104,7 +133,11 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Ne lire que les propriétés propres : `const colonne = Object.hasOwn(TRI, req.query.tri) ? TRI[req.query.tri] : \"debut\";`. Autre option : définir TRI avec `new Map([...])` ou `Object.freeze(Object.assign(Object.create(null), {...}))`.",
-      "references": ["CWE-20", "CWE-89", "OWASP A03:2021"]
+      "references": [
+        "CWE-20",
+        "CWE-89",
+        "OWASP A03:2021"
+      ]
     },
     {
       "id": "SEC-009",
@@ -117,7 +150,11 @@
       "source": "llm",
       "confidence": "possible",
       "remediation": "Au démarrage, refuser un secret trop court ou égal à l'exemple : `if (!s || Buffer.byteLength(s) < 32 || s.startsWith(\"remplacer-\")) process.exit(1);`. Documenter la génération du secret, par exemple avec `openssl rand -base64 32`.",
-      "references": ["CWE-1188", "CWE-321", "OWASP A02:2021"]
+      "references": [
+        "CWE-1188",
+        "CWE-321",
+        "OWASP A02:2021"
+      ]
     },
     {
       "id": "SEC-010",
@@ -130,7 +167,10 @@
       "source": "llm",
       "confidence": "likely",
       "remediation": "Ajouter un .gitignore contenant au minimum `.env`, `data/`, `*.db`, `*.db-wal`, `*.db-shm` et `node_modules/`.",
-      "references": ["CWE-538", "OWASP A05:2021"]
+      "references": [
+        "CWE-538",
+        "OWASP A05:2021"
+      ]
     }
   ]
 }

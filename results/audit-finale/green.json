@@ -1,6 +1,6 @@
 {
   "axe": "green",
-  "target": "audit-finale",
+  "target": "projets/audit-finale",
   "notes": "Mesures lues dans raw/audit-finale/green_inventory.json (4 images PNG > 200 Ko, aucun JS/CSS > 100 Ko, 7 dépendances npm de production avec tailles du registre npm). Dimensions des images obtenues avec `file`. Lecture complète du code : server.js, db.js, routes/trajets.js, routes/compte.js, public/js/carte.js, public/css/style.css, views/*.ejs. Usages des dépendances lourdes comptés par grep. Limites : analyse statique seulement (aucune mesure à l'exécution, pas de Lighthouse ni de profil réseau), tailles npm = taille décompressée du paquet sur le registre (pas la taille réellement chargée en mémoire), contenu de la base covoit.db non visible (nombre de trajets et valeurs de la colonne avatar inconnus), poids exact des ressources CDN (Leaflet, Font Awesome) non mesuré, présence éventuelle d'un reverse proxy (cache, gzip) inconnue.",
   "findings": [
     {

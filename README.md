@@ -9,7 +9,7 @@ résumé exécutif, compteurs par axe et par gravité, top 10 tous axes, puis le
 | **[`results/audit-05-piscine/REPORT.md`](results/audit-05-piscine/REPORT.md)** | obligatoire |
 | [`results/README.md`](results/README.md) | index de tous les audits, dont les autres dépôts fournis et OWASP NodeGoat |
 
-Les dépôts à auditer fournis par l'organisation sont à la racine (`audit-00-echauffement/` … `audit-finale/`).
+Les dépôts à auditer sont dans [`projets/`](projets/) (`audit-00-echauffement/` … `audit-finale/`, `04-poseeeee-au-spa/`).
 
 ## Installation
 
@@ -27,8 +27,8 @@ Pour tout désinstaller : `rm -rf .venv .tools`.
 ## Lancer un audit
 
 ```bash
-claude -p "/audit audit-finale"        # non interactif (permissions dans .claude/settings.json)
-# ou, dans une session claude :  /audit audit-finale
+claude -p "/audit projets/audit-finale"  # non interactif (permissions dans .claude/settings.json)
+# ou, dans une session claude :  /audit projets/audit-finale
 
 # Tout autre dépôt : le cloner dans target/ (ignoré par git)
 git clone --depth 1 https://github.com/OWASP/NodeGoat target/NodeGoat

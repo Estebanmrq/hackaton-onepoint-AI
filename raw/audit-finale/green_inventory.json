@@ -1,5 +1,5 @@
 {
-  "target": "audit-finale",
+  "target": "projets/audit-finale",
   "thresholds": {
     "heavy_image_bytes": 204800,
     "large_js_css_bytes": 102400
