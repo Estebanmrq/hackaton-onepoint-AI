@@ -1,0 +1,258 @@
+{
+  "axe": "a11y",
+  "target": "target/NodeGoat",
+  "notes": "11/24 fichiers d'interface lus en entier : app/views/layout.html, login.html, signup.html, dashboard.html, contributions.html, allocations.html, benefits.html, memos.html, profile.html, research.html, error-template.html. Les 13 pages app/views/tutorial/* sont ignorées : c'est la documentation pédagogique OWASP, et l'application a de vraies pages. Contrastes : lecture de app/assets/vendor/bootstrap/bootstrap.css (Bootstrap 3.0.0) et de app/assets/vendor/theme/sb-admin.css, inclus malgré vendor/ car servis en production (layout.html:13-16). sb-admin.css ne surcharge aucune des couleurs mises en cause. Tous les ratios ont été calculés avec scripts/contrast.py. Lu aussi : app/assets/js/chart/chart-data-morris.js (graphique du tableau de bord). Limites de l'analyse statique : pas de rendu. Le DOM produit par jQuery, bootstrap.js et Morris/Raphael n'a pas été évalué, ni l'ordre et la visibilité du focus, ni le zoom/reflow, ni les messages d'erreur dynamiques. Aucune gravité critical : aucun parcours n'est totalement bloqué, car les labels de la page de connexion sont corrects et les placeholders donnent un nom de secours à la plupart des champs.",
+  "findings": [
+    {
+      "id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Inscription : les labels Password et Email pointent vers un mauvais id, deux champs sans étiquette",
+      "file": "app/views/signup.html",
+      "line": 90,
+      "evidence": "app/views/signup.html:90-91\n<label for=\"lastname\">Password</label>\n<input type=\"password\" class=\"form-control\" id=\"password\" name=\"password\" value=\"{{password}}\" placeholder=\"Enter password\">\n\napp/views/signup.html:95-96\n<label for=\"verify\">Verify Password</label>\n<input type=\"password\" class=\"form-control\" id=\"verify\" name=\"verify\" value=\"{{verify}}\" placeholder=\"Enter password\">\n\napp/views/signup.html:101-102\n<label for=\"verify\">Email (Optional)</label>\n<input type=\"email\" class=\"form-control\" id=\"email\" name=\"email\" value=\"{{email}}\" placeholder=\"Enter email\">\n\nAucun élément n'a l'id \"lastname\" : l'id du champ nom est \"lastName\", et les id sont sensibles à la casse. Le champ mot de passe n'a donc pas d'étiquette. Le champ email n'en a pas non plus. Le champ verify reçoit deux labels (nom accessible « Verify Password Email (Optional) »). Seul le placeholder sert de nom de secours.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Corriger les attributs for pour qu'ils correspondent aux id des champs :\n<label for=\"password\">Password</label>\n<input type=\"password\" class=\"form-control\" id=\"password\" name=\"password\" placeholder=\"Enter password\">\n<label for=\"email\">Email (Optional)</label>\n<input type=\"email\" class=\"form-control\" id=\"email\" name=\"email\" placeholder=\"Enter email\">",
+      "references": [
+        "WCAG 2.2 — 1.3.1 Information et relations (A)",
+        "WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A)",
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "RGAA 4.1 — 11.1",
+        "RGAA 4.1 — 11.2"
+      ]
+    },
+    {
+      "id": "A11Y-002",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "7 champs sans étiquette dans 5 formulaires, dont les 3 champs de modification des cotisations",
+      "file": "app/views/contributions.html",
+      "line": 67,
+      "evidence": "app/views/contributions.html:67 <input type=\"text\" name=\"preTax\" value=\"0\"></input>\napp/views/contributions.html:75 <input type=\"text\" name=\"roth\" value=\"0\"></input>\napp/views/contributions.html:83 <input type=\"text\" name=\"afterTax\" value=\"0\"></input>\nCes trois champs n'ont ni id, ni label, ni aria-label, ni placeholder : un lecteur d'écran annonce seulement « zone de texte, 0 ». Les en-têtes du tableau ne sont pas associés aux champs.\napp/views/allocations.html:22 <input type=\"text\" class=\"form-control\" placeholder=\"Stocks Threshold\" name=\"threshold\" />\napp/views/research.html:18 <input type=\"text\" class=\"form-control\" placeholder=\"Stock Symbol\" name=\"symbol\" />\napp/views/memos.html:18 <textarea class=\"form-control\" name=\"memo\"></textarea>\napp/views/benefits.html:57 <input type=\"date\" class=\"form-control\" name=\"benefitStartDate\" value=\"{{user.benefitStartDate}}\"></input> (répété pour chaque ligne du tableau)",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Associer une étiquette à chaque champ.\nContributions : <label for=\"preTax\" class=\"sr-only\">New Employee Pre-Tax contribution percent</label><input type=\"text\" id=\"preTax\" name=\"preTax\" value=\"0\">. Faire de même pour roth et afterTax, et passer la première cellule de chaque ligne en <th scope=\"row\">.\nMémos : <label for=\"memo\">Memo</label><textarea class=\"form-control\" id=\"memo\" name=\"memo\"></textarea>\nAllocations : <label for=\"threshold\">Stocks Threshold (%)</label><input type=\"text\" class=\"form-control\" id=\"threshold\" name=\"threshold\">\nResearch : <label for=\"symbol\">Stock Symbol</label><input type=\"text\" class=\"form-control\" id=\"symbol\" name=\"symbol\">\nBenefits : <input type=\"date\" class=\"form-control\" name=\"benefitStartDate\" aria-label=\"Benefits start date for {{user.firstName}} {{user.lastName}}\">",
+      "references": [
+        "WCAG 2.2 — 1.3.1 Information et relations (A)",
+        "WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A)",
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "RGAA 4.1 — 11.1"
+      ]
+    },
+    {
+      "id": "A11Y-003",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Logo OWASP sans attribut alt sur la page de connexion",
+      "file": "app/views/login.html",
+      "line": 67,
+      "evidence": "app/views/login.html:66-67\n<div style=\"text-align: center; padding: 30px\">\n    <img src=\"/images/owasplogo.png\" height=\"80px\">\nC'est la seule balise <img> des vues applicatives. Sans alt, certains lecteurs d'écran lisent le nom du fichier (« owasplogo.png »).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "<img src=\"/images/owasplogo.png\" height=\"80\" alt=\"OWASP\">\nSi le logo est jugé purement décoratif : alt=\"\".",
+      "references": [
+        "WCAG 2.2 — 1.1.1 Contenu non textuel (A)",
+        "RGAA 4.1 — 1.1"
+      ]
+    },
+    {
+      "id": "A11Y-004",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "4 liens sans intitulé (icône seule ou contenu vide) sur la connexion et le tableau de bord",
+      "file": "app/views/login.html",
+      "line": 42,
+      "evidence": "app/views/login.html:42 <a href=\"#\" class=\"dropdown-toggle\" data-toggle=\"dropdown\" style=\"font-size: larger\"><i class=\"fa fa-info-circle\"></i></a>\nL'icône Font Awesome 4 est injectée en CSS (::before) et le lien ne contient aucun texte : ce lien, qui ouvre la présentation de l'application, n'a pas de nom accessible.\napp/views/dashboard.html:45-46\n<a href=\"#\">\n    <div class=\"panel-footer announcement-bottom\">\nLes div enfants (lignes 48-53) sont vides.\napp/views/dashboard.html:72-73 et app/views/dashboard.html:92-93 : même motif, un <a href=\"#\"> contenant un <div class=\"panel-footer announcement-bottom\"> vide. Ce sont trois arrêts de tabulation sans intitulé ni destination.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Connexion : <a href=\"#\" class=\"dropdown-toggle\" data-toggle=\"dropdown\" aria-label=\"About OWASP NodeGoat\"><i class=\"fa fa-info-circle\" aria-hidden=\"true\"></i></a>\nTableau de bord : supprimer les <a href=\"#\"> vides (garder seulement <div class=\"panel-footer announcement-bottom\"></div>), ou leur donner une vraie destination et un texte visible.",
+      "references": [
+        "WCAG 2.2 — 2.4.4 Fonction du lien (selon le contexte) (A)",
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "RGAA 4.1 — 6.1",
+        "RGAA 4.1 — 6.2"
+      ]
+    },
+    {
+      "id": "A11Y-005",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Aucune page n'a de h1 : titre du layout commenté, contenu qui commence en h3, faux titres",
+      "file": "app/views/layout.html",
+      "line": 95,
+      "evidence": "app/views/layout.html:95 <!-- <h1> <small>{% block title %}{% endblock %}</small></h1> -->\napp/views/layout.html:97 <li class=\"active\"><i class=\"fa\"></i> {% block title %}{% endblock %}</li> (le nom de la page n'apparaît que dans un fil d'Ariane)\nLe premier titre de chaque page est un h3 : dashboard.html:107, contributions.html:35, profile.html:35, allocations.html:8, memos.html:8, research.html:8, signup.html:68 <h3 class=\"panel-title\">Enter sign up information</h3>\nbenefits.html : aucun titre hN.\nlogin.html : aucun titre hN. Le nom de l'application est un faux titre (login.html:87 <span style=\"font-size: x-large\">).\nAutres faux titres : contributions.html:109 <strong>Reminder:</strong> dans un .panel-heading, allocations.html:35 <strong>Asset Allocations for {{allocation.firstName}} {{allocation.lastName}}</strong>",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "layout.html : rétablir le titre principal, <h1>{% block title %}{% endblock %}</h1>.\nPasser les titres de panneau en h2 : <h2 class=\"panel-title\">Edit Profile</h2>.\nlogin.html : <h1><span class=\"fa fa-bullseye\" aria-hidden=\"true\"></span>Retire<b>Easy</b></h1>\nRemplacer <strong>Reminder:</strong> et <strong>Asset Allocations for …</strong> par des h2 ou h3 stylés avec la classe panel-title.",
+      "references": [
+        "WCAG 2.2 — 1.3.1 Information et relations (A)",
+        "WCAG 2.2 — 2.4.6 En-têtes et étiquettes (AA)",
+        "RGAA 4.1 — 9.1"
+      ]
+    },
+    {
+      "id": "A11Y-006",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Titre de page (<title>) identique sur toutes les pages applicatives",
+      "file": "app/views/layout.html",
+      "line": 10,
+      "evidence": "app/views/layout.html:10 <title>OWASP Node.js Goat Project</title>\nCe titre est statique et partagé par dashboard, contributions, allocations, memos, profile, research et benefits, qui font tous {% extends \"./layout.html\" %}. Le nom de chaque page existe pourtant déjà dans {% block title %} (layout.html:97).\napp/views/login.html:10 et app/views/signup.html:10 : <title>OWASP Node Goat</title>. La connexion et l'inscription ont le même titre.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Rendre le titre propre à chaque page. Dans layout.html : <title>{% block pagetitle %}{% endblock %} - RetireEasy</title>. Dans chaque vue : {% block pagetitle %}Contributions{% endblock %}. On peut aussi passer une variable pageTitle depuis le contrôleur.\nlogin.html : <title>Login - RetireEasy</title>. signup.html : <title>Sign up - RetireEasy</title>.",
+      "references": [
+        "WCAG 2.2 — 2.4.2 Titre de page (A)",
+        "RGAA 4.1 — 8.6"
+      ]
+    },
+    {
+      "id": "A11Y-007",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Ni lien d'évitement ni zone <main> : la navigation latérale est à traverser sur chaque page",
+      "file": "app/views/layout.html",
+      "line": 91,
+      "evidence": "app/views/layout.html:22-27\n<body>\n\n    <div id=\"wrapper\">\n\n        <!-- Sidebar -->\n        <nav class=\"navbar navbar-inverse navbar-fixed-top\" role=\"navigation\">\napp/views/layout.html:47 <ul class=\"nav navbar-nav side-nav\">. Elle contient 8 liens pour un utilisateur non admin (lignes 52-67), plus le lien de marque, le bouton de menu et le menu utilisateur.\napp/views/layout.html:91 <div id=\"page-wrapper\">\nAucun lien d'évitement ni élément <main>/role=\"main\" dans layout.html, login.html et signup.html (fichiers lus en entier).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Premier enfant de <body> : <a href=\"#page-wrapper\" class=\"skip-link\">Skip to main content</a>, masqué hors focus via CSS (.skip-link { position: absolute; left: -9999px; } .skip-link:focus { left: 10px; top: 10px; z-index: 2000; }).\nRemplacer <div id=\"page-wrapper\"> par <main id=\"page-wrapper\" tabindex=\"-1\">.",
+      "references": [
+        "WCAG 2.2 — 2.4.1 Contourner des blocs (A)",
+        "RGAA 4.1 — 12.6",
+        "RGAA 4.1 — 12.7"
+      ]
+    },
+    {
+      "id": "A11Y-008",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Contraste insuffisant des boutons et liens Bootstrap 3.0.0 (3.33:1 à 3.96:1), dont le Submit de la connexion",
+      "file": "app/views/login.html",
+      "line": 124,
+      "evidence": "app/views/login.html:124 <button type=\"submit\" class=\"btn btn-danger\">Submit</button>\nbootstrap.css:1962-1964 .btn-danger { color: #ffffff; background-color: #d9534f; } : 3.96:1 selon scripts/contrast.py (texte de 14px en graisse normale, seuil 4.5:1)\n.btn-primary (bootstrap.css:1888-1890), #ffffff sur #428bca : 3.63:1. Concerne signup.html:105, allocations.html:26, memos.html:22, research.html:22.\na { color: #428bca; } (bootstrap.css:210-211) sur le fond .panel #ffffff (bootstrap.css:4463) : 3.63:1. Concerne login.html:120 « New user? Sign Up » et profile.html:78. Sur le fond .well #f5f5f5 (bootstrap.css:4647) : 3.33:1, signup.html:45 « Already a user? <a href=\"/login\">Login</a> ».\nJustification vendor/ : app/assets/vendor/bootstrap/bootstrap.css est servi en production (layout.html:13, login.html:13, signup.html:13) et sb-admin.css ne surcharge pas ces couleurs.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Surcharger ces couleurs dans une feuille propre à l'application, chargée après bootstrap.css :\n.btn-danger { background-color: #c9302c; } /* 5.33:1 avec #ffffff */\n.btn-primary { background-color: #337ab7; } /* 4.56:1 */\na { color: #2a6496; } /* 6.25:1 sur #ffffff, 5.73:1 sur #f5f5f5 */",
+      "references": [
+        "WCAG 2.2 — 1.4.3 Contraste (minimum) (AA)",
+        "RGAA 4.1 — 3.2"
+      ]
+    },
+    {
+      "id": "A11Y-009",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Messages d'alerte et en-têtes de panneaux sous 4.5:1 (2.50:1 à 3.94:1), dont l'erreur de connexion",
+      "file": "app/views/login.html",
+      "line": 99,
+      "evidence": "app/views/login.html:99 <div class=\"alert alert-dismissable alert-danger\"> (affiche {{loginError}})\n.alert-danger (bootstrap.css:4254-4257), #b94a48 sur #f2dede : 3.94:1. Même couleur pour signup.html:55, contributions.html:18, profile.html:22, et pour .panel-danger (bootstrap.css:4618-4620) dans dashboard.html:4 et dashboard.html:80.\n.panel-warning > .panel-heading (bootstrap.css:4604-4606), #c09853 sur #fcf8e3 : 2.50:1. Concerne dashboard.html:60, « Required Retirement Income / Month » en 14px. Le montant « $20,600 » en 50px échoue aussi au seuil de 3:1.\n.panel-info > .panel-heading (bootstrap.css:4632-4634), #3a87ad sur #d9edf7 : 3.32:1. Concerne contributions.html:35 et profile.html:35 (h3.panel-title en 16px). Le lien #428bca sur #d9edf7 donne 3.01:1 (login.html:79 « Tutorial Guide: Learn OWASP Top 10 »).\n.panel-success > .panel-heading et .alert-success (bootstrap.css:4590-4592 et 4221-4224), #468847 sur #dff0d8 : 3.61:1. Concerne dashboard.html:33, contributions.html:8, profile.html:8.\n.panel-primary > .panel-heading (bootstrap.css:4576-4578), #ffffff sur #428bca : 3.63:1. Concerne dashboard.html:105.\nTous les ratios viennent de scripts/contrast.py. bootstrap.css (vendor/) est servi en production via layout.html:13.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Surcharger ces couleurs dans une feuille propre à l'application, chargée après bootstrap.css (valeurs reprises de Bootstrap 3.3+) :\n.alert-danger, .panel-danger > .panel-heading { color: #a94442; } /* 4.53:1 sur #f2dede */\n.panel-warning > .panel-heading { color: #8a6d3b; } /* 4.54:1 sur #fcf8e3 */\n.panel-info > .panel-heading { color: #31708f; } /* 4.53:1 sur #d9edf7 */\n.panel-info > .panel-heading a { color: #2a6496; } /* 5.18:1 */\n.alert-success, .panel-success > .panel-heading { color: #3c763d; } /* 4.57:1 sur #dff0d8 */\n.panel-primary > .panel-heading { background-color: #337ab7; } /* 4.56:1 avec #ffffff */",
+      "references": [
+        "WCAG 2.2 — 1.4.3 Contraste (minimum) (AA)",
+        "RGAA 4.1 — 3.2"
+      ]
+    },
+    {
+      "id": "A11Y-010",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Texte gris #999999 illisible : titre de page à 2.61:1 et placeholders à 2.85:1",
+      "file": "app/views/layout.html",
+      "line": 97,
+      "evidence": "app/views/layout.html:97 <li class=\"active\"><i class=\"fa\"></i> {% block title %}{% endblock %}</li> (seul titre visible de chaque page)\n.breadcrumb { background-color: #f5f5f5; } (bootstrap.css:3868) et .breadcrumb > .active { color: #999999; } (bootstrap.css:3879-3880) : 2.61:1 selon scripts/contrast.py (texte de 14px, seuil 4.5:1)\n.form-control::-webkit-input-placeholder { color: #999999; } (bootstrap.css:1553-1554, idem pour -moz et -ms) sur .form-control { background-color: #ffffff; } (bootstrap.css:1565) : 2.85:1. Le placeholder est la seule indication visible des champs allocations.html:22 (« Stocks Threshold ») et research.html:18 (« Stock Symbol »).\nbootstrap.css (vendor/) est servi en production via layout.html:13.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": ".breadcrumb > .active { color: #666666; } /* 5.27:1 sur #f5f5f5 */\n.form-control::-webkit-input-placeholder, .form-control::-moz-placeholder, .form-control:-ms-input-placeholder { color: #767676; } /* 4.54:1 sur #ffffff */\nIdéalement, afficher le nom de la page dans un vrai <h1> (voir A11Y-005) et ajouter des labels visibles (voir A11Y-002).",
+      "references": [
+        "WCAG 2.2 — 1.4.3 Contraste (minimum) (AA)",
+        "RGAA 4.1 — 3.2"
+      ]
+    },
+    {
+      "id": "A11Y-011",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Aucun attribut autocomplete sur les champs d'identité (inscription, connexion, profil)",
+      "file": "app/views/signup.html",
+      "line": 75,
+      "evidence": "Aucun attribut autocomplete dans app/views/*.html (grep sans résultat).\napp/views/signup.html:75 <input type=\"text\" class=\"form-control\" id=\"userName\" value=\"{{userName}}\" name=\"userName\" placeholder=\"Enter user name\">\nAutres champs concernés : signup.html:80 (firstName), signup.html:86 (lastName), signup.html:91 (password), signup.html:96 (verify), signup.html:102 (email), login.html:110 (userName), login.html:115 (password), profile.html:41 (firstName), profile.html:45 (lastName), profile.html:53 (dob), profile.html:66 (address), profile.html:70 (website).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter l'attribut autocomplete qui convient : userName -> autocomplete=\"username\", firstName -> \"given-name\", lastName -> \"family-name\", email -> \"email\", password et verify de l'inscription -> \"new-password\", password de la connexion -> \"current-password\", dob -> \"bday\", address -> \"street-address\", website -> \"url\".\nExemple : <input type=\"text\" class=\"form-control\" id=\"firstName\" name=\"firstName\" autocomplete=\"given-name\">",
+      "references": [
+        "WCAG 2.2 — 1.3.5 Identifier la finalité des champs (AA)",
+        "RGAA 4.1 — 11.13"
+      ]
+    },
+    {
+      "id": "A11Y-012",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Graphique de performance du tableau de bord sans alternative textuelle ni données équivalentes",
+      "file": "app/views/dashboard.html",
+      "line": 110,
+      "evidence": "app/views/dashboard.html:107 <h3 class=\"panel-title\"><i class=\"fa fa-bar-chart-o\"></i> Portfolio Performance Statistics</h3>\napp/views/dashboard.html:110 <div id=\"morris-chart-area\"></div>\napp/assets/js/chart/chart-data-morris.js:11-13\nMorris.Area({\n    // ID of the element in which to draw the chart.\n    element: \"morris-chart-area\",\nLe graphique est dessiné en SVG par Morris/Raphael dans un div vide. Il n'a ni role=\"img\", ni aria-label, ni tableau ou résumé textuel des valeurs (série de soldes « balance » par date). Le rendu JS n'a pas été évalué.",
+      "source": "llm",
+      "confidence": "possible",
+      "remediation": "<div id=\"morris-chart-area\" role=\"img\" aria-label=\"Portfolio balance over the last three years\"></div>\nAjouter ensuite les données sous forme accessible, par exemple : <details><summary>Chart data</summary><table><caption>Portfolio balance</caption><tr><th scope=\"col\">Date</th><th scope=\"col\">Balance</th></tr>…</table></details>, alimenté par le même tableau que chart-data-morris.js.",
+      "references": [
+        "WCAG 2.2 — 1.1.1 Contenu non textuel (A)",
+        "RGAA 4.1 — 1.1",
+        "RGAA 4.1 — 1.6"
+      ]
+    },
+    {
+      "id": "A11Y-013",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Page d'erreur interne sans attribut lang sur <html>",
+      "file": "app/views/error-template.html",
+      "line": 2,
+      "evidence": "app/views/error-template.html:1-5\n<!doctype HTML>\n<html>\n\n<head>\n    <title>Internal Error</title>\nCe gabarit est rendu par app/routes/error.js:10 : res.render(\"error-template\", {",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "<html lang=\"en\">, comme dans layout.html, login.html et signup.html.",
+      "references": [
+        "WCAG 2.2 — 3.1.1 Langue de la page (A)",
+        "RGAA 4.1 — 8.3"
+      ]
+    },
+    {
+      "id": "A11Y-014",
+      "axe": "a11y",
+      "severity": "low",
+      "title": "Boutons de fermeture des alertes nommés seulement par le caractère ×",
+      "file": "app/views/login.html",
+      "line": 100,
+      "evidence": "app/views/login.html:100 <button type=\"button\" class=\"close\" data-dismiss=\"alert\">&times;</button>\nLe même bouton se trouve dans signup.html:56, contributions.html:9, contributions.html:19, profile.html:9, profile.html:23, benefits.html:9 et benefits.html:19. Son nom accessible est le caractère « × », que les lecteurs d'écran lisent « multiplication » ou « fois ».",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "<button type=\"button\" class=\"close\" data-dismiss=\"alert\" aria-label=\"Close\"><span aria-hidden=\"true\">&times;</span></button>",
+      "references": [
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "RGAA 4.1 — 11.9"
+      ]
+    },
+    {
+      "id": "A11Y-015",
+      "axe": "a11y",
+      "severity": "low",
+      "title": "Formulaire d'envoi de mémo déclaré comme zone de recherche (role=\"search\")",
+      "file": "app/views/memos.html",
+      "line": 15,
+      "evidence": "app/views/memos.html:15 <form action=\"/memos\" method=\"post\" role=\"search\">\nCe formulaire envoie un mémo (titre « Send a memo », memos.html:9), mais il apparaît comme zone de recherche dans la liste des régions des lecteurs d'écran.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Retirer role=\"search\" et nommer le formulaire par son titre : <h3 class=\"panel-title\" id=\"memo-title\">Send a memo</h3> … <form action=\"/memos\" method=\"post\" aria-labelledby=\"memo-title\">",
+      "references": [
+        "WCAG 2.2 — 1.3.1 Information et relations (A)",
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "RGAA 4.1 — 12.6"
+      ]
+    }
+  ]
+}

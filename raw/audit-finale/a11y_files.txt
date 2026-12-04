@@ -1,0 +1,4 @@
+views/index.ejs
+views/partials/entete.ejs
+views/partials/pied.ejs
+views/trajet.ejs

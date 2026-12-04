@@ -1,0 +1,115 @@
+{
+  "target": "audit-finale",
+  "thresholds": {
+    "heavy_image_bytes": 204800,
+    "large_js_css_bytes": 102400
+  },
+  "repo": {
+    "total_files": 18,
+    "total_kb": 6564
+  },
+  "heavy_images": [
+    {
+      "file": "public/img/campus.png",
+      "size_bytes": 3408485,
+      "size_kb": 3328,
+      "format": "png"
+    },
+    {
+      "file": "public/img/avatars/membre-2.png",
+      "size_bytes": 1278621,
+      "size_kb": 1248,
+      "format": "png"
+    },
+    {
+      "file": "public/img/avatars/membre-1.png",
+      "size_bytes": 1104901,
+      "size_kb": 1079,
+      "format": "png"
+    },
+    {
+      "file": "public/img/avatars/membre-3.png",
+      "size_bytes": 860522,
+      "size_kb": 840,
+      "format": "png"
+    }
+  ],
+  "images_summary": {
+    "count": 5,
+    "total_kb": 6496,
+    "by_format": {
+      "png": 4,
+      "svg": 1
+    }
+  },
+  "large_js_css": [],
+  "dependencies": {
+    "ecosystem": "npm",
+    "size_source": "npm-registry",
+    "production_count": 7,
+    "dev_count": 0,
+    "heaviest": [
+      {
+        "name": "moment",
+        "spec": "2.29.3",
+        "version": "2.29.3",
+        "size_kb": 4130,
+        "known_heavy_alternative": "dayjs, date-fns ou Intl natif"
+      },
+      {
+        "name": "sqlite3",
+        "spec": "5.0.2",
+        "version": "5.0.2",
+        "size_kb": 3016,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "axios",
+        "spec": "0.27.2",
+        "version": "0.27.2",
+        "size_kb": 435,
+        "known_heavy_alternative": "fetch natif"
+      },
+      {
+        "name": "express",
+        "spec": "4.17.1",
+        "version": "4.17.1",
+        "size_kb": 203,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "ejs",
+        "spec": "3.1.6",
+        "version": "3.1.6",
+        "size_kb": 131,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "express-session",
+        "spec": "1.17.0",
+        "version": "1.17.0",
+        "size_kb": 75,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "dotenv",
+        "spec": "16.0.0",
+        "version": "16.0.0",
+        "size_kb": 33,
+        "known_heavy_alternative": null
+      }
+    ],
+    "note": "Tailles npm uniquement (dependencies de production). Autres écosystèmes listés sans taille."
+  },
+  "other_manifests": [],
+  "files_by_extension": {
+    "js": 5,
+    "png": 4,
+    "ejs": 4,
+    "svg": 1,
+    "(sans extension)": 1,
+    "md": 1,
+    "json": 1,
+    "css": 1
+  }
+}

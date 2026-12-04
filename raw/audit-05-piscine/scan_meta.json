@@ -1,0 +1,51 @@
+{
+  "audit": "audit-05-piscine",
+  "target": "audit-05-piscine",
+  "raw_dir": "raw/audit-05-piscine",
+  "results_dir": "results/audit-05-piscine",
+  "target_commit": "92f7b41",
+  "target_remote": "https://github.com/Estebanmrq/hackaton-onepoint-AI.git",
+  "scanned_at": "2026-12-04T09:37:34Z",
+  "tools": {
+    "trivy": {
+      "status": "ok",
+      "version": "0.76.2"
+    },
+    "semgrep": {
+      "status": "ok",
+      "version": "1.186.0"
+    },
+    "osv-scanner": {
+      "status": "no-manifest",
+      "version": "2.7.1"
+    },
+    "osv-api": {
+      "status": "ok",
+      "version": null
+    },
+    "a11y-inventory": {
+      "status": "ok",
+      "version": null
+    },
+    "green-inventory": {
+      "status": "ok",
+      "version": null
+    }
+  },
+  "excluded_dirs": [
+    ".git",
+    "node_modules",
+    "vendor",
+    "bower_components",
+    "test",
+    "tests",
+    "__tests__",
+    "spec",
+    "e2e",
+    "cypress",
+    "coverage",
+    ".venv",
+    "venv",
+    "__pycache__"
+  ]
+}
