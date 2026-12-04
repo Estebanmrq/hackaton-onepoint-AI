@@ -1,10 +1,10 @@
-# Rapport d'audit : `audit-finale`
+# Rapport d'audit : `projets/audit-finale`
 
 | | |
 |---|---|
-| Cible | `audit-finale` (https://github.com/Estebanmrq/hackaton-onepoint-AI.git @ 92f7b41) |
+| Cible | `projets/audit-finale` (https://github.com/Estebanmrq/hackaton-onepoint-AI.git @ 92f7b41) |
 | Scan | 2026-12-04T09:36:38Z |
-| Rapport généré | 2026-12-04T09:46:23Z |
+| Rapport généré | 2026-12-04T09:52:10Z |
 | Findings retenus | **42** |
 
 ## Résumé exécutif

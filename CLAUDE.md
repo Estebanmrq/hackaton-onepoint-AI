@@ -10,7 +10,7 @@ Ces règles s'appliquent à l'orchestrateur (`/audit`) et aux trois sous-agents 
   Entrées dans `raw/<audit>/` (écrites par `scripts/scan.sh`), sorties dans `results/<audit>/`.
 - Chaque sous-agent écrit `results/<audit>/<axe>.json` au format `schema/results.json` :
   ```json
-  { "axe": "security", "target": "audit-finale", "notes": "périmètre, outils absents, limites", "findings": [ ... ] }
+  { "axe": "security", "target": "projets/audit-finale", "notes": "périmètre, outils absents, limites", "findings": [ ... ] }
   ```
 - `file` est relatif à la racine du dépôt cible. `line` (optionnel) est 1-based.
 - IDs uniques et séquentiels : `SEC-001`, `A11Y-001`, `GREEN-001`…
@@ -45,7 +45,7 @@ Ces règles s'appliquent à l'orchestrateur (`/audit`) et aux trois sous-agents 
 
 En mode non interactif (`claude -p`), une commande refusée fait perdre un tour. Donc :
 - Pour lire et chercher, préférer les outils **Read**, **Grep** et **Glob** à `cat`/`grep`/`find`. Pour écrire les résultats, utiliser **Write**.
-- Une commande Bash = **une commande simple**, lancée depuis la racine du projet, avec des chemins relatifs (`audit-finale/server.js`) : pas de `cd`, pas de `&&`/`;`, pas de boucle `for`, pas de variable shell. Un pipe vers `jq`, `head`, `sort` ou `wc` est accepté.
+- Une commande Bash = **une commande simple**, lancée depuis la racine du projet, avec des chemins relatifs (`projets/audit-finale/server.js`) : pas de `cd`, pas de `&&`/`;`, pas de boucle `for`, pas de variable shell. Un pipe vers `jq`, `head`, `sort` ou `wc` est accepté.
 - Plusieurs contrastes en un seul appel : `uv run scripts/contrast.py '#777' '#fff' '#999' '#f5f5f5'` (par paires).
 
 ## 5. Mieux vaut 10 findings solides que 80 findings bruités

@@ -1,6 +1,6 @@
 {
   "axe": "green",
-  "target": "audit-05-piscine",
+  "target": "projets/audit-05-piscine",
   "notes": "Lu : tout le code servi et serveur (src/, public/, scripts/initialiser.js, package.json) ; tests/ exclu (périmètre). Inventaire scan.sh : aucune image > 200 Ko (3 SVG, 1 Ko au total : logo.svg 283 o, plan.svg 551 o, vague.svg 198 o, lazy loading sans intérêt à cette taille), aucun JS/CSS > 100 Ko (app.js 2,2 Ko, style.css 1,6 Ko : minification sans gain notable), 7 dépendances de production. Bonnes pratiques constatées : compression() active (src/server.js:18), express.static avec maxAge 7d (src/server.js:29), Cache-Control sur les routes API, pagination LIMIT 20 et colonnes explicites (ni SELECT *, ni N+1), script en defer, polices système, aucune librairie chargée depuis un CDN. Dépendances express, helmet, compression, express-rate-limit, jsonwebtoken et bcrypt utilisées pour leur fonction principale : pas de finding (bcrypt n'a pas d'équivalent natif sans migration des empreintes de mots de passe). Limites : analyse statique uniquement, aucune mesure à l'exécution (volumétrie réelle de la base inconnue), tailles npm issues du registre (paquet seul, hors dépendances transitives et binaires natifs), pas de lockfile. Hors axe, pour information : app.js:42 redirige vers connexion.html, absent de public/.",
   "findings": [
     {

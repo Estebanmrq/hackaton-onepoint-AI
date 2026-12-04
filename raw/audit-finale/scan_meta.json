@@ -1,6 +1,6 @@
 {
   "audit": "audit-finale",
-  "target": "audit-finale",
+  "target": "projets/audit-finale",
   "raw_dir": "raw/audit-finale",
   "results_dir": "results/audit-finale",
   "target_commit": "92f7b41",

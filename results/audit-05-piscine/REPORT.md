@@ -1,10 +1,10 @@
-# Rapport d'audit : `audit-05-piscine`
+# Rapport d'audit : `projets/audit-05-piscine`
 
 | | |
 |---|---|
-| Cible | `audit-05-piscine` (https://github.com/Estebanmrq/hackaton-onepoint-AI.git @ 92f7b41) |
+| Cible | `projets/audit-05-piscine` (https://github.com/Estebanmrq/hackaton-onepoint-AI.git @ 92f7b41) |
 | Scan | 2026-12-04T09:37:34Z |
-| Rapport généré | 2026-12-04T09:42:55Z |
+| Rapport généré | 2026-12-04T09:52:10Z |
 | Findings retenus | **19** |
 
 ## Résumé exécutif

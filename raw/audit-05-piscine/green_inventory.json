@@ -1,5 +1,5 @@
 {
-  "target": "audit-05-piscine",
+  "target": "projets/audit-05-piscine",
   "thresholds": {
     "heavy_image_bytes": 204800,
     "large_js_css_bytes": 102400

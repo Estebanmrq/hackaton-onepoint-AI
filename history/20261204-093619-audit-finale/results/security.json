@@ -1,0 +1,274 @@
+{
+  "axe": "security",
+  "target": "projets/audit-finale",
+  "notes": "Outils : Trivy 0.76.2 (ok, 0 résultat : aucun lockfile et aucun secret au format reconnu par ses règles) ; Semgrep 1.186.0 (10 résultats sur 14 fichiers, 0 erreur ; extra.lines indisponible, tout le code a été relu) ; OSV-Scanner non exécuté faute de lockfile (statut no-manifest, pas de raw/audit-finale/osv.json) ; API OSV sur package.json (5 paquets vulnérables, tous en version exacte ; dotenv 16.0.0 et express-session 1.17.0 sans vulnérabilité remontée). Périmètre lu en entier : server.js, db.js, routes/trajets.js, routes/compte.js, views/*.ejs, views/partials/*.ejs, public/js/carte.js, package.json, .env, README.md. Les 6 règles Semgrep express-cookie-settings sont regroupées en SEC-010 ; aucun résultat Semgrep écarté comme faux positif. Limites : sans lockfile, les dépendances transitives (body-parser, qs, path-to-regexp, send…) ne sont pas analysées ; version de Node, NODE_ENV, HTTPS et répertoire de lancement inconnus ; le statut git de .env n'a pas pu être vérifié par commande (pas de .gitignore dans la cible, le fichier est présent dans le dépôt audité). Non retenus faute de place (15 max) : rejet de promesse non géré dans GET / (axios appelé en boucle sans try/catch, routes/trajets.js:19-26) qui peut arrêter le processus et épuiser le quota de l'API de géocodage ; scripts et CSS CDN sans attribut integrity (views/partials/entete.ejs:7-10) ; absence d'en-têtes de sécurité (pas de helmet ni de CSP). Le README indique « Projet pédagogique : ne pas déployer » : les gravités sont évaluées comme si l'application était exposée.",
+  "findings": [
+    {
+      "id": "SEC-001",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Exécution de code à distance sans authentification : eval() sur req.query.filtre",
+      "file": "routes/trajets.js",
+      "line": 23,
+      "evidence": "Semgrep eval-detected et code-string-concat (routes/trajets.js:23) :\n22:    if (req.query.filtre) {\n23:      liste = lignes.filter(function (trajet) { return eval(req.query.filtre); });\nLa route GET / est publique (aucun contrôle de session). Le <select> de views/index.ejs:12-13 envoie déjà du code JS (value=\"trajet.prix <= 3\"), mais le paramètre est libre : GET /?filtre=require('child_process').execSync('id') exécute une commande sur le serveur (eval direct, qui a accès au require du module). Le code s'exécute dès qu'un trajet est retourné, ou sur une ligne fabriquée via l'injection SQL SEC-002.",
+      "source": "semgrep",
+      "confidence": "confirmed",
+      "remediation": "Supprimer eval. Utiliser une liste blanche de filtres côté serveur : const FILTRES = { \"prix-max-3\": t => t.prix <= 3, \"places-min-2\": t => t.places >= 2 }; const f = FILTRES[req.query.filtre]; if (f) liste = lignes.filter(f); puis remplacer les value des <option> par ces clés.",
+      "references": [
+        "CWE-95",
+        "CWE-94",
+        "OWASP A03:2021"
+      ]
+    },
+    {
+      "id": "SEC-002",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Injection SQL sans authentification dans la recherche de trajets (paramètre ville concaténé)",
+      "file": "routes/trajets.js",
+      "line": 18,
+      "evidence": "16:  const ville = req.query.ville || \"\";\n17:  const sql = \"SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id \" +\n18:    \"WHERE t.depart LIKE '%\" + ville + \"%' ORDER BY t.date\";\n19:  db.all(sql, async function (err, lignes) {\nLa route GET / est publique. Un UNION SELECT sur 11 colonnes lit toute la table membres (email, telephone, mot_de_passe, jeton_reinit) et l'affiche via views/index.ejs:27-28. Les erreurs SQL partent dans next(err) (ligne 20) : sans gestionnaire d'erreurs, Express renvoie la pile d'appel hors NODE_ENV=production, ce qui facilite l'injection par erreur. Semgrep (règles sans login) ne l'a pas détectée.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Utiliser une requête paramétrée : db.all(\"SELECT ... WHERE t.depart LIKE ? ORDER BY t.date\", [\"%\" + ville + \"%\"], callback). Ajouter un gestionnaire d'erreurs final qui journalise côté serveur et renvoie un message générique au client.",
+      "references": [
+        "CWE-89",
+        "CWE-209",
+        "OWASP A03:2021"
+      ]
+    },
+    {
+      "id": "SEC-003",
+      "axe": "security",
+      "severity": "critical",
+      "title": "express.static(__dirname) sert la racine du projet : base SQLite et code source téléchargeables",
+      "file": "server.js",
+      "line": 12,
+      "evidence": "server.js:12  app.use(express.static(__dirname));\ndb.js:3  const db = new sqlite3.Database(\"./covoit.db\");\nLe dossier servi est la racine du projet (les vues chargent d'ailleurs /public/css/style.css). Avec npm start, le répertoire courant est la racine : la base est créée à côté de server.js, et GET /covoit.db télécharge sans authentification toute la base (membres : email, telephone, mot_de_passe SHA-1, jeton_reinit). /server.js, /db.js, /routes/compte.js et /package.json sont aussi servis. /.env reste en principe bloqué, car serve-static ignore par défaut les fichiers commençant par un point, mais le secret de session de repli est lisible dans /server.js (ligne 14).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ne servir que le dossier public : app.use(\"/public\", express.static(path.join(__dirname, \"public\"))); (les URL /public/... des vues restent valides). Déplacer covoit.db hors de toute arborescence servie (ex. data/covoit.db, chemin construit avec path.join).",
+      "references": [
+        "CWE-552",
+        "CWE-538",
+        "OWASP A05:2021"
+      ]
+    },
+    {
+      "id": "SEC-004",
+      "axe": "security",
+      "severity": "high",
+      "title": "XSS stocké : commentaires rendus sans échappement (<%- c.texte %>) et publiables sans compte",
+      "file": "views/trajet.ejs",
+      "line": 22,
+      "evidence": "Semgrep template-explicit-unescape (views/trajet.ejs:22) :\n22:      <p><%- c.texte %></p>\nOrigine de la donnée : routes/trajets.js:44-46, route POST sans contrôle de session :\nrouter.post(\"/trajet/:id/commentaire\", function (req, res) {\n  db.run(\"INSERT INTO commentaires (trajet_id, auteur, texte) VALUES (?, ?, ?)\",\n    [req.params.id, req.body.auteur, req.body.texte], function () {\nUn visiteur anonyme injecte un script qui s'exécute chez chaque lecteur du trajet. Comme le cookie de session est en httpOnly: false (SEC-010), document.cookie suffit pour voler la session.",
+      "source": "semgrep",
+      "confidence": "confirmed",
+      "remediation": "Remplacer par <%= c.texte %> (échappement EJS). Si un formatage est voulu, assainir côté serveur avec une liste blanche (sanitize-html ou DOMPurify) avant le stockage. Exiger une session pour commenter et ajouter une Content-Security-Policy.",
+      "references": [
+        "CWE-79",
+        "OWASP A03:2021"
+      ]
+    },
+    {
+      "id": "SEC-005",
+      "axe": "security",
+      "severity": "high",
+      "title": "Secrets réels versionnés dans .env : clé d'API de géocodage live et secret de session",
+      "file": ".env",
+      "line": 3,
+      "evidence": ".env:2  SESSION_SECRET=covo***\n.env:3  GEOCODAGE_CLE=gk_l***  (préfixe « live », 40 caractères à forte entropie : ce n'est pas un placeholder)\nserver.js:14  secret: process.env.SESSION_SECRET || \"covo***\",  (même valeur en dur comme repli, lisible via /server.js, cf. SEC-003)\nLa cible n'a pas de .gitignore et .env est présent dans le dépôt audité. Trivy ne l'a pas signalé, car ce format de clé est inconnu de ses règles.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Révoquer et régénérer la clé de géocodage chez le fournisseur ; changer SESSION_SECRET (valeur aléatoire d'au moins 32 octets, ex. crypto.randomBytes(32).toString(\"hex\")). Purger .env de l'historique git (git filter-repo), ajouter .env au .gitignore et fournir un .env.example. Supprimer le repli en dur : arrêter le démarrage si SESSION_SECRET est absent.",
+      "references": [
+        "CWE-798",
+        "CWE-540",
+        "OWASP A07:2021"
+      ]
+    },
+    {
+      "id": "SEC-006",
+      "axe": "security",
+      "severity": "high",
+      "title": "IDOR : un membre connecté peut modifier le prénom et le téléphone de n'importe quel autre membre",
+      "file": "routes/compte.js",
+      "line": 30,
+      "evidence": "27: router.post(\"/:id/profil\", function (req, res, next) {\n28:   if (!req.session.membre) return res.redirect(\"/\");\n29:   db.run(\"UPDATE membres SET prenom = ?, telephone = ? WHERE id = ?\",\n30:     [req.body.prenom, req.body.telephone, req.params.id], function (err) {\nLe code vérifie seulement qu'une session existe ; l'id vient de l'URL et n'est jamais comparé à req.session.membre.id. POST /compte/2/profil remplace donc le téléphone d'un conducteur, ce qui détourne les contacts de covoiturage. La route n'a pas non plus de jeton CSRF (SEC-011).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Prendre l'identité dans la session : db.run(\"UPDATE membres SET prenom = ?, telephone = ? WHERE id = ?\", [req.body.prenom, req.body.telephone, req.session.membre.id], ...) et retirer :id de la route (POST /compte/profil). À défaut, renvoyer 403 si Number(req.params.id) !== req.session.membre.id.",
+      "references": [
+        "CWE-639",
+        "CWE-862",
+        "OWASP A01:2021"
+      ]
+    },
+    {
+      "id": "SEC-007",
+      "axe": "security",
+      "severity": "high",
+      "title": "Mots de passe hachés en SHA-1 sans sel et jeton de réinitialisation tiré de Math.random()",
+      "file": "routes/compte.js",
+      "line": 8,
+      "evidence": "7: function hacher(mdp) {\n8:   return crypto.createHash(\"sha1\").update(mdp).digest(\"hex\");\n22:   const jeton = Math.random().toString(36).slice(2, 10);\nSHA-1 est rapide et utilisé sans sel : les empreintes récupérées via SEC-002 ou SEC-003 se cassent avec des tables précalculées ou sur GPU. Le jeton de réinitialisation (8 caractères en base 36) vient d'un générateur non cryptographique et n'expire jamais ; aucune route qui le consomme n'est visible dans le dépôt. La connexion (ligne 11) n'a pas de limitation de tentatives.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Hacher les mots de passe avec bcrypt (coût ≥ 12) ou argon2id (paquet argon2), et migrer chaque compte à sa prochaine connexion. Générer le jeton avec crypto.randomBytes(32).toString(\"hex\"), n'en stocker qu'un hash, avec une expiration courte (≤ 1 h) et un usage unique. Ajouter express-rate-limit sur /compte/connexion et /compte/mot-de-passe-oublie.",
+      "references": [
+        "CWE-916",
+        "CWE-759",
+        "CWE-338",
+        "CWE-307",
+        "OWASP A02:2021"
+      ]
+    },
+    {
+      "id": "SEC-008",
+      "axe": "security",
+      "severity": "high",
+      "title": "ejs 3.1.6 vulnérable à l'injection de gabarit (CVE-2022-29078) et à la pollution de prototype",
+      "file": "package.json",
+      "line": 12,
+      "evidence": "package.json:12  \"ejs\": \"3.1.6\" (version exacte ; sans lockfile, Trivy et OSV-Scanner ne voient rien).\nAPI OSV, 2 vulnérabilités : GHSA-phwq-j96m-2c2q / CVE-2022-29078 (CRITICAL, corrigée en 3.1.7), injection de gabarit menant à une RCE via settings[view options][outputFunctionName] ; GHSA-ghr5-ch3p-vcr6 / CVE-2024-33883 (MODERATE, corrigée en 3.1.10).\nUsage : moteur de vues (server.js:10  app.set(\"view engine\", \"ejs\");) et routes/trajets.js:29  res.render(\"index\", { trajets: liste, ville }); Les options de rendu ne reprennent pas req.query tel quel : le vecteur publié n'est pas directement atteignable. Gravité baissée d'un cran (critical → high).",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Passer à ejs 3.1.10 ou plus (\"ejs\": \"^3.1.10\") et committer le package-lock.json.",
+      "references": [
+        "CVE-2022-29078",
+        "GHSA-phwq-j96m-2c2q",
+        "CVE-2024-33883",
+        "GHSA-ghr5-ch3p-vcr6",
+        "OWASP A06:2021"
+      ]
+    },
+    {
+      "id": "SEC-009",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Téléphone des conducteurs affiché aux visiteurs non connectés sur la page d'accueil",
+      "file": "views/index.ejs",
+      "line": 28,
+      "evidence": "views/index.ejs:28  <p class=\"details\"><%= t.dateLisible %> · <%= t.prix %> € · <%= t.prenom %> · <%= t.telephone %></p>\nroutes/trajets.js:17  const sql = \"SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id \" +\nLa route GET / ne vérifie aucune session : n'importe qui, robot compris, peut collecter les numéros de téléphone de tous les conducteurs. L'email est aussi chargé, sans être utilisé dans la vue.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Retirer m.telephone et m.email de la requête publique et n'afficher le téléphone qu'aux passagers ayant réservé le trajet, après vérification de la session (minimisation des données, RGPD).",
+      "references": [
+        "CWE-359",
+        "CWE-200",
+        "OWASP A01:2021"
+      ]
+    },
+    {
+      "id": "SEC-010",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Cookie de session lisible en JavaScript et non sécurisé (httpOnly: false, secure: false), sans régénération à la connexion",
+      "file": "server.js",
+      "line": 17,
+      "evidence": "Semgrep express-cookie-settings, 6 règles regroupées (no-httponly, no-secure, default-name, no-expires, no-domain, no-path), server.js:13 :\n13: app.use(session({\n14:   secret: process.env.SESSION_SECRET || \"covo***\",\n15:   resave: true,\n16:   saveUninitialized: true,\n17:   cookie: { secure: false, httpOnly: false },\nhttpOnly est désactivé explicitement : le XSS stocké (SEC-004) peut voler le cookie connect.sid (nom par défaut, sans maxAge). À la lecture du code : routes/compte.js:16  req.session.membre = membre; sans req.session.regenerate() (fixation de session), et la ligne complète du membre (mot_de_passe, jeton_reinit) est stockée en session puis passée à toutes les vues via res.locals.membre (server.js:21).",
+      "source": "semgrep",
+      "confidence": "confirmed",
+      "remediation": "Configurer cookie: { httpOnly: true, secure: true, sameSite: \"lax\", maxAge: 2 * 60 * 60 * 1000 }, name: \"covoit.sid\", resave: false, saveUninitialized: false, et app.set(\"trust proxy\", 1) derrière un proxy HTTPS. À la connexion, appeler req.session.regenerate() puis ne stocker que { id, prenom }.",
+      "references": [
+        "CWE-1004",
+        "CWE-614",
+        "CWE-384",
+        "OWASP A07:2021"
+      ]
+    },
+    {
+      "id": "SEC-011",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Aucune protection CSRF sur les formulaires POST (connexion, profil, commentaires)",
+      "file": "server.js",
+      "line": 8,
+      "evidence": "Semgrep express-check-csurf-middleware-usage (server.js:8) :\n8: const app = express();\nAucun middleware CSRF dans package.json ni dans server.js. Routes POST concernées : /compte/connexion, /compte/mot-de-passe-oublie, /compte/:id/profil (routes/compte.js:11, 21, 27) et /trajet/:id/commentaire (routes/trajets.js:44). Les formulaires (views/index.ejs:36, views/trajet.ejs:26) n'ont pas de jeton. Le cookie ne fixe pas sameSite (server.js:17) : seule la valeur Lax par défaut des navigateurs récents limite l'attaque.",
+      "source": "semgrep",
+      "confidence": "confirmed",
+      "remediation": "Ajouter un jeton anti-CSRF (csrf-sync ou csrf-csrf ; csurf est abandonné), l'injecter dans chaque formulaire, et fixer cookie.sameSite à \"lax\" ou \"strict\".",
+      "references": [
+        "CWE-352",
+        "OWASP A01:2021"
+      ]
+    },
+    {
+      "id": "SEC-012",
+      "axe": "security",
+      "severity": "medium",
+      "title": "axios 0.27.2 : 24 vulnérabilités connues (SSRF, fuite d'identifiants, pollution de prototype)",
+      "file": "package.json",
+      "line": 10,
+      "evidence": "package.json:10  \"axios\": \"0.27.2\" (version exacte, pas de lockfile).\nAPI OSV : 24 vulnérabilités (10 HIGH, 13 MODERATE, 1 LOW), dont GHSA-jr5f-v2jv-69x6 / CVE-2025-27152 (SSRF et fuite d'identifiants via URL absolue), GHSA-3g43-6gmg-66jw / CVE-2026-44495 et GHSA-pf86-5x62-jrwf / CVE-2026-42033 (gadgets de pollution de prototype), GHSA-43fc-jf86-j433 / CVE-2026-25639 (DoS via __proto__ dans mergeConfig).\nUsage : routes/trajets.js:9  const { data } = await axios.get(process.env.GEOCODAGE_URL, { L'URL est fixée par l'environnement, sans proxy ni baseURL, et seul le paramètre q dépend de données en base. La plupart des CVE exigent une URL contrôlée, un proxy ou une pollution de prototype préalable. Gravité baissée d'un cran (high → medium).",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Passer à axios 1.20.0 ou plus (0.34.0 minimum si l'on reste en 0.x) et committer le package-lock.json.",
+      "references": [
+        "CVE-2025-27152",
+        "GHSA-jr5f-v2jv-69x6",
+        "CVE-2026-44495",
+        "CVE-2026-42033",
+        "CVE-2026-25639",
+        "OWASP A06:2021"
+      ]
+    },
+    {
+      "id": "SEC-013",
+      "axe": "security",
+      "severity": "medium",
+      "title": "moment 2.29.3 vulnérable au ReDoS (CVE-2022-31129) et à une traversée de chemin par locale",
+      "file": "package.json",
+      "line": 15,
+      "evidence": "package.json:15  \"moment\": \"2.29.3\" (version exacte).\nAPI OSV : GHSA-wc69-rhjr-hc9g / CVE-2022-31129 (HIGH, ReDoS dans l'analyse RFC 2822, corrigée en 2.29.4) ; GHSA-4p3w-j4w9-5jqw / CVE-2026-17495 (MODERATE, traversée de chemin via un nom de locale non chaîne, corrigée en 2.31.0).\nUsage : routes/trajets.js:27  trajet.dateLisible = moment(trajet.date).format(\"dddd D MMMM [à] HH[h]mm\"); La chaîne vient de la base, pas directement de la requête : un attaquant ne la contrôle que via l'injection SQL SEC-002. moment.locale() n'est jamais appelé. Gravité baissée d'un cran (high → medium).",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Passer à moment 2.31.0 ou plus, ou migrer vers Intl.DateTimeFormat ou date-fns (moment est en mode maintenance).",
+      "references": [
+        "CVE-2022-31129",
+        "GHSA-wc69-rhjr-hc9g",
+        "CVE-2026-17495",
+        "GHSA-4p3w-j4w9-5jqw",
+        "OWASP A06:2021"
+      ]
+    },
+    {
+      "id": "SEC-014",
+      "axe": "security",
+      "severity": "medium",
+      "title": "sqlite3 5.0.2 : exécution de code et déni de service via les paramètres liés",
+      "file": "package.json",
+      "line": 16,
+      "evidence": "package.json:16  \"sqlite3\": \"5.0.2\" (version exacte).\nAPI OSV : GHSA-jqv5-7xpx-qj74 / CVE-2022-43441 (HIGH, exécution de code par coercition d'objet dans les liaisons, corrigée en 5.1.5) ; GHSA-9qrh-qjmc-5w2p / CVE-2022-21227 (HIGH, DoS sur paramètre lié invalide, corrigée en 5.0.3).\nUsage : toutes les requêtes lient des entrées utilisateur, ex. routes/compte.js:12  db.get(\"SELECT * FROM membres WHERE email = ? AND mot_de_passe = ?\", [req.body.email, hacher(req.body.mdp)], express.urlencoded({ extended: true }) (server.js:11) peut produire des objets et des tableaux, mais pas les objets à toString piégé ni les Function des déclencheurs publiés. Gravité baissée d'un cran (high → medium).",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Passer à sqlite3 5.1.5 ou plus (dernière 5.x) et committer le package-lock.json ; vérifier typeof valeur === \"string\" sur les champs de req.body avant de les lier.",
+      "references": [
+        "CVE-2022-43441",
+        "GHSA-jqv5-7xpx-qj74",
+        "CVE-2022-21227",
+        "GHSA-9qrh-qjmc-5w2p",
+        "OWASP A06:2021"
+      ]
+    },
+    {
+      "id": "SEC-015",
+      "axe": "security",
+      "severity": "low",
+      "title": "express 4.17.1 : redirection ouverte (CVE-2024-29041) et XSS via res.redirect (CVE-2024-43796)",
+      "file": "package.json",
+      "line": 13,
+      "evidence": "package.json:13  \"express\": \"4.17.1\" (version exacte).\nAPI OSV : GHSA-rv95-896h-c2vc / CVE-2024-29041 (MODERATE, corrigée en 4.19.2) ; GHSA-qw6h-vgh9-j6wx / CVE-2024-43796 (LOW, corrigée en 4.20.0).\nUsage : routes/trajets.js:47  res.redirect(\"/trajet/\" + req.params.id); L'entrée utilisateur atteint res.redirect, mais derrière un préfixe relatif fixe : pas de redirection vers un autre domaine. Gravité baissée d'un cran (medium → low). Sans lockfile, les dépendances transitives d'express (body-parser, qs, path-to-regexp, send…) n'ont pas été analysées.",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Passer à express 4.20.0 ou plus (idéalement la dernière 4.x ou la 5.x), ce qui met aussi à jour ses dépendances transitives, et committer le package-lock.json.",
+      "references": [
+        "CVE-2024-29041",
+        "GHSA-rv95-896h-c2vc",
+        "CVE-2024-43796",
+        "GHSA-qw6h-vgh9-j6wx",
+        "OWASP A06:2021"
+      ]
+    }
+  ]
+}

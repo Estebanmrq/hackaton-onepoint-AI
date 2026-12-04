@@ -8,7 +8,7 @@ Applique les règles de `CLAUDE.md`, notamment §4 bis : commandes Bash simples,
 
 ## Étape 0 : vérifier l'argument
 
-Si `$ARGUMENTS` est vide ou n'est pas un dossier, arrête-toi et affiche : `usage : /audit <chemin_du_depot>` (ex. `/audit audit-finale`).
+Si `$ARGUMENTS` est vide ou n'est pas un dossier, arrête-toi et affiche : `usage : /audit <chemin_du_depot>` (ex. `/audit projets/audit-finale`).
 
 ## Étape 1 : scanners déterministes
 

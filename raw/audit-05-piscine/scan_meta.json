@@ -1,6 +1,6 @@
 {
   "audit": "audit-05-piscine",
-  "target": "audit-05-piscine",
+  "target": "projets/audit-05-piscine",
   "raw_dir": "raw/audit-05-piscine",
   "results_dir": "results/audit-05-piscine",
   "target_commit": "92f7b41",

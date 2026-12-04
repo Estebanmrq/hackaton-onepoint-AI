@@ -9,7 +9,7 @@ résumé exécutif, compteurs par axe et par gravité, top 10 tous axes, puis le
 | **[`results/audit-05-piscine/REPORT.md`](results/audit-05-piscine/REPORT.md)** | obligatoire |
 | [`results/README.md`](results/README.md) | index de tous les audits, dont les autres dépôts fournis et OWASP NodeGoat |
 
-Les dépôts à auditer fournis par l'organisation sont à la racine (`audit-00-echauffement/` … `audit-finale/`).
+Les dépôts à auditer sont dans [`projets/`](projets/) (`audit-00-echauffement/` … `audit-finale/`, `04-poseeeee-au-spa/`).
 
 ## Installation
 
@@ -27,8 +27,8 @@ Pour tout désinstaller : `rm -rf .venv .tools`.
 ## Lancer un audit
 
 ```bash
-claude -p "/audit audit-finale"        # non interactif (permissions dans .claude/settings.json)
-# ou, dans une session claude :  /audit audit-finale
+claude -p "/audit projets/audit-finale"  # non interactif (permissions dans .claude/settings.json)
+# ou, dans une session claude :  /audit projets/audit-finale
 
 # Tout autre dépôt : le cloner dans target/ (ignoré par git)
 git clone --depth 1 https://github.com/OWASP/NodeGoat target/NodeGoat
@@ -36,6 +36,18 @@ claude -p "/audit target/NodeGoat"
 ```
 
 La cible doit se trouver sous le dossier du projet pour que les agents puissent la lire sans demander de permission.
+
+## Interface web
+
+```bash
+uv run ui/server.py     # → http://127.0.0.1:8765 (local uniquement)
+```
+
+- Liste les dépôts de `projets/` (et de `target/`), avec leur dernier audit : résumé exécutif, compteurs, findings validés filtrables par axe et par gravité.
+- **Lancer l'audit** : choix du modèle (Sonnet, économe, ou Opus), puis `claude -p "/audit <dépôt>"` en arrière-plan. Un seul audit à la fois, avec un bouton d'arrêt.
+- **Suivi en direct** : étapes (scanners → sous-agents → validation → résumé), activité de chaque sous-agent (actions, tokens, dernière action) et journal horodaté, lus dans le flux `stream-json` de Claude Code.
+- **Historique** dans [`history/`](history/) : un dossier par audit, avec `meta.json` (modèle, durée, coût estimé, compteurs) et une copie des résultats. Le journal complet `events.jsonl` reste local.
+- Test sans consommer de quota : `AUDIT_UI_REPLAY=<journal.jsonl> uv run ui/server.py` rejoue un audit enregistré au lieu d'appeler claude.
 
 ## Architecture
 
@@ -81,6 +93,8 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 | `.claude/agents/{security,a11y,green}.md` | Sous-agents LLM |
 | `.claude/commands/audit.md` | Orchestrateur `/audit` |
 | `.claude/settings.json` | Permissions pour un `claude -p` sans confirmation |
+| `ui/server.py`, `ui/index.html` | Interface web : projets, lancement, suivi en direct, historique |
+| `history/` | Historique des audits (meta + copie des résultats) |
 
 ## Répartition par personne
 

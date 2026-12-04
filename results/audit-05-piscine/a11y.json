@@ -1,6 +1,6 @@
 {
   "axe": "a11y",
-  "target": "audit-05-piscine",
+  "target": "projets/audit-05-piscine",
   "notes": "2/2 fichiers d'interface lus (public/index.html, public/mentions.html), plus public/css/style.css (contrastes calculés avec scripts/contrast.py), public/js/app.js (DOM généré : liste des créneaux, messages) et les 3 SVG de public/img. Points conformes vérifiés : lang=\"fr\" et <title> distincts sur les deux pages, un seul h1 et des h2 sans saut, select#tri étiqueté, tableau des horaires avec caption, th et scope, lien d'évitement, cibles aria-labelledby existantes, boutons « Réserver » natifs avec aria-label qui commence par le texte visible, logo et séparateur avec un alt correct, tous les textes contrastés (au moins 8,66:1). Limites : analyse statique, sans rendu ni test avec un lecteur d'écran. La page connexion.html vers laquelle redirige app.js:42 n'existe pas dans public/, donc le formulaire de connexion n'a pas pu être audité. Le contenu de la liste des créneaux dépend de l'API.",
   "findings": [
     {
