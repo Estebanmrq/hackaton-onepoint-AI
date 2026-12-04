@@ -1,0 +1,33 @@
+diff --git a/src/App.jsx b/src/App.jsx
+index 37e2090..028afdf 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -25,10 +25,10 @@ export default function App() {
+       <header className="entete">
+         <img src="/img/logo.svg" className="logo" />
+         <nav className="menu">
+-          <div className={vue === "agenda" ? "onglet actif" : "onglet"} onClick={() => setVue("agenda")}>Agenda</div>
+-          <div className={vue === "stats" ? "onglet actif" : "onglet"} onClick={() => setVue("stats")}>Statistiques</div>
++          <button type="button" className={vue === "agenda" ? "onglet actif" : "onglet"} aria-current={vue === "agenda" ? "page" : undefined} onClick={() => setVue("agenda")}>Agenda</button>
++          <button type="button" className={vue === "stats" ? "onglet actif" : "onglet"} aria-current={vue === "stats" ? "page" : undefined} onClick={() => setVue("stats")}>Statistiques</button>
+           {utilisateur && utilisateur.role === "admin" && (
+-            <div className={vue === "admin" ? "onglet actif" : "onglet"} onClick={() => setVue("admin")}>Administration</div>
++            <button type="button" className={vue === "admin" ? "onglet actif" : "onglet"} aria-current={vue === "admin" ? "page" : undefined} onClick={() => setVue("admin")}>Administration</button>
+           )}
+         </nav>
+         <Connexion utilisateur={utilisateur} onConnexion={setUtilisateur} />
+diff --git a/src/styles/app.css b/src/styles/app.css
+index 8ebd649..7f7c111 100644
+--- a/src/styles/app.css
++++ b/src/styles/app.css
+@@ -35,6 +35,10 @@ h1, h2, h3 {
+ }
+ 
+ .onglet {
++  border: 0;
++  background: none;
++  color: inherit;
++  font: inherit;
+   cursor: pointer;
+   padding: 0.25rem 0.5rem;
+ }

@@ -4,7 +4,7 @@
 |---|---|
 | Cible | `projets/04-poseeeee-au-spa` (git@github.com:Estebanmrq/hackaton-onepoint-AI.git @ f8e792a) |
 | Scan | 2026-12-04T13:04:46Z |
-| Rapport généré | 2026-12-04T13:06:33Z |
+| Rapport généré | 2026-12-04T13:58:27Z |
 | Findings retenus | **41** |
 
 ## Résumé exécutif
@@ -47,6 +47,23 @@
 | 9 | 🟠 high | Accessibilité | [A11Y-003](#a11y-003) | Champs du formulaire de connexion sans étiquette (placeholder seul) | `src/components/Connexion.jsx:37` | llm | likely |
 | 10 | 🟠 high | Accessibilité | [A11Y-004](#a11y-004) | Échec de connexion signalé uniquement par une bordure rouge | `src/components/Connexion.jsx:42` | llm | likely |
 
+## Correctifs proposés
+
+**6 correctifs proposés** : 0 vérifiés par un outil, 1 toujours signalés, 5 non vérifiés automatiquement.
+Ils ont été écrits par l'agent `fixer` sur une **copie** du projet (`.fixes/04-poseeeee-au-spa`, branche `fix/04-poseeeee-au-spa`, un commit par finding). **Le code de `projets/04-poseeeee-au-spa` n'est pas modifié.**
+Pour appliquer un correctif : `git apply --directory=projets/04-poseeeee-au-spa results/04-poseeeee-au-spa/fixes/<ID>.diff` (ou `all.patch` pour tous).
+
+| Finding | Gravité | Correctif | Vérification | Fichiers | Diff |
+|---|---|---|---|---|---|
+| SEC-001 | critical | Retire le jeton d'administration du front et utilise le jeton de session (`2780080`) | ⚪ non vérifié (à relire) : aucune version de dépendance vérifiable modifiée dans package.json | `src/api.js` (+7/−7), `src/config.js` (+0/−3) | [SEC-001.diff](fixes/SEC-001.diff) |
+| SEC-002 | critical | Remplace pull_request_target par pull_request et réserve le déploiement aux push (`fd88f6e`) | ❌ toujours signalé : Semgrep signale toujours yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag sur .github/workflows/deploy.yml | `.github/workflows/deploy.yml` (+5/−3) | [SEC-002.diff](fixes/SEC-002.diff) |
+| A11Y-001 | critical | Remplace les onglets en div par des boutons et expose la vue active (`56c901f`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `src/App.jsx` (+3/−3), `src/styles/app.css` (+4/−0) | [A11Y-001.diff](fixes/A11Y-001.diff) |
+| SEC-003 | high | Affiche la description des événements en texte pour supprimer la XSS (`4be2287`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `src/components/ListeEvenements.jsx` (+1/−1) | [SEC-003.diff](fixes/SEC-003.diff) |
+| GREEN-002 | high | Ne charge les événements qu'une fois au montage (`55b85a9`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `src/components/ListeEvenements.jsx` (+1/−1) | [GREEN-002.diff](fixes/GREEN-002.diff) |
+| GREEN-003 | high | Espace le rafraîchissement des statistiques à 5 minutes et le suspend onglet masqué (`05abbe3`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `src/components/Graphique.jsx` (+3/−1), `src/config.js` (+1/−1) | [GREEN-003.diff](fixes/GREEN-003.diff) |
+
+Détail et diffs : [`fixes/FIXES.md`](fixes/FIXES.md).
+
 ## Détail par axe
 
 ### Sécurité (15 findings)
@@ -71,6 +88,8 @@ Utilisé dans src/api.js:19 : headers: { Authorization: "Bearer " + ADMIN_TOKEN 
 **Remédiation** : Révoquer le jeton et changer la clé de signature (il reste dans l'historique git). Supprimer ADMIN_TOKEN du front : les appels /admin doivent utiliser le jeton de session de l'utilisateur connecté, avec contrôle du rôle côté serveur et expiration. Reconstruire et republier dist/.
 
 **Références** : CWE-798, CWE-522, OWASP A07:2021, OWASP A01:2021
+
+**Correctif proposé** : Retire le jeton d'administration du front et utilise le jeton de session · [diff](fixes/SEC-001.diff) · ⚪ non vérifié (à relire)
 
 <a id="sec-002"></a>
 
@@ -99,6 +118,8 @@ L'étape « Envoi sur l'hébergement » (lignes 24-29) n'a aucune condition : el
 
 **Références** : CWE-829, CWE-94, OWASP A08:2021
 
+**Correctif proposé** : Remplace pull_request_target par pull_request et réserve le déploiement aux push · [diff](fixes/SEC-002.diff) · ❌ toujours signalé
+
 <a id="sec-003"></a>
 
 #### 🟠 SEC-003 : XSS : description d'événement injectée en HTML sans assainissement
@@ -117,6 +138,8 @@ La valeur vient de api.get("/evenements") (ligne 12). Un script injecté lirait 
 **Remédiation** : Afficher en texte ({evenement.description}). Si du HTML est nécessaire, l'assainir côté serveur avant de le renvoyer. Préférer un cookie HttpOnly à localStorage pour la session.
 
 **Références** : CWE-79, OWASP A03:2021
+
+**Correctif proposé** : Affiche la description des événements en texte pour supprimer la XSS · [diff](fixes/SEC-003.diff) · ⚪ non vérifié (à relire)
 
 <a id="sec-004"></a>
 
@@ -364,6 +387,8 @@ Autres : src/App.jsx:29 (Statistiques), src/App.jsx:31 (Administration). Ni tabI
 **Remédiation** : Utiliser des boutons natifs et exposer la vue active : <button type="button" className="onglet" aria-current={vue === "agenda" ? "page" : undefined} onClick={() => setVue("agenda")}>Agenda</button> (neutraliser le fond et la bordure par défaut en CSS).
 
 **Références** : WCAG 2.2 — 2.1.1 Clavier (A), WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A), RGAA 4.1 — 7.1, RGAA 4.1 — 7.3
+
+**Correctif proposé** : Remplace les onglets en div par des boutons et expose la vue active · [diff](fixes/A11Y-001.diff) · ⚪ non vérifié (à relire)
 
 <a id="a11y-002"></a>
 
@@ -662,6 +687,8 @@ Sans dépendances, l'effet s'exécute après chaque rendu ; setEvenements reçoi
 
 **Références** : RGESN (référentiel général d'écoconception de services numériques) — requêtes et cache, https://react.dev/reference/react/useEffect
 
+**Correctif proposé** : Ne charge les événements qu'une fois au montage · [diff](fixes/GREEN-002.diff) · ⚪ non vérifié (à relire)
+
 <a id="green-003"></a>
 
 #### 🟠 GREEN-003 : Statistiques interrogées toutes les 5 secondes, même onglet masqué
@@ -681,6 +708,8 @@ Aucun test de visibilité de l'onglet. Le minuteur n'est arrêté qu'au démonta
 **Remédiation** : Charger à l'ouverture et au changement de période, avec un bouton d'actualisation. Si un rafraîchissement est nécessaire, l'espacer de plusieurs minutes et le suspendre via visibilitychange.
 
 **Références** : RGESN (référentiel général d'écoconception de services numériques) — requêtes, https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API
+
+**Correctif proposé** : Espace le rafraîchissement des statistiques à 5 minutes et le suspend onglet masqué · [diff](fixes/GREEN-003.diff) · ⚪ non vérifié (à relire)
 
 <a id="green-004"></a>
 
