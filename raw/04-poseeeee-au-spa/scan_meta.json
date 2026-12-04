@@ -1,0 +1,51 @@
+{
+  "audit": "04-poseeeee-au-spa",
+  "target": "projets/04-poseeeee-au-spa",
+  "raw_dir": "raw/04-poseeeee-au-spa",
+  "results_dir": "results/04-poseeeee-au-spa",
+  "target_commit": "f8e792a",
+  "target_remote": "git@github.com:Estebanmrq/hackaton-onepoint-AI.git",
+  "scanned_at": "2026-12-04T13:04:46Z",
+  "tools": {
+    "trivy": {
+      "status": "ok",
+      "version": "0.76.2"
+    },
+    "semgrep": {
+      "status": "ok",
+      "version": "1.186.0"
+    },
+    "osv-scanner": {
+      "status": "no-manifest",
+      "version": "2.7.1"
+    },
+    "osv-api": {
+      "status": "ok",
+      "version": null
+    },
+    "a11y-inventory": {
+      "status": "ok",
+      "version": null
+    },
+    "green-inventory": {
+      "status": "ok",
+      "version": null
+    }
+  },
+  "excluded_dirs": [
+    ".git",
+    "node_modules",
+    "vendor",
+    "bower_components",
+    "test",
+    "tests",
+    "__tests__",
+    "spec",
+    "e2e",
+    "cypress",
+    "coverage",
+    ".venv",
+    "venv",
+    "__pycache__"
+  ]
+}

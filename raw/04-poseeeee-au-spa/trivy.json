@@ -1,0 +1,150 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.76.2"
+  },
+  "ReportID": "01a24127-c1e5-77b0-aed6-d41b39a121b4",
+  "CreatedAt": "2026-12-04T14:04:14.309507293+01:00",
+  "ArtifactName": ".",
+  "ArtifactType": "filesystem",
+  "Results": [
+    {
+      "Target": "dist/assets/index-B_TXm7Th.js",
+      "Class": "secret",
+      "Secrets": [
+        {
+          "RuleID": "jwt-token",
+          "Category": "JWT",
+          "Severity": "MEDIUM",
+          "Title": "JWT token",
+          "StartLine": 234,
+          "EndLine": 234,
+          "Code": {
+            "Lines": [
+              {
+                "Number": 233,
+                "Content": "apped__),Le=ye.__actions__=Pi(this.__actions__);return Le.push({func:se,args:arguments,thisArg:a}),y",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "apped__),Le=ye.__actions__=Pi(this.__actions__);return Le.push({func:se,args:arguments,thisArg:a}),y",
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 234,
+                "Content": ".maison-assos.example/v1\",BB=\"***********************************************************************************************************************************************************\",UB=[\"Sport\",\"Cultu",
+                "IsCause": true,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": ".maison-assos.example/v1\",BB=\"***********************************************************************************************************************************************************\",UB=[\"Sport\",\"Cultu",
+                "FirstCause": true,
+                "LastCause": true
+              },
+              {
+                "Number": 235,
+                "Content": " * @kurkle/color v0.3.4",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": " * @kurkle/color v0.3.4",
+                "FirstCause": false,
+                "LastCause": false
+              }
+            ]
+          },
+          "Match": ".maison-assos.example/v1\",BB=\"***********************************************************************************************************************************************************\",UB=[\"Sport\",\"Cultu",
+          "Offset": 759887
+        }
+      ]
+    },
+    {
+      "Target": "dist/assets/index-B_TXm7Th.js.map",
+      "Class": "secret",
+      "Secrets": [
+        {
+          "RuleID": "jwt-token",
+          "Category": "JWT",
+          "Severity": "MEDIUM",
+          "Title": "JWT token",
+          "StartLine": 1,
+          "EndLine": 1,
+          "Code": {
+            "Lines": [
+              {
+                "Number": 1,
+                "Content": "nexport const ADMIN_TOKEN = \\\"************************************************************************************************************************************************************\";\\n\\nexport const C",
+                "IsCause": true,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "nexport const ADMIN_TOKEN = \\\"************************************************************************************************************************************************************\";\\n\\nexport const C",
+                "FirstCause": true,
+                "LastCause": true
+              }
+            ]
+          },
+          "Match": "nexport const ADMIN_TOKEN = \\\"************************************************************************************************************************************************************\";\\n\\nexport const C",
+          "Offset": 2095717
+        }
+      ]
+    },
+    {
+      "Target": "src/config.js",
+      "Class": "secret",
+      "Secrets": [
+        {
+          "RuleID": "jwt-token",
+          "Category": "JWT",
+          "Severity": "MEDIUM",
+          "Title": "JWT token",
+          "StartLine": 4,
+          "EndLine": 4,
+          "Code": {
+            "Lines": [
+              {
+                "Number": 2,
+                "Content": "",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 3,
+                "Content": "// Jeton du compte de service utilisé par l'espace d'administration",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "// Jeton du compte de service utilisé par l'espace d'administration",
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 4,
+                "Content": "export const ADMIN_TOKEN = \"***********************************************************************************************************************************************************\";",
+                "IsCause": true,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "export const ADMIN_TOKEN = \"***********************************************************************************************************************************************************\";",
+                "FirstCause": true,
+                "LastCause": true
+              },
+              {
+                "Number": 5,
+                "Content": "",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "FirstCause": false,
+                "LastCause": false
+              }
+            ]
+          },
+          "Match": "export const ADMIN_TOKEN = \"***********************************************************************************************************************************************************\";",
+          "Offset": 159
+        }
+      ]
+    }
+  ]
+}

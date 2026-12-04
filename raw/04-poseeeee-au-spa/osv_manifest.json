@@ -1,0 +1,419 @@
+{
+  "source": "api.osv.dev",
+  "note": "package.json sans lockfile : version_queried = version exacte si pinned, sinon version MINIMALE du range. Sans lockfile, npm install prend la plus récente du range : si fixed est dans le range, seule une installation existante est exposée.",
+  "manifests": [
+    {
+      "manifest": "package.json",
+      "lockfile": false,
+      "packages": [
+        {
+          "name": "axios",
+          "spec": "0.21.1",
+          "version_queried": "0.21.1",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-3g43-6gmg-66jw",
+              "aliases": [
+                "CVE-2026-44495"
+              ],
+              "summary": "axios Vulnerable to Credential Theft and Response Hijacking via Prototype Pollution Gadget in Config Merge",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:L",
+              "fixed": [
+                "0.31.1",
+                "1.15.2"
+              ]
+            },
+            {
+              "id": "GHSA-3p68-rc4w-qgx5",
+              "aliases": [
+                "CVE-2025-62718"
+              ],
+              "summary": "Axios has a NO_PROXY Hostname Normalization Bypass that Leads to SSRF",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
+              "fixed": [
+                "0.31.0",
+                "1.15.0"
+              ]
+            },
+            {
+              "id": "GHSA-43fc-jf86-j433",
+              "aliases": [
+                "CVE-2026-25639"
+              ],
+              "summary": "Axios is Vulnerable to Denial of Service via __proto__ Key in mergeConfig",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "0.30.3",
+                "1.13.5"
+              ]
+            },
+            {
+              "id": "GHSA-5c9x-8gcm-mpgx",
+              "aliases": [
+                "CVE-2026-42034"
+              ],
+              "summary": "Axios' HTTP adapter-streamed uploads bypass maxBodyLength when maxRedirects: 0",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+              "fixed": [
+                "0.31.1",
+                "1.15.1"
+              ]
+            },
+            {
+              "id": "GHSA-62hf-57xw-28j9",
+              "aliases": [
+                "CVE-2026-42039"
+              ],
+              "summary": "Axios: unbounded recursion in toFormData causes DoS via deeply nested request data",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "0.31.1",
+                "1.15.1"
+              ]
+            },
+            {
+              "id": "GHSA-6chq-wfr3-2hj9",
+              "aliases": [
+                "CVE-2026-42035"
+              ],
+              "summary": "Axios: Header Injection via Prototype Pollution",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+              "fixed": [
+                "0.31.1",
+                "1.15.1"
+              ]
+            },
+            {
+              "id": "GHSA-7q8q-rj6j-mhjq",
+              "aliases": [
+                "CVE-2026-67319"
+              ],
+              "summary": "Axios: Nested axios option objects can consume polluted prototype values",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:L/SA:N",
+              "fixed": [
+                "0.33.0",
+                "1.18.0"
+              ]
+            },
+            {
+              "id": "GHSA-898c-q2cr-xwhg",
+              "aliases": [
+                "CVE-2026-44490"
+              ],
+              "summary": "axios has DoS & Header Injection via Prototype Pollution Read-Side Gadgets in axios merge functions",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:L",
+              "fixed": [
+                "0.32.0",
+                "1.16.0"
+              ]
+            },
+            {
+              "id": "GHSA-cph5-m8f7-6c5x",
+              "aliases": [
+                "CVE-2021-3749"
+              ],
+              "summary": "axios Inefficient Regular Expression Complexity vulnerability",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "0.21.2"
+              ]
+            },
+            {
+              "id": "GHSA-fvcv-3m26-pcqx",
+              "aliases": [
+                "CVE-2026-40175"
+              ],
+              "summary": "Axios has Unrestricted Cloud Metadata Exfiltration via Header Injection Chain",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
+              "fixed": [
+                "0.31.0",
+                "1.15.0"
+              ]
+            },
+            {
+              "id": "GHSA-hfxv-24rg-xrqf",
+              "aliases": [
+                "CVE-2026-44496"
+              ],
+              "summary": "Axios: Regular Expression Denial of Service (ReDoS) via Cookie Name Injection",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "0.32.0",
+                "1.16.0"
+              ]
+            },
+            {
+              "id": "GHSA-j5f8-grm9-p9fc",
+              "aliases": [
+                "CVE-2026-44486"
+              ],
+              "summary": "Axios: Proxy-Authorization header leaks to redirect target when proxy is re-evaluated to direct connection",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+              "fixed": [
+                "0.32.0",
+                "1.16.0"
+              ]
+            },
+            {
+              "id": "GHSA-jr5f-v2jv-69x6",
+              "aliases": [
+                "CVE-2025-27152"
+              ],
+              "summary": "axios Requests Vulnerable To Possible SSRF and Credential Leakage via Absolute URL",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N/E:P",
+              "fixed": [
+                "0.30.0",
+                "1.8.2"
+              ]
+            },
+            {
+              "id": "GHSA-m7pr-hjqh-92cm",
+              "aliases": [
+                "CVE-2026-42038"
+              ],
+              "summary": "Axios: no_proxy bypass via IP alias allows SSRF",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:N/A:N",
+              "fixed": [
+                "0.31.1",
+                "1.15.1"
+              ]
+            },
+            {
+              "id": "GHSA-mmx7-hfxf-jppx",
+              "aliases": [
+                "CVE-2026-67316"
+              ],
+              "summary": "Axios: Prototype pollution gadgets can alter axios request construction",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N",
+              "fixed": [
+                "0.33.0",
+                "1.18.0"
+              ]
+            },
+            {
+              "id": "GHSA-p92q-9vqr-4j8v",
+              "aliases": [
+                "CVE-2026-44487"
+              ],
+              "summary": "Axios: Proxy-Authorization Credential Leak to Origin Server Across HTTP-to-HTTPS Redirect in Axios Node.js HTTP Adapter",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+              "fixed": [
+                "0.32.0",
+                "1.16.0"
+              ]
+            },
+            {
+              "id": "GHSA-pf86-5x62-jrwf",
+              "aliases": [
+                "CVE-2026-42033"
+              ],
+              "summary": "Axios: Prototype Pollution Gadgets - Response Tampering, Data Exfiltration, and Request Hijacking",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+              "fixed": [
+                "0.31.1",
+                "1.15.1"
+              ]
+            },
+            {
+              "id": "GHSA-pjwm-pj3p-43mv",
+              "aliases": [
+                "CVE-2026-44492"
+              ],
+              "summary": "axios's shouldBypassProxy does not recognize IPv4-mapped IPv6 addresses, allowing NO_PROXY bypass (incomplete fix for CVE-2025-62718)",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:N",
+              "fixed": [
+                "0.32.0",
+                "1.16.0"
+              ]
+            },
+            {
+              "id": "GHSA-pmwg-cvhr-8vh7",
+              "aliases": [
+                "CVE-2026-42043"
+              ],
+              "summary": "Axios: Incomplete Fix for CVE-2025-62718 — NO_PROXY Protection Bypassed via RFC 1122 Loopback Subnet (127.0.0.0/8) in Axios 1.15.0",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:N",
+              "fixed": [
+                "0.31.1",
+                "1.15.1"
+              ]
+            },
+            {
+              "id": "GHSA-vf2m-468p-8v99",
+              "aliases": [
+                "CVE-2026-42036"
+              ],
+              "summary": "Axios: HTTP adapter streamed responses bypass maxContentLength",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+              "fixed": [
+                "0.31.1",
+                "1.15.1"
+              ]
+            },
+            {
+              "id": "GHSA-w9j2-pvgh-6h63",
+              "aliases": [
+                "CVE-2026-42041"
+              ],
+              "summary": "Axios: Authentication Bypass via Prototype Pollution Gadget in `validateStatus` Merge Strategy",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
+              "fixed": [
+                "0.31.1",
+                "1.15.1"
+              ]
+            },
+            {
+              "id": "GHSA-wf5p-g6vw-rhxx",
+              "aliases": [
+                "CVE-2023-45857"
+              ],
+              "summary": "Axios Cross-Site Request Forgery Vulnerability",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N",
+              "fixed": [
+                "0.28.0",
+                "1.6.0"
+              ]
+            },
+            {
+              "id": "GHSA-xhjh-pmcv-23jw",
+              "aliases": [
+                "CVE-2026-42040"
+              ],
+              "summary": "Axios: Null Byte Injection via Reverse-Encoding in AxiosURLSearchParams",
+              "severity": "LOW",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N",
+              "fixed": [
+                "0.31.1",
+                "1.15.1"
+              ]
+            },
+            {
+              "id": "GHSA-xx6v-rp6x-q39c",
+              "aliases": [
+                "CVE-2026-42042"
+              ],
+              "summary": "Axios: XSRF Token Cross-Origin Leakage via Prototype Pollution Gadget in `withXSRFToken` Boolean Coercion",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:N",
+              "fixed": [
+                "0.31.1",
+                "1.15.1"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "lodash",
+          "spec": "4.17.20",
+          "version_queried": "4.17.20",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-29mw-wpgm-hmr9",
+              "aliases": [
+                "CVE-2020-28500"
+              ],
+              "summary": "Regular Expression Denial of Service (ReDoS) in lodash",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+              "fixed": [
+                "4.17.21"
+              ]
+            },
+            {
+              "id": "GHSA-35jh-r3h4-6jhm",
+              "aliases": [
+                "CVE-2021-23337"
+              ],
+              "summary": "Command Injection in lodash",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+              "fixed": [
+                "4.17.21"
+              ]
+            },
+            {
+              "id": "GHSA-r5fr-rjxr-66jc",
+              "aliases": [
+                "CVE-2026-4800"
+              ],
+              "summary": "lodash vulnerable to Code Injection via `_.template` imports key names",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "fixed": [
+                "4.18.0"
+              ]
+            },
+            {
+              "id": "GHSA-xxjr-mmjv-4gpg",
+              "aliases": [
+                "CVE-2025-13465"
+              ],
+              "summary": "Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L",
+              "fixed": [
+                "4.17.23"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "moment",
+          "spec": "2.29.1",
+          "version_queried": "2.29.1",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-8hfj-j24r-96c4",
+              "aliases": [
+                "CVE-2022-24785"
+              ],
+              "summary": "Path Traversal: 'dir/../../filename' in moment.locale",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+              "fixed": [
+                "2.29.2"
+              ]
+            },
+            {
+              "id": "GHSA-wc69-rhjr-hc9g",
+              "aliases": [
+                "CVE-2022-31129"
+              ],
+              "summary": "Moment.js vulnerable to Inefficient Regular Expression Complexity",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "2.29.4"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
