@@ -4,7 +4,8 @@
 |---|---|
 | Cible | `projets/audit-02-api-node` (git@github.com:Estebanmrq/hackaton-onepoint-AI.git @ 56d14aa) |
 | Scan | 2026-12-04T13:07:55Z |
-| Rapport généré | 2026-12-04T13:13:23Z |
+| Agent / modèle | Antigravity (Gemini 4 Hydrogen) |
+| Rapport généré | 2026-12-04T13:42:42Z |
 | Findings retenus | **34** |
 
 ## Résumé exécutif
