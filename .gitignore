@@ -8,3 +8,7 @@ target/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Outils locaux au projet (scripts/setup.sh) : jamais installés sur le système
+.venv/
+.tools/

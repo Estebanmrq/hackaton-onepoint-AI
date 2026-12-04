@@ -1,0 +1,15 @@
+[project]
+name = "audit-agent"
+version = "0.1.0"
+description = "Agent Claude Code d'audit de dépôt : sécurité, accessibilité, green IT"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "semgrep>=1.150",     # SAST (scripts/scan.sh)
+    "jsonschema>=4.23",   # validation des findings contre schema/finding.json (scripts/report.py)
+]
+
+[tool.uv]
+# Pas un paquet installable : juste un environnement d'outils partagé par l'équipe.
+package = false
+# Garde-fou supply chain : ignore les versions publiées il y a moins de ~2 semaines.
+exclude-newer = "2026-11-20T00:00:00Z"
