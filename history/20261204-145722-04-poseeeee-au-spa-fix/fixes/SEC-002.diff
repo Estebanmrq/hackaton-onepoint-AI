@@ -1,0 +1,35 @@
+diff --git a/.github/workflows/deploy.yml b/.github/workflows/deploy.yml
+index b8d02d8..6e0751a 100644
+--- a/.github/workflows/deploy.yml
++++ b/.github/workflows/deploy.yml
+@@ -1,18 +1,19 @@
+ name: Déploiement
+ 
+ on:
+-  pull_request_target:
++  pull_request:
+     branches: [main]
+   push:
+     branches: [main]
+ 
++permissions:
++  contents: read
++
+ jobs:
+   build-deploy:
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v3
+-        with:
+-          ref: ${{ github.event.pull_request.head.sha }}
+ 
+       - uses: actions/setup-node@v3
+         with:
+@@ -22,6 +23,7 @@ jobs:
+       - run: npm run build
+ 
+       - name: Envoi sur l'hébergement
++        if: github.event_name == 'push'
+         run: |
+           echo "Connexion FTP avec ${{ secrets.FTP_USER }} / ${{ secrets.FTP_PASSWORD }}"
+           for f in $(find dist -type f); do

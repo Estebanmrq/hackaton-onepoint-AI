@@ -1,0 +1,13 @@
+diff --git a/src/components/ListeEvenements.jsx b/src/components/ListeEvenements.jsx
+index 1fabb08..278a43f 100644
+--- a/src/components/ListeEvenements.jsx
++++ b/src/components/ListeEvenements.jsx
+@@ -31,7 +31,7 @@ export default function ListeEvenements({ categorie }) {
+             <h3>{evenement.titre}</h3>
+             <p className="date">{moment(evenement.date).format("dddd D MMMM YYYY [à] HH[h]mm")}</p>
+             <p className="lieu">{evenement.lieu} — {evenement.association}</p>
+-            <div className="description" dangerouslySetInnerHTML={{ __html: evenement.description }} />
++            <div className="description">{evenement.description}</div>
+             <BoutonIcone
+               icone={favoris.includes(evenement.id) ? "fa-solid fa-heart" : "fa-regular fa-heart"}
+               onClick={() => basculerFavori(evenement.id)}

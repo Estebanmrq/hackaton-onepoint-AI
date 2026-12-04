@@ -1,0 +1,25 @@
+diff --git a/src/components/Graphique.jsx b/src/components/Graphique.jsx
+index 6713d93..370468c 100644
+--- a/src/components/Graphique.jsx
++++ b/src/components/Graphique.jsx
+@@ -13,7 +13,9 @@ export default function Graphique() {
+   useEffect(() => {
+     const charger = () => api.get("/stats/frequentation?periode=" + periode).then((r) => setStats(r.data));
+     charger();
+-    const minuteur = setInterval(charger, RAFRAICHISSEMENT_MS);
++    const minuteur = setInterval(() => {
++      if (!document.hidden) charger();
++    }, RAFRAICHISSEMENT_MS);
+     return () => clearInterval(minuteur);
+   }, [periode]);
+ 
+diff --git a/src/config.js b/src/config.js
+index 0a569d6..f478aeb 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -2,4 +2,4 @@ export const API_URL = "http://api.maison-assos.example/v1";
+ 
+ export const CATEGORIES = ["Sport", "Culture", "Solidarité", "Jeunesse", "Environnement"];
+ 
+-export const RAFRAICHISSEMENT_MS = 5000;
++export const RAFRAICHISSEMENT_MS = 300000;
