@@ -1,0 +1,26 @@
+{
+  "id": "20261204-101523-audit-finale-fix-codex",
+  "kind": "audit",
+  "project": "projets/audit-finale",
+  "audit": "audit-finale-fix",
+  "model": "Codex",
+  "model_id": "codex",
+  "origin": "codex",
+  "imported": true,
+  "started_at": "2026-12-04T10:15:23+01:00",
+  "ended_at": "2026-12-04T10:18:11+01:00",
+  "scanned_at": "2026-12-04T14:10:55Z",
+  "status": "done",
+  "based_on_fix_run": "20261204-151651-audit-finale-fix",
+  "based_on_scanned_at": "2026-12-04T14:01:35Z",
+  "counts": {
+    "critical": 0,
+    "high": 1,
+    "medium": 0,
+    "low": 0,
+    "info": 0
+  },
+  "total": 1,
+  "auditor_tag": "Codex",
+  "notes": "Revue statique de six correctifs, sans application au dépôt cible; un finding résiduel."
+}

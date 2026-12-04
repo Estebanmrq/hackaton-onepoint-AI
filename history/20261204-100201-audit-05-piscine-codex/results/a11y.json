@@ -1,0 +1,55 @@
+{
+  "axe": "a11y",
+  "target": "projets/audit-05-piscine",
+  "notes": "Revue statique des pages HTML, de public/js/app.js, de public/css/style.css et des SVG; aucun navigateur ni lecteur d’écran utilisé. Le plan d’accès possède déjà adresse et lignes de bus sous forme textuelle, ce qui réduit l’impact de l’absence de texte alternatif descriptif. L’audit ne porte pas sur connexion.html, absente de la cible.",
+  "findings": [
+    {
+      "id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "La confirmation de réservation est annoncée dans la région de l’affluence",
+      "file": "public/js/app.js",
+      "line": 50,
+      "evidence": "document.getElementById(\"texte-affluence\").textContent = reponse.ok ? \"Créneau réservé.\" : \"Ce créneau n'est plus disponible.\"; public/index.html:47 donne à ce même paragraphe aria-live=\"polite\" et il est mis à jour à chaque rafraîchissement de l’affluence (app.js:58).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Créer une région role=\"status\" dédiée aux réservations et laisser le texte d’affluence décrire uniquement la fréquentation.",
+      "references": [
+        "WCAG 2.2 — 4.1.3 Messages de statut",
+        "RGAA 4.1 — 7.5"
+      ]
+    },
+    {
+      "id": "A11Y-002",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Le rechargement de la liste détruit le bouton qui détenait le focus",
+      "file": "public/js/app.js",
+      "line": 23,
+      "evidence": "liste.innerHTML = \"\"; reconstruit toute la liste; reserver() appelle chargerCreneaux() après la réponse (ligne 52), ce qui retire du DOM le bouton activé et laisse le focus sans cible de continuation définie.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Après le rechargement, replacer le focus sur le bouton correspondant s’il existe, ou sur le message de statut de réservation.",
+      "references": [
+        "WCAG 2.2 — 2.4.3 Parcours du focus",
+        "RGAA 4.1 — 7.3"
+      ]
+    },
+    {
+      "id": "A11Y-003",
+      "axe": "a11y",
+      "severity": "low",
+      "title": "Le plan fixe à 480 px peut provoquer un défilement horizontal sur petit écran",
+      "file": "public/index.html",
+      "line": 68,
+      "evidence": "<img src=\"img/plan.svg\" width=\"480\" height=\"300\">; le document réserve des marges horizontales dans main et aucun style max-width pour cette image n’est défini dans la feuille de style.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter max-width: 100% et height: auto aux images de contenu, puis vérifier le reflow à 320 pixels.",
+      "references": [
+        "WCAG 2.2 — 1.4.10 Redimensionnement (AA)",
+        "RGAA 4.1 — 10.11"
+      ]
+    }
+  ]
+}

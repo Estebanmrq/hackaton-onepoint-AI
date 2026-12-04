@@ -1,0 +1,38 @@
+{
+  "axe": "green",
+  "target": "projets/audit-05-piscine",
+  "notes": "Inventaire raw: 16 fichiers, 3 SVG totalisant environ 1 Ko, aucun JS/CSS au-dessus de 100 Ko. Revue statique uniquement; pas de mesure réseau, CPU ou volumétrie de base. La pagination côté serveur est implémentée, mais l’interface n’en expose pas le paramètre page.",
+  "findings": [
+    {
+      "id": "GREEN-001",
+      "axe": "green",
+      "severity": "low",
+      "title": "L’interface ne demande jamais les pages au-delà des 20 premiers créneaux",
+      "file": "public/js/app.js",
+      "line": 21,
+      "evidence": "const reponse = await fetch(API + \"?tri=\" + encodeURIComponent(tri));; src/routes/creneaux.js:7 fixe PAR_PAGE = 20 et les lignes 11-15 calculent un OFFSET avec req.query.page. Le client ne transmet pas page et n’offre pas de contrôle de pagination.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter une navigation paginée côté client, ou faire évoluer l’API pour charger progressivement les créneaux nécessaires.",
+      "references": [
+        "RGESN — limiter les données transférées et afficher les collections par pages",
+        "creedengo GCI13"
+      ]
+    },
+    {
+      "id": "GREEN-002",
+      "axe": "green",
+      "severity": "low",
+      "title": "Les réponses de créneaux restent en cache après une réservation",
+      "file": "src/routes/creneaux.js",
+      "line": 16,
+      "evidence": "res.set(\"Cache-Control\", \"public, max-age=60\");; une réservation modifie places_restantes dans la transaction aux lignes 26-30, puis le client recharge immédiatement la même URL (public/js/app.js:52). Un cache partagé ou navigateur peut donc resservir une capacité périmée jusqu’à 60 secondes.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Pour une ressource mutable de réservation, utiliser un cache privé sans stockage ou revalidation adaptée (par exemple no-store), puis vérifier le comportement après mutation.",
+      "references": [
+        "RGESN — éviter les transferts inutiles et garder les données cohérentes"
+      ]
+    }
+  ]
+}

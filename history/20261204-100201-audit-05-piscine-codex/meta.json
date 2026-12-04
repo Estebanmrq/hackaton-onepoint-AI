@@ -1,0 +1,25 @@
+{
+  "id": "20261204-100201-audit-05-piscine-codex",
+  "kind": "audit",
+  "project": "projets/audit-05-piscine",
+  "audit": "audit-05-piscine",
+  "model": "Codex",
+  "model_id": "codex",
+  "origin": "codex",
+  "imported": true,
+  "started_at": "2026-12-04T10:02:01+01:00",
+  "ended_at": "2026-12-04T10:06:12+01:00",
+  "scanned_at": "2026-12-04T14:28:07Z",
+  "status": "done",
+  "based_on_commit": "b24e4b4",
+  "counts": {
+    "critical": 0,
+    "high": 1,
+    "medium": 4,
+    "low": 3,
+    "info": 0
+  },
+  "total": 8,
+  "auditor_tag": "Codex",
+  "notes": "Résultat Codex indépendant; données écrites uniquement dans history/."
+}

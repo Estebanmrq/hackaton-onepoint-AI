@@ -1,0 +1,24 @@
+{
+  "axe": "security",
+  "target": "projets/audit-finale",
+  "notes": "Revue statique du lot de correctifs `20261204-151651-audit-finale-fix` (six diffs cumulés). Les correctifs sont restés dans la copie jetable décrite par leurs métadonnées; aucun patch n’a été appliqué à `projets/audit-finale`, et aucun code n’a été exécuté. SEC-001 de ce rapport est un risque résiduel du projet original, hors des six changements demandés.",
+  "findings": [
+    {
+      "id": "SEC-001",
+      "axe": "security",
+      "severity": "high",
+      "title": "Le secret de session de repli reste une valeur fixe connue",
+      "file": "server.js",
+      "line": 14,
+      "evidence": "secret: process.env.SESSION_SECRET || \"covoit-beaulieu-2024\",; le correctif SEC-003 limite express.static au dossier public, mais cette valeur de repli demeure dans le code. Si SESSION_SECRET est absent ou mal renseigné, une personne connaissant cette valeur peut fabriquer des cookies de session signés.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Supprimer le secret de repli et arrêter le démarrage si SESSION_SECRET est absent ou ne respecte pas une longueur minimale; générer un secret aléatoire hors du dépôt. Configurer les cookies httpOnly et secure lorsque l’application est servie en HTTPS.",
+      "references": [
+        "CWE-798",
+        "CWE-321",
+        "OWASP A02:2021"
+      ]
+    }
+  ]
+}

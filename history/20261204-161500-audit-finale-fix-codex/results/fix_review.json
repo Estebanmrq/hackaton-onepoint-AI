@@ -1,0 +1,41 @@
+{
+  "audit": "audit-finale",
+  "scope": "Revue statique des six correctifs de history/20261204-151651-audit-finale-fix/fixes/",
+  "patches": [
+    {
+      "finding_id": "SEC-001",
+      "verdict": "correct",
+      "basis": "Liste blanche par hasOwnProperty; les valeurs du formulaire sont remplacées par des clés fixes. Semgrep ne signale plus les deux règles indiquées dans le journal de correctif."
+    },
+    {
+      "finding_id": "SEC-002",
+      "verdict": "correct",
+      "basis": "La ville passe par le paramètre SQL `?`; la recherche conserve les jokers LIKE voulus."
+    },
+    {
+      "finding_id": "SEC-003",
+      "verdict": "correct",
+      "basis": "express.static est limité au dossier public et monté sur /public, ce qui correspond aux chemins /public/... déjà utilisés dans les vues."
+    },
+    {
+      "finding_id": "SEC-004",
+      "verdict": "correct",
+      "basis": "EJS `<%=` échappe le texte des commentaires; Semgrep ne signale plus la règle rapportée."
+    },
+    {
+      "finding_id": "A11Y-001",
+      "verdict": "correct",
+      "basis": "Les liens de navigation reçoivent des noms accessibles et les icônes décoratives sont masquées aux technologies d’assistance."
+    },
+    {
+      "finding_id": "GREEN-003",
+      "verdict": "correct",
+      "basis": "Le résultat du géocodage n’est utilisé par aucun gabarit; retirer la requête supprime un appel réseau séquentiel par trajet sans retirer de contenu rendu."
+    }
+  ],
+  "limitations": [
+    "Analyse du contenu des diffs et des fichiers originaux seulement; ni exécution de l’application ni tests.",
+    "Seuls SEC-001 et SEC-004 ont une vérification Semgrep consignée dans les métadonnées du correctif; les quatre autres restent sans vérification outillée.",
+    "La revue des six changements ne signifie pas que les autres findings du rapport initial sont corrigés."
+  ]
+}

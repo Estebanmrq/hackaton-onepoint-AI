@@ -1,0 +1,57 @@
+{
+  "axe": "security",
+  "target": "projets/audit-05-piscine",
+  "notes": "Revue indépendante Codex de la cible au commit b24e4b4, avec lecture de raw/audit-05-piscine (scan du 2026-12-04T14:28:07Z), des routes, du démarrage, du schéma et de l’interface. Trivy 0.76.2 et Semgrep 1.186.0 sont disponibles dans les données brutes; OSV-API remonte compression 1.7.5 vulnérable (GHSA-vc2v-76pw-4v95, corrigé en 1.8.2). OSV-Scanner signale no-manifest en l’absence de lockfile. Aucun code cible exécuté. Les constats de dépendance et de compte par défaut recoupent le rapport précédent; ceux-ci sont conservés ici car les preuves restent présentes.",
+  "findings": [
+    {
+      "id": "SEC-001",
+      "axe": "security",
+      "severity": "high",
+      "title": "compression 1.7.5 est vulnérable à un déni de service distant",
+      "file": "package.json",
+      "line": 18,
+      "evidence": "\"compression\": \"1.7.5\"; raw/audit-05-piscine/osv_manifest.json associe cette version à GHSA-vc2v-76pw-4v95 / CVE-2026-87776, sévérité HIGH, corrigé en 1.8.2. src/server.js:18 applique compression() aux réponses.",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Mettre compression à 1.8.2 ou ultérieur, ajouter un lockfile et vérifier les versions résolues avant publication.",
+      "references": [
+        "GHSA-vc2v-76pw-4v95",
+        "CVE-2026-87776",
+        "CWE-401"
+      ]
+    },
+    {
+      "id": "SEC-002",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Le compte de démonstration expose un identifiant et un mot de passe connus",
+      "file": "scripts/initialiser.js",
+      "line": 1,
+      "evidence": "// Crée le schéma et un compte de démonstration (mot de passe : demo-piscine, à changer) ; le script insère ensuite un compte fixe (lignes 12-13). README.md:12 recommande d’exécuter ce script sans distinguer environnement local et production. La validité du hash pour ce mot de passe n’a pas été vérifiée.",
+      "source": "semgrep",
+      "confidence": "likely",
+      "remediation": "Supprimer le compte fixe du chemin d’initialisation normal; rendre le compte de démonstration explicitement opt-in et exiger un secret fourni hors du dépôt.",
+      "references": [
+        "CWE-798",
+        "OWASP A07:2021"
+      ]
+    },
+    {
+      "id": "SEC-003",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Le secret JWT d’exemple est accepté comme secret de signature",
+      "file": "src/server.js",
+      "line": 9,
+      "evidence": "if (!process.env.JWT_SECRET) { ... } ne vérifie que la présence de la variable. .env.example:4 propose JWT_SECRET=remplacer-par-une-valeur-aleatoire-de-32-octets et README.md:10 demande de copier ce fichier puis de renseigner la valeur.",
+      "source": "llm",
+      "confidence": "possible",
+      "remediation": "Au démarrage, refuser le placeholder et les secrets trop courts; documenter la génération d’un secret aléatoire et ne jamais utiliser la valeur d’exemple.",
+      "references": [
+        "CWE-1391",
+        "CWE-798",
+        "OWASP A02:2021"
+      ]
+    }
+  ]
+}
