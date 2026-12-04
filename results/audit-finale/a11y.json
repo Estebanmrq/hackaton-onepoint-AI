@@ -1,150 +1,248 @@
 {
   "axe": "a11y",
   "target": "projets/audit-finale",
-  "notes": "4/4 fichiers d'interface lus (views/index.ejs, views/trajet.ejs, views/partials/entete.ejs, views/partials/pied.ejs), plus public/css/style.css et public/js/carte.js pour les contrastes, le focus et le contenu dynamique. Analyse statique : le contenu injecté (avatars, commentaires) et les CSS externes (Leaflet, Font Awesome) ne sont pas évalués ; le fond de page n'est pas défini dans style.css, le blanc par défaut du navigateur est supposé pour le contraste de .details.",
+  "notes": "4/4 fichiers d'interface lus (views/index.ejs, views/trajet.ejs, views/partials/entete.ejs, views/partials/pied.ejs), plus public/css/style.css (seule feuille de style locale), public/js/carte.js et routes/*.js pour reconstituer les pages rendues (entete + page + pied). Contrastes calculés avec scripts/contrast.py. Limites : analyse statique sans rendu ni lecteur d'écran ; CSS externes (Leaflet, Font Awesome via CDN) non analysées ; contenu des images avatars et de l'iframe OpenStreetMap non vérifiable ; la page /compte liée depuis la navigation n'a pas de vue GET dans le dépôt (seules des routes POST existent), elle n'a donc pas pu être auditée.",
   "findings": [
     {
       "id": "A11Y-001",
       "axe": "a11y",
       "severity": "high",
-      "title": "Liens de la navigation principale sans nom accessible (icônes Font Awesome seules)",
-      "file": "views/partials/entete.ejs",
-      "line": 16,
-      "evidence": "<nav>\n  <a href=\"/\"><i class=\"fa-solid fa-car\"></i></a>\n  <a href=\"/compte\"><i class=\"fa-solid fa-user\"></i></a>\n</nav>\nAucun texte, aria-label ni title : le lecteur d'écran annonce « lien » ou l'URL. Partial inclus dans toutes les pages (index.ejs:1, trajet.ejs:1).",
+      "title": "Formulaire de recherche de trajets : 2 champs sans étiquette (placeholder seul)",
+      "file": "views/index.ejs",
+      "line": 9,
+      "evidence": "views/index.ejs:9\n    <input type=\"text\" name=\"ville\" value=\"<%= ville %>\" placeholder=\"Ville de départ\">\nviews/index.ejs:10\n    <select name=\"filtre\">\nAucun <label>, aria-label ni aria-labelledby dans le formulaire .recherche (lignes 8-16) ; le placeholder disparaît à la saisie et le <select> n'a aucun nom accessible.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Donner un nom à chaque lien et masquer l'icône : <a href=\"/\" aria-label=\"Trajets\"><i class=\"fa-solid fa-car\" aria-hidden=\"true\"></i></a> et <a href=\"/compte\" aria-label=\"Mon compte\"><i class=\"fa-solid fa-user\" aria-hidden=\"true\"></i></a> (ou un texte visible / classe sr-only).",
-      "references": ["WCAG 2.2 — 2.4.4 Fonction du lien (selon le contexte) (A)", "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)", "RGAA 4.1 — 6.2"]
+      "remediation": "Associer une étiquette visible à chaque champ :\n<label for=\"ville\">Ville de départ</label>\n<input type=\"text\" id=\"ville\" name=\"ville\" value=\"<%= ville %>\">\n<label for=\"filtre\">Filtrer les trajets</label>\n<select id=\"filtre\" name=\"filtre\">…</select>",
+      "references": [
+        "WCAG 2.2 — 1.3.1 Information et relations (A)",
+        "WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A)",
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "RGAA 4.1 — 11.1"
+      ]
     },
     {
       "id": "A11Y-002",
       "axe": "a11y",
       "severity": "high",
-      "title": "Indicateur de focus supprimé sur les liens et boutons (outline: 0)",
-      "file": "public/css/style.css",
-      "line": 73,
-      "evidence": "button:focus,\n.bouton:focus,\na:focus {\n  outline: 0;\n}\nAucun style de focus de remplacement dans la feuille : la navigation clavier devient invisible sur tout le site (navigation, recherche, connexion, réservation).",
+      "title": "Navigation principale : liens composés d'une seule icône Font Awesome, sans intitulé",
+      "file": "views/partials/entete.ejs",
+      "line": 16,
+      "evidence": "views/partials/entete.ejs:15-18 (inclus sur toutes les pages)\n    <nav>\n      <a href=\"/\"><i class=\"fa-solid fa-car\"></i></a>\n      <a href=\"/compte\"><i class=\"fa-solid fa-user\"></i></a>\n    </nav>\nLes icônes sont des pseudo-éléments CSS sans texte : les deux liens n'ont aucun nom accessible (le lien « Mon compte » n'est accessible que par cette icône).",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Supprimer la règle ou la remplacer par un focus visible : button:focus-visible, .bouton:focus-visible, a:focus-visible { outline: 3px solid #1b5e20; outline-offset: 2px; }",
-      "references": ["WCAG 2.2 — 2.4.7 Visibilité du focus (AA)", "RGAA 4.1 — 10.7"]
+      "remediation": "Donner un intitulé à chaque lien et masquer l'icône aux technologies d'assistance :\n<nav aria-label=\"Navigation principale\">\n  <a href=\"/\"><i class=\"fa-solid fa-car\" aria-hidden=\"true\"></i><span class=\"sr-only\">Trajets</span></a>\n  <a href=\"/compte\"><i class=\"fa-solid fa-user\" aria-hidden=\"true\"></i><span class=\"sr-only\">Mon compte</span></a>\n</nav>\n(ou aria-label=\"Mon compte\" sur le <a>, avec une classe .sr-only de masquage visuel).",
+      "references": [
+        "WCAG 2.2 — 2.4.4 Fonction du lien (selon le contexte) (A)",
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "WCAG 2.2 — 1.1.1 Contenu non textuel (A)",
+        "RGAA 4.1 — 6.2"
+      ]
     },
     {
       "id": "A11Y-003",
       "axe": "a11y",
       "severity": "high",
-      "title": "Champs de recherche sans étiquette (placeholder seul pour la ville, select sans label)",
+      "title": "Échec de connexion signalé uniquement par une barre rouge vide de 4 px, sans texte",
       "file": "views/index.ejs",
-      "line": 9,
-      "evidence": "<input type=\"text\" name=\"ville\" value=\"<%= ville %>\" placeholder=\"Ville de départ\">\n<select name=\"filtre\">\nAucun <label>, id, aria-label ni aria-labelledby (views/index.ejs:9 et views/index.ejs:10).",
+      "line": 19,
+      "evidence": "views/index.ejs:18-20\n  <% if (typeof erreur !== \"undefined\" && erreur) { %>\n    <p class=\"message-erreur\"></p>\n  <% } %>\npublic/css/style.css:79-82\n.message-erreur {\n  height: 4px;\n  background: #e53935;\n}\nroutes/compte.js:15 : if (!membre) return res.status(401).render(\"index\", { trajets: [], ville: \"\", erreur: true });\nLe paragraphe d'erreur est vide : rien n'est restitué au lecteur d'écran et l'information repose sur la seule couleur.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "<label for=\"ville\">Ville de départ</label>\n<input type=\"text\" id=\"ville\" name=\"ville\" value=\"<%= ville %>\" placeholder=\"Ville de départ\">\n<label for=\"filtre\">Filtrer les trajets</label>\n<select id=\"filtre\" name=\"filtre\">",
-      "references": ["WCAG 2.2 — 1.3.1 Information et relations (A)", "WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A)", "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)", "RGAA 4.1 — 11.1"]
+      "remediation": "Afficher un message textuel, annoncé et relié aux champs :\n<p class=\"message-erreur\" id=\"erreur-connexion\" role=\"alert\">E-mail ou mot de passe incorrect.</p>\n<input type=\"email\" id=\"email\" name=\"email\" autocomplete=\"email\" aria-invalid=\"true\" aria-describedby=\"erreur-connexion\">\nCôté CSS, supprimer height: 4px et utiliser un texte de couleur contrastée (≥ 4.5:1) plutôt qu'un simple fond rouge. Placer le message à proximité du formulaire de connexion.",
+      "references": [
+        "WCAG 2.2 — 3.3.1 Identification des erreurs (A)",
+        "WCAG 2.2 — 1.4.1 Utilisation de la couleur (A)",
+        "WCAG 2.2 — 4.1.3 Messages d'état (AA)",
+        "RGAA 4.1 — 11.10",
+        "RGAA 4.1 — 3.1",
+        "RGAA 4.1 — 7.5"
+      ]
     },
     {
       "id": "A11Y-004",
       "axe": "a11y",
       "severity": "high",
-      "title": "Places disponibles indiquées uniquement par la couleur de pastilles vides, mises à jour sans annonce",
+      "title": "Places disponibles indiquées uniquement par des pastilles vertes/rouges vides, sans texte",
       "file": "views/trajet.ejs",
       "line": 10,
-      "evidence": "<p>Places :</p>\n<div class=\"places\" id=\"places\" data-trajet=\"<%= trajet.id %>\">\n  <span class=\"<%= i < trajet.places ? 'place libre' : 'place prise' %>\"></span>\nstyle.css:57-62 : .place.libre { background: #4caf50; } / .place.prise { background: #e53935; }\npublic/js/carte.js:7-14 : setInterval(... p.className = ...) toutes les 2 s, sans aria-live.",
+      "evidence": "views/trajet.ejs:7-12\n  <p>Places :</p>\n  <div class=\"places\" id=\"places\" data-trajet=\"<%= trajet.id %>\">\n    <% for (let i = 0; i < 4; i++) { %>\n      <span class=\"<%= i < trajet.places ? 'place libre' : 'place prise' %>\"></span>\n    <% } %>\n  </div>\npublic/css/style.css:57-63 : .place.libre { background: #4caf50; } / .place.prise { background: #e53935; }\npublic/js/carte.js:12 (mise à jour toutes les 2 s, sans annonce) : points.forEach(function (p, i) { p.className = i < d.places ? \"place libre\" : \"place prise\"; });\nscripts/contrast.py : #4caf50 sur #e53935 = 1.52:1 (vert/rouge indiscernables pour un daltonien) ; #4caf50 sur #ffffff = 2.78:1 (< 3:1 pour un composant graphique).",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ajouter une information textuelle et une zone d'état : <p id=\"places\" data-trajet=\"<%= trajet.id %>\" role=\"status\">Places libres : <span class=\"nb-places\"><%= trajet.places %></span> sur 4</p> ; garder les pastilles en décoration (aria-hidden=\"true\") et mettre à jour le texte dans carte.js.",
-      "references": ["WCAG 2.2 — 1.4.1 Utilisation de la couleur (A)", "WCAG 2.2 — 1.1.1 Contenu non textuel (A)", "WCAG 2.2 — 4.1.3 Messages d'état (AA)", "RGAA 4.1 — 3.1", "RGAA 4.1 — 7.5"]
+      "remediation": "Donner le nombre de places en texte, mis à jour dans une zone live, et masquer les pastilles décoratives :\n<p>Places libres : <span id=\"places-texte\" aria-live=\"polite\"><%= trajet.places %> sur 4</span></p>\n<div class=\"places\" id=\"places\" data-trajet=\"<%= trajet.id %>\" aria-hidden=\"true\">…</div>\nDans carte.js, mettre aussi à jour places-texte.textContent. Distinguer les pastilles par la forme (pleine/contour, icône) en plus de la couleur et viser ≥ 3:1 avec le fond.",
+      "references": [
+        "WCAG 2.2 — 1.4.1 Utilisation de la couleur (A)",
+        "WCAG 2.2 — 1.1.1 Contenu non textuel (A)",
+        "WCAG 2.2 — 1.4.11 Contraste du contenu non textuel (AA)",
+        "WCAG 2.2 — 4.1.3 Messages d'état (AA)",
+        "RGAA 4.1 — 3.1",
+        "RGAA 4.1 — 3.3",
+        "RGAA 4.1 — 7.5"
+      ]
     },
     {
       "id": "A11Y-005",
       "axe": "a11y",
-      "severity": "medium",
-      "title": "Élément <html> sans attribut lang sur toutes les pages",
-      "file": "views/partials/entete.ejs",
-      "line": 2,
-      "evidence": "<!DOCTYPE html>\n<html>\n<head>",
+      "severity": "high",
+      "title": "Indicateur de focus supprimé sur tous les liens et boutons (outline: 0 sans remplacement)",
+      "file": "public/css/style.css",
+      "line": 73,
+      "evidence": "public/css/style.css:73-77\nbutton:focus,\n.bouton:focus,\na:focus {\n  outline: 0;\n}\nAucun autre style :focus ou :focus-visible dans la feuille. Touche la navigation principale (views/partials/entete.ejs:14-17), les boutons Rechercher et Connexion (views/index.ejs:15, :41), le lien Réserver et le bouton Publier (views/trajet.ejs:14, :31).",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "<html lang=\"fr\">",
-      "references": ["WCAG 2.2 — 3.1.1 Langue de la page (A)", "RGAA 4.1 — 8.3"]
+      "remediation": "Supprimer la règle outline: 0 et définir un focus visible contrasté :\na:focus-visible,\nbutton:focus-visible,\n.bouton:focus-visible {\n  outline: 3px solid #1b5e20; /* 7.87:1 sur #fff */\n  outline-offset: 2px;\n}\n.entete a:focus-visible { outline-color: #fff; } /* 5.13:1 sur #2e7d32 */",
+      "references": [
+        "WCAG 2.2 — 2.4.7 Visibilité du focus (AA)",
+        "RGAA 4.1 — 10.7"
+      ]
     },
     {
       "id": "A11Y-006",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Bouton « Réserver » codé comme lien href=\"#\" avec onclick",
-      "file": "views/trajet.ejs",
-      "line": 14,
-      "evidence": "<a href=\"#\" class=\"bouton\" onclick=\"reserver(<%= trajet.id %>); return false;\">Réserver</a>\nAnnoncé comme lien de navigation alors qu'il déclenche une action (POST /api/reserver), non activable avec Espace.",
+      "title": "Contraste insuffisant des détails de trajet : #a8a8a8 sur blanc (2.38:1) en petit texte",
+      "file": "public/css/style.css",
+      "line": 45,
+      "evidence": "public/css/style.css:44-47\n.details {\n  color: #a8a8a8;\n  font-size: 0.8rem;\n}\nUtilisé dans views/index.ejs:28 : <p class=\"details\"><%= t.dateLisible %> · <%= t.prix %> € · <%= t.prenom %> · <%= t.telephone %></p>\nFond : aucun ancêtre (body, main, ul.trajets, li.trajet) ne définit de background, donc canevas blanc par défaut.\nscripts/contrast.py : #a8a8a8 sur #ffffff : ratio 2.38:1 | AA texte normal (4.5) ÉCHEC",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Utiliser un vrai bouton : <button type=\"button\" class=\"bouton\" onclick=\"reserver(<%= trajet.id %>)\">Réserver</button> (ou un <form method=\"post\"> avec <button type=\"submit\">).",
-      "references": ["WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)", "WCAG 2.2 — 2.1.1 Clavier (A)", "RGAA 4.1 — 7.1"]
+      "remediation": "Assombrir le texte : .details { color: #666666; } (5.74:1 sur #ffffff). Ces informations (date, prix, conducteur) sont essentielles au choix du trajet.",
+      "references": [
+        "WCAG 2.2 — 1.4.3 Contraste (minimum) (AA)",
+        "RGAA 4.1 — 3.2"
+      ]
     },
     {
       "id": "A11Y-007",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Contrastes insuffisants : détails des trajets (2.38:1) et bouton Réserver (2.10:1)",
+      "title": "Contraste insuffisant du bouton Réserver : #fff sur #8bc34a (2.10:1)",
       "file": "public/css/style.css",
-      "line": 44,
-      "evidence": ".details { color: #a8a8a8; font-size: 0.8rem; } sur fond blanc par défaut → contrast.py : #a8a8a8 sur #ffffff : ratio 2.38:1 (AA 4.5 ÉCHEC)\nstyle.css:65-71 .bouton { background: #8bc34a; color: #fff; } → #ffffff sur #8bc34a : ratio 2.10:1 (AA 4.5 et 3.0 ÉCHEC)\nUtilisés dans views/index.ejs:28 (prix, date, prénom, téléphone) et views/trajet.ejs:14.",
+      "line": 68,
+      "evidence": "public/css/style.css:65-71\n.bouton {\n  display: inline-block;\n  padding: 0.6rem 1.2rem;\n  background: #8bc34a;\n  color: #fff;\n  text-decoration: none;\n}\nUtilisé dans views/trajet.ejs:14 (lien « Réserver », taille de police par défaut, non gras).\nscripts/contrast.py : #ffffff sur #8bc34a : ratio 2.10:1 | AA texte normal (4.5) ÉCHEC | AA grand texte (3.0) ÉCHEC",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Assombrir les couleurs : .details { color: #595959; } (7.0:1 sur blanc) ; .bouton { background: #2e7d32; color: #fff; } (5.13:1, couleur déjà utilisée pour l'en-tête).",
-      "references": ["WCAG 2.2 — 1.4.3 Contraste minimum (AA)", "RGAA 4.1 — 3.2"]
+      "remediation": "Utiliser un fond plus foncé : .bouton { background: #2e7d32; color: #fff; } (5.13:1, déjà la couleur de l'en-tête).",
+      "references": [
+        "WCAG 2.2 — 1.4.3 Contraste (minimum) (AA)",
+        "RGAA 4.1 — 3.2"
+      ]
     },
     {
       "id": "A11Y-008",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Avatars des conducteurs sans attribut alt dans la liste des trajets",
-      "file": "views/index.ejs",
-      "line": 25,
-      "evidence": "<img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\">",
+      "title": "Langue de la page non déclarée : <html> sans attribut lang sur toutes les pages",
+      "file": "views/partials/entete.ejs",
+      "line": 2,
+      "evidence": "views/partials/entete.ejs:1-2 (en-tête commun inclus par views/index.ejs:1 et views/trajet.ejs:1)\n<!DOCTYPE html>\n<html>",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Le prénom figure déjà dans le texte : marquer l'image décorative avec <img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\" alt=\"\">.",
-      "references": ["WCAG 2.2 — 1.1.1 Contenu non textuel (A)", "RGAA 4.1 — 1.1"]
+      "remediation": "Déclarer la langue principale : <html lang=\"fr\">",
+      "references": [
+        "WCAG 2.2 — 3.1.1 Langue de la page (A)",
+        "RGAA 4.1 — 8.3"
+      ]
     },
     {
       "id": "A11Y-009",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Message d'erreur de recherche purement visuel (barre rouge vide)",
+      "title": "Avatars des conducteurs sans attribut alt dans la liste des trajets",
       "file": "views/index.ejs",
-      "line": 19,
-      "evidence": "<% if (typeof erreur !== \"undefined\" && erreur) { %>\n  <p class=\"message-erreur\"></p>\nstyle.css:79-82 : .message-erreur { height: 4px; background: #e53935; }",
+      "line": 25,
+      "evidence": "views/index.ejs:25 (répété pour chaque trajet de la liste)\n        <img src=\"/public/img/avatars/<%= t.avatar %>\" class=\"avatar\">\nSans alt, les lecteurs d'écran lisent le nom de fichier (ex. membre-1.png). À comparer avec views/trajet.ejs:4, correct : alt=\"\".",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Afficher le texte de l'erreur et l'annoncer : <p class=\"message-erreur\" role=\"alert\"><%= erreur %></p> (et retirer height: 4px).",
-      "references": ["WCAG 2.2 — 3.3.1 Identification des erreurs (A)", "WCAG 2.2 — 1.4.1 Utilisation de la couleur (A)", "RGAA 4.1 — 11.10"]
+      "remediation": "Le prénom du conducteur est déjà en texte à côté : marquer l'image comme décorative.\n<img src=\"/public/img/avatars/<%= t.avatar %>\" alt=\"\" class=\"avatar\">",
+      "references": [
+        "WCAG 2.2 — 1.1.1 Contenu non textuel (A)",
+        "RGAA 4.1 — 1.1",
+        "RGAA 4.1 — 1.2"
+      ]
     },
     {
       "id": "A11Y-010",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Hiérarchie des titres : h3 des trajets directement après le h1",
+      "title": "Hiérarchie de titres rompue sur l'accueil : passage de h1 à h3 pour la liste des trajets",
       "file": "views/index.ejs",
       "line": 27,
-      "evidence": "index.ejs:5 <h1>Partagez la route jusqu'au campus</h1>\nindex.ejs:27 <h3><%= t.depart %> → <%= t.arrivee %></h3>\nindex.ejs:35 <h2>Se connecter</h2> (le h2 arrive après les h3)",
+      "evidence": "views/index.ejs:5  <h1>Partagez la route jusqu'au campus</h1>\nviews/index.ejs:27          <h3><%= t.depart %> → <%= t.arrivee %></h3>\nviews/index.ejs:35  <h2>Se connecter</h2>\nAucun h2 entre le h1 et les h3 ; la liste des trajets n'a pas de titre de section.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ajouter un titre de section avant la liste et rétrograder les trajets : <h2>Trajets disponibles</h2> puis <h3><%= t.depart %> → <%= t.arrivee %></h3>.",
-      "references": ["WCAG 2.2 — 1.3.1 Information et relations (A)", "WCAG 2.2 — 2.4.6 En-têtes et étiquettes (AA)", "RGAA 4.1 — 9.1"]
+      "remediation": "Ajouter un titre de section avant la liste et garder les trajets en h3 :\n<h2>Trajets disponibles</h2>\n<ul class=\"trajets\">…<h3><%= t.depart %> → <%= t.arrivee %></h3>…</ul>",
+      "references": [
+        "WCAG 2.2 — 1.3.1 Information et relations (A)",
+        "WCAG 2.2 — 2.4.6 En-têtes et étiquettes (AA)",
+        "RGAA 4.1 — 9.1"
+      ]
     },
     {
       "id": "A11Y-011",
       "axe": "a11y",
-      "severity": "low",
-      "title": "Iframe de carte OpenStreetMap sans attribut title",
+      "severity": "medium",
+      "title": "Carte OpenStreetMap intégrée dans une iframe sans attribut title",
       "file": "views/trajet.ejs",
       "line": 16,
-      "evidence": "<iframe src=\"https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13\" width=\"100%\" height=\"300\"></iframe>",
+      "evidence": "views/trajet.ejs:16\n  <iframe src=\"https://www.openstreetmap.org/export/embed.html?bbox=-1.66,48.10,-1.62,48.13\" width=\"100%\" height=\"300\"></iframe>",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "<iframe title=\"Carte du trajet (OpenStreetMap)\" src=\"...\" width=\"100%\" height=\"300\"></iframe>",
-      "references": ["WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)", "RGAA 4.1 — 2.1"]
+      "remediation": "Donner un titre au cadre : <iframe title=\"Carte OpenStreetMap du campus de Beaulieu\" src=\"…\" width=\"100%\" height=\"300\"></iframe>, et proposer l'adresse de départ en texte à côté.",
+      "references": [
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "RGAA 4.1 — 2.1"
+      ]
+    },
+    {
+      "id": "A11Y-012",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Action « Réserver » codée comme un lien href=\"#\" avec onclick, sans rôle bouton ni confirmation",
+      "file": "views/trajet.ejs",
+      "line": 14,
+      "evidence": "views/trajet.ejs:14\n  <a href=\"#\" class=\"bouton\" onclick=\"reserver(<%= trajet.id %>); return false;\">Réserver</a>\npublic/js/carte.js:17-19\nfunction reserver(id) {\n  fetch(\"/api/reserver/\" + id, { method: \"POST\" }).then(function () { location.reload(); });\n}\nAnnoncé comme « lien » alors qu'il déclenche une action ; non activable avec Espace ; inopérant sans JavaScript ; aucun message de confirmation après le rechargement.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Utiliser un vrai bouton dans un formulaire (fonctionne aussi sans JS) :\n<form method=\"post\" action=\"/api/reserver/<%= trajet.id %>\"><button type=\"submit\" class=\"bouton\">Réserver</button></form>\npuis afficher un message de confirmation dans une zone role=\"status\".",
+      "references": [
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "WCAG 2.2 — 4.1.3 Messages d'état (AA)",
+        "RGAA 4.1 — 7.1",
+        "RGAA 4.1 — 7.5"
+      ]
+    },
+    {
+      "id": "A11Y-013",
+      "axe": "a11y",
+      "severity": "low",
+      "title": "Titre de page identique sur toutes les pages (« Covoit'Campus »), y compris le détail d'un trajet",
+      "file": "views/partials/entete.ejs",
+      "line": 6,
+      "evidence": "views/partials/entete.ejs:6\n  <title>Covoit'Campus</title>\nCe titre codé en dur dans l'en-tête commun est rendu pour views/index.ejs et views/trajet.ejs ; routes/trajets.js:39 ne passe aucun titre : res.render(\"trajet\", { trajet, commentaires: commentaires || [] });",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Rendre le titre propre à chaque page :\n<title><%= typeof titre !== \"undefined\" ? titre + \" · \" : \"\" %>Covoit'Campus</title>\net dans la route : res.render(\"trajet\", { titre: \"Trajet \" + trajet.depart + \" → \" + trajet.arrivee, trajet, commentaires });",
+      "references": [
+        "WCAG 2.2 — 2.4.2 Titre de page (A)",
+        "RGAA 4.1 — 8.6"
+      ]
+    },
+    {
+      "id": "A11Y-014",
+      "axe": "a11y",
+      "severity": "low",
+      "title": "Dates des trajets générées en anglais par moment dans une page française",
+      "file": "routes/trajets.js",
+      "line": 27,
+      "evidence": "routes/trajets.js:27\n      trajet.dateLisible = moment(trajet.date).format(\"dddd D MMMM [à] HH[h]mm\");\nAucun appel à moment.locale dans la cible : la locale par défaut de moment est \"en\" (ex. « Monday 4 December à 08h30 »), affichée dans views/index.ejs:28 sans attribut lang.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Charger la locale française une fois au démarrage :\nrequire(\"moment/locale/fr\");\nmoment.locale(\"fr\");\n(ou formater avec Intl.DateTimeFormat(\"fr-FR\", { weekday: \"long\", day: \"numeric\", month: \"long\", hour: \"2-digit\", minute: \"2-digit\" })).",
+      "references": [
+        "WCAG 2.2 — 3.1.2 Langue d'un passage (AA)",
+        "RGAA 4.1 — 8.7"
+      ]
     }
   ]
 }

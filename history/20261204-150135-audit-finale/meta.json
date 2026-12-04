@@ -1,0 +1,23 @@
+{
+  "id": "20261204-150135-audit-finale",
+  "kind": "audit",
+  "project": "projets/audit-finale",
+  "audit": "audit-finale",
+  "model": "Claude Opus",
+  "model_id": null,
+  "origin": "cli",
+  "imported": true,
+  "archived": true,
+  "started_at": "2026-12-04T14:01:35Z",
+  "ended_at": null,
+  "scanned_at": "2026-12-04T14:01:35Z",
+  "status": "done",
+  "counts": {
+    "critical": 3,
+    "high": 14,
+    "medium": 17,
+    "low": 4,
+    "info": 0
+  },
+  "total": 38
+}

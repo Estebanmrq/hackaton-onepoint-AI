@@ -1,0 +1,149 @@
+{
+  "audit": "audit-finale",
+  "project": "projets/audit-finale",
+  "workdir": ".fixes/audit-finale",
+  "branch": "fix/audit-finale",
+  "base_commit": "82aea6b",
+  "created_at": "2026-12-04T14:58:42Z",
+  "model": "Claude Sonnet",
+  "fixes": [
+    {
+      "finding_id": "SEC-001",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Exécution de code à distance sans authentification : eval() sur req.query.filtre",
+      "source": "semgrep",
+      "message": "remplace eval() par une liste blanche de filtres",
+      "commit": "698fc64",
+      "committed_at": "2026-12-04T14:59:07Z",
+      "files": [
+        {
+          "file": "routes/trajets.js",
+          "added": 7,
+          "removed": 2
+        },
+        {
+          "file": "views/index.ejs",
+          "added": 2,
+          "removed": 2
+        }
+      ],
+      "diff": "SEC-001.diff",
+      "verification": {
+        "status": "verified",
+        "detail": "Semgrep ne signale plus javascript.browser.security.eval-detected.eval-detected,javascript.lang.security.audit.code-string-concat.code-string-concat sur routes/trajets.js"
+      }
+    },
+    {
+      "finding_id": "SEC-002",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Injection SQL sans authentification dans la recherche de trajets (paramètre ville concaténé)",
+      "source": "llm",
+      "message": "paramètre la recherche SQL par ville",
+      "commit": "9b78f2d",
+      "committed_at": "2026-12-04T14:59:10Z",
+      "files": [
+        {
+          "file": "routes/trajets.js",
+          "added": 2,
+          "removed": 2
+        }
+      ],
+      "diff": "SEC-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-003",
+      "axe": "security",
+      "severity": "critical",
+      "title": "express.static(__dirname) sert la racine du projet : base SQLite et code source téléchargeables",
+      "source": "llm",
+      "message": "limite les fichiers statiques au dossier public",
+      "commit": "cce9354",
+      "committed_at": "2026-12-04T14:59:13Z",
+      "files": [
+        {
+          "file": "server.js",
+          "added": 2,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-003.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-004",
+      "axe": "security",
+      "severity": "high",
+      "title": "XSS stocké : commentaires rendus sans échappement (<%- c.texte %>) et publiables sans compte",
+      "source": "semgrep",
+      "message": "échappe le texte des commentaires",
+      "commit": "93dbd01",
+      "committed_at": "2026-12-04T14:59:19Z",
+      "files": [
+        {
+          "file": "views/trajet.ejs",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-004.diff",
+      "verification": {
+        "status": "verified",
+        "detail": "Semgrep ne signale plus javascript.express.security.audit.xss.ejs.explicit-unescape.template-explicit-unescape sur views/trajet.ejs"
+      }
+    },
+    {
+      "finding_id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Formulaire de recherche de trajets : 2 champs sans étiquette (placeholder seul)",
+      "source": "llm",
+      "message": "ajoute des étiquettes aux champs de recherche",
+      "commit": "6abdaba",
+      "committed_at": "2026-12-04T14:59:20Z",
+      "files": [
+        {
+          "file": "views/index.ejs",
+          "added": 4,
+          "removed": 2
+        }
+      ],
+      "diff": "A11Y-001.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "GREEN-003",
+      "axe": "green",
+      "severity": "high",
+      "title": "Appel HTTP de géocodage séquentiel par trajet (N+1) sur la page d'accueil, résultat jamais affiché",
+      "source": "llm",
+      "message": "supprime le géocodage inutile par trajet sur la page d'accueil",
+      "commit": "082000e",
+      "committed_at": "2026-12-04T14:59:25Z",
+      "files": [
+        {
+          "file": "routes/trajets.js",
+          "added": 0,
+          "removed": 9
+        }
+      ],
+      "diff": "GREEN-003.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    }
+  ],
+  "finalized_at": "2026-12-04T14:59:30Z"
+}

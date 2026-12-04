@@ -1,0 +1,25 @@
+{
+  "id": "20261204-155840-audit-finale-fix",
+  "kind": "fix",
+  "project": "projets/audit-finale",
+  "audit": "audit-finale",
+  "model": "sonnet",
+  "replay": false,
+  "started_at": "2026-12-04T14:58:40Z",
+  "status": "done",
+  "based_on_scanned_at": "2026-12-04T09:36:19.955Z",
+  "exit_code": 0,
+  "ended_at": "2026-12-04T14:59:35.108Z",
+  "cost_usd": 0.35860369999999997,
+  "model_id": "claude-sonnet-5-5",
+  "permission_denials": 0,
+  "agents": {
+    "fixer": "completed"
+  },
+  "fixes": {
+    "verified": 2,
+    "not_fixed": 0,
+    "untested": 4,
+    "total": 6
+  }
+}

@@ -1,19 +1,19 @@
 diff --git a/routes/trajets.js b/routes/trajets.js
-index 3348087..8c855f0 100644
+index 3348087..0d94d53 100644
 --- a/routes/trajets.js
 +++ b/routes/trajets.js
-@@ -5,6 +5,11 @@ const db = require("../db");
- 
- const router = express.Router();
+@@ -12,6 +12,11 @@ async function coordonnees(adresse) {
+   return data.resultats[0];
+ }
  
 +const FILTRES = {
-+  petitPrix: function (trajet) { return trajet.prix <= 3; },
-+  deuxPlaces: function (trajet) { return trajet.places >= 2; },
++  "prix-max-3": function (trajet) { return trajet.prix <= 3; },
++  "places-min-2": function (trajet) { return trajet.places >= 2; },
 +};
 +
- async function coordonnees(adresse) {
-   const { data } = await axios.get(process.env.GEOCODAGE_URL, {
-     params: { q: adresse, key: process.env.GEOCODAGE_CLE },
+ router.get("/", function (req, res, next) {
+   const ville = req.query.ville || "";
+   const sql = "SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id " +
 @@ -19,8 +24,8 @@ router.get("/", function (req, res, next) {
    db.all(sql, async function (err, lignes) {
      if (err) return next(err);
@@ -26,7 +26,7 @@ index 3348087..8c855f0 100644
      for (const trajet of liste) {
        trajet.position = await coordonnees(trajet.depart);
 diff --git a/views/index.ejs b/views/index.ejs
-index b67d099..fb7a6df 100644
+index b67d099..a1b3524 100644
 --- a/views/index.ejs
 +++ b/views/index.ejs
 @@ -9,8 +9,8 @@
@@ -35,8 +35,8 @@ index b67d099..fb7a6df 100644
        <option value="">Tous les trajets</option>
 -      <option value="trajet.prix <= 3">3 € ou moins</option>
 -      <option value="trajet.places >= 2">Au moins 2 places</option>
-+      <option value="petitPrix">3 € ou moins</option>
-+      <option value="deuxPlaces">Au moins 2 places</option>
++      <option value="prix-max-3">3 € ou moins</option>
++      <option value="places-min-2">Au moins 2 places</option>
      </select>
      <button type="submit">Rechercher</button>
    </form>

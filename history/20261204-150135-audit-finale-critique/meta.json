@@ -1,0 +1,17 @@
+{
+  "id": "20261204-150135-audit-finale-critique",
+  "kind": "critique",
+  "project": "projets/audit-finale",
+  "audit": "audit-finale",
+  "model": null,
+  "model_id": null,
+  "origin": "cli",
+  "imported": true,
+  "archived": true,
+  "started_at": "2026-12-04T15:06:42+01:00",
+  "ended_at": null,
+  "status": "done",
+  "based_on_scanned_at": "2026-12-04T14:01:35Z",
+  "critique_note": "6",
+  "critique_fix_note": null
+}
