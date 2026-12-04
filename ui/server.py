@@ -44,6 +44,7 @@ from urllib.parse import unquote, urlparse
 ROOT = Path(__file__).resolve().parent.parent
 UI = ROOT / "ui"
 RESULTS = ROOT / "results"
+RAW = ROOT / "raw"
 PROJECT_DIRS = {"projets": True, "target": False}  # dossier -> commité ?
 HISTORY = Path(os.environ.get("AUDIT_UI_HISTORY", ROOT / "history"))
 REPLAY = os.environ.get("AUDIT_UI_REPLAY")          # journal rejoué à la place de /audit
@@ -469,6 +470,9 @@ def snapshot(audit: str, d: Path) -> dict | None:
     for f in SNAPSHOT_FILES:
         if (src / f).exists():
             shutil.copy2(src / f, d / "results" / f)
+    if (RAW / audit / "scan_meta.json").exists():  # outils, cible, modèle : pour rétablir cet audit plus tard
+        (d / "raw").mkdir(exist_ok=True)
+        shutil.copy2(RAW / audit / "scan_meta.json", d / "raw" / "scan_meta.json")
     s = audit_summary(audit)
     return {"counts": s["counts"], "total": s["total"]} if s else None
 
@@ -717,6 +721,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(201, start_run(project, model, kind))
             except RuntimeError as e:
                 return self.error(409, str(e))
+        if path == "/api/restore":  # rétablir un ancien audit comme audit actuel (scripts/restore.py)
+            rid = str(body.get("id", ""))
+            if not re.fullmatch(r"[A-Za-z0-9._-]+", rid) or not run_dir(rid):
+                return self.error(400, "audit inconnu")
+            with LOCK:
+                if CURRENT["proc"] is not None and CURRENT["proc"].poll() is None:
+                    return self.error(409, "un run est en cours : attends sa fin")
+                r = subprocess.run([sys.executable, str(ROOT / "scripts" / "restore.py"), rid], cwd=ROOT,
+                                   capture_output=True, text=True, timeout=120)
+            if r.returncode != 0:
+                return self.error(409, (r.stderr.strip().splitlines() or ["échec"])[-1])
+            return self.send(200, {"restored": rid, "log": r.stderr.strip()})
         m = re.fullmatch(r"/api/runs/([^/]+)/cancel", path)
         if m:
             return self.send(200, {"cancelled": cancel_run(m.group(1))})

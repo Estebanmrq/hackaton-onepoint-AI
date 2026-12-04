@@ -67,6 +67,8 @@
   button { cursor: pointer; font-weight: 600; } button:disabled { opacity: .55; cursor: not-allowed; }
   button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   button.danger { color: var(--err); border-color: var(--err); }
+  button.small { padding: 1px 9px; font-size: 13px; }
+  .tl-row .links { align-items: center; }
 
   .head { margin-bottom: 14px; }
   .head p { margin: 2px 0 0; }
@@ -315,7 +317,27 @@ async function route() {
     $("#main").innerHTML = `<div class="notice" role="alert">Erreur : ${esc(e.message)}</div>`;
   }
 }
-function setMain(html, title) { $("#main").innerHTML = html; document.title = `${title} · Agent d'audit`; }
+function setMain(html, title) {
+  $("#main").innerHTML = html;
+  document.title = `${title} · Agent d'audit`;
+  document.querySelectorAll("[data-restore]").forEach((b) => b.addEventListener("click", () => restore(b.dataset)));
+}
+
+// ------------------------------------------------------------------ rétablir un ancien audit comme audit actuel
+async function restore({ restore: id, at, project }) {
+  if (state.running) return alert("Un run est en cours : attends sa fin.");
+  const p = state.projects.find((x) => x.path === project), cur = p && p.last && p.last.scanned_at;
+  if (!confirm(`Rétablir l'audit du ${fmtDate(at)} comme audit actuel de ${project.split("/").pop()} ?\n\n`
+    + `L'audit actuel${cur ? ` (du ${fmtDate(cur)})` : ""}, ses correctifs et sa critique restent dans l'historique.\n`
+    + "Les correctifs et la critique de l'audit rétabli reviennent s'il en a.\n"
+    + "« Proposer des correctifs » et « Critiquer l'audit » partiront ensuite de cet audit. Le code du projet n'est pas modifié.")) return;
+  try {
+    await api("/api/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await loadState();
+    const target = projUrl(project);
+    if (location.hash === target) route(); else location.hash = target;
+  } catch (e) { alert("Impossible de rétablir : " + e.message); }
+}
 
 // ------------------------------------------------------------------ projets
 function showOverview() {
@@ -339,7 +361,7 @@ async function showProject(path, tab, focus) {
   const models = Object.entries(state.models).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   const nHist = p.timeline.audits.reduce((n, a) => n + 1 + a.fix_runs.length, 0) + p.timeline.orphans.length;
   const crit = !!(last && last.critique_md), note = critiqueNote(last && last.critique_md);
-  const tabs = [["audit", "Dernier audit", last ? last.total : null], ["fixes", "Correctifs", fx ? fx.fixes.length : null]];
+  const tabs = [["audit", "Audit actuel", last ? last.total : null], ["fixes", "Correctifs", fx ? fx.fixes.length : null]];
   if (crit || tab === "critique") tabs.push(["critique", "Critique", note ? `${note}/10` : null]);
   tabs.push(["history", "Historique", nHist || null]);
 
@@ -376,7 +398,7 @@ async function showProject(path, tab, focus) {
   }
 }
 
-// ------------------------------------------------------------------ onglet « Dernier audit »
+// ------------------------------------------------------------------ onglet « Audit actuel »
 function renderAuditTab(p, auditAt) {
   const last = p.last, ca = p.current_audit;
   if (!last) return `<div class="card empty"><p>Pas encore d'audit pour ce projet.</p><p class="small">« Lancer un audit » : scanners, puis 3 sous-agents (sécurité, accessibilité, green IT).</p></div>`;
@@ -385,10 +407,12 @@ function renderAuditTab(p, auditAt) {
     if (!a || a.status !== "ok") return `<tr><th scope="row">${label}</th><td colspan="6" class="muted">non couvert (${esc(a ? a.status : "absent")})</td></tr>`;
     return `<tr><th scope="row">${label}</th>${SEVS.map((s) => `<td class="num">${a.by_severity[s] || ""}</td>`).join("")}<td class="num"><strong>${a.count}</strong></td></tr>`;
   }).join("");
+  const newer = p.timeline.audits.find((a) => !a.current && new Date(a.started_at) - new Date(auditAt) > 5000 && a.status === "done");
   const tools = Object.entries(last.tools || {}).map(([n, t]) => `${t.status === "ok" ? "✓" : t.status === "missing" ? "✕" : "–"} ${esc(n)}`).join(" · ");
   return `<div class="panel-head"><strong>Audit du ${fmtDate(auditAt)}</strong> ${runBy(ca)} ${countChips(last.counts)}
       <span class="links">${ca && ca.id && ca.origin !== "cli" ? `<a href="#/run/${encodeURIComponent(ca.id)}">déroulé</a>` : ""}
       ${last.has_report ? `<a href="/api/report/${encodeURIComponent(last.audit)}" target="_blank" rel="noopener">REPORT.md</a>` : ""}</span></div>
+    ${newer ? `<p class="notice">Audit rétabli depuis l'historique : il existe un audit plus récent, du ${fmtDate(newer.started_at)} (onglet Historique).</p>` : ""}
     ${last.summary_md ? `<section class="card summary" aria-label="Résumé exécutif">${md(last.summary_md)}</section>` : ""}
     <div class="table-wrap"><table>
       <caption class="sr">Findings validés par axe et par gravité</caption>
@@ -529,10 +553,13 @@ function runRow(r, cmp) {
   const links = [];
   if (r.id && r.origin !== "cli") links.push(`<a href="#/run/${encodeURIComponent(r.id)}">déroulé</a>`);
   if (r.current) links.push(`<a href="${projUrl(r.project, TAB_OF[r.kind] || "audit")}">voir</a>`);
+  if (r.kind === "audit" && !r.current && r.id && r.status !== "running")
+    links.push(`<button type="button" class="small" data-restore="${esc(r.id)}" data-at="${esc(r.scanned_at || r.started_at)}" data-project="${esc(r.project)}">Rétablir</button>`);
   else if (r.id && (r.counts || r.fixes || r.critique_note)) links.push(`<a href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" rel="noopener">${REPORT_OF[r.kind] || REPORT_OF.audit}</a>`);
   const ranked = cmp && r.id && [...(cmp.audits || []), ...(cmp.fixes || [])].find((x) => x.id === r.id);
   const best = cmp && r.id && (cmp.best_audit === r.id || cmp.best_fix === r.id);
   return `<div class="tl-row">${kindBadge(r.kind)} <strong>${fmtDate(r.started_at)}</strong> ${runBy(r)}
+    ${r.kind === "audit" && r.current ? `<span class="tag" title="Audit affiché dans l'onglet Audit actuel ; correctifs et critique en partent">actuel</span>` : ""}
     ${best ? `<span class="best">★ meilleur</span>` : ""} ${ranked && typeof ranked.score === "number" ? `<span class="model" title="${esc(ranked.verdict || "")}">${ranked.score}/10</span>` : ""}
     ${r.status !== "done" ? `<span>${esc(RUN_ST[r.status] || r.status)}</span>` : ""}
     ${dur ? `<span class="muted small">${dur}</span>` : ""} ${fmtCost(r.cost_usd) ? `<span class="muted small" title="Équivalent tarif API ; avec un abonnement, décompté du quota">${fmtCost(r.cost_usd)}</span>` : ""}

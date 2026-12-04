@@ -166,9 +166,12 @@ def archive_audit(src: Source, audit: str, scan: dict) -> None:
         return
     d = new_dir(scanned, audit)
     (d / "results").mkdir(parents=True)
+    (d / "raw").mkdir()
     for name, data in files.items():
         if data is not None:
             (d / "results" / name).write_bytes(data)
+    # scan_meta.json : outils, cible, modèle (scripts/restore.py s'en sert pour rétablir cet audit)
+    (d / "raw" / "scan_meta.json").write_text(json.dumps(scan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     tdir = R.target_dir(scan)
     tdir = tdir if tdir and tdir.is_dir() else None
     check, _ = R.schema_errors_factory()
