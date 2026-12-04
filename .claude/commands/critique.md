@@ -1,5 +1,5 @@
 ---
-description: Contre-expertise d'un dépôt déjà audité - critique des choix techniques et de l'audit lui-même → results/<audit>/CRITIQUE.md
+description: Contre-expertise d'un dépôt déjà audité - critique des choix techniques, de l'audit lui-même et des correctifs proposés → results/<audit>/CRITIQUE.md
 argument-hint: <chemin_du_projet>
 ---
 
@@ -20,10 +20,10 @@ Si `results/<audit>/REPORT.md` n'existe pas, arrête-toi et affiche : `pas d'aud
 ## Étape 2 : l'agent critic
 
 Lance **un** appel de l'outil Agent avec `subagent_type: critic` et ce prompt, en remplaçant `<audit>` :
-`Critique <audit> : cible $ARGUMENTS. Lis results/<audit>/REPORT.md, les JSON de results/<audit>/ et le code de la cible, puis écris results/<audit>/CRITIQUE.md.`
+`Critique <audit> : cible $ARGUMENTS. Lis results/<audit>/REPORT.md, les JSON de results/<audit>/, les correctifs de results/<audit>/fixes/ s'il y en a, et le code de la cible, puis écris results/<audit>/CRITIQUE.md.`
 Attends qu'il ait terminé. S'il n'a pas écrit le fichier, relance-le une fois.
 
 ## Étape 3 : fin
 
-Affiche le chemin `results/<audit>/CRITIQUE.md`, le verdict et la note de fiabilité.
+Affiche le chemin `results/<audit>/CRITIQUE.md`, le verdict, la note de fiabilité de l'audit et, s'il y avait des correctifs, leur note.
 Rappelle que relancer `/audit` efface la critique : il faudra relancer `/critique` ensuite.

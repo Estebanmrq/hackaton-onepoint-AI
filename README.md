@@ -10,7 +10,7 @@ résumé exécutif, compteurs par axe et par gravité, top 10 tous axes, puis le
 | [`results/04-poseeeee-au-spa/REPORT.md`](results/04-poseeeee-au-spa/REPORT.md) | [CRITIQUE.md](results/04-poseeeee-au-spa/CRITIQUE.md) | SPA React, CI GitHub Actions |
 | [`results/README.md`](results/README.md) | | index de tous les audits, dont les autres dépôts fournis et OWASP NodeGoat |
 
-Chaque `CRITIQUE.md` est une contre-expertise par l'agent `critic` : il critique les choix techniques du projet et conteste l'audit lui-même (faux positifs, gravités, angles morts). Voir [Contre-expertise](#contre-expertise-critique).
+Chaque `CRITIQUE.md` est une contre-expertise par l'agent `critic` : il critique les choix techniques du projet et conteste l'audit lui-même (faux positifs, gravités, angles morts) ainsi que les correctifs proposés. Voir [Contre-expertise](#contre-expertise-critique).
 
 Les dépôts à auditer sont dans [`projets/`](projets/) (`audit-00-echauffement/` … `audit-finale/`, `04-poseeeee-au-spa/`).
 
@@ -67,14 +67,28 @@ claude -p "/fix projets/audit-finale"   # après /audit, ou bouton « Proposer d
 ## Contre-expertise (`/critique`)
 
 ```bash
-claude -p "/critique projets/audit-finale"   # après /audit
+claude -p "/critique projets/audit-finale"   # après /audit, et après /fix pour juger aussi les correctifs
 ```
 
-L'agent `critic` est l'avocat du diable de l'équipe. Il produit `results/<dépôt>/CRITIQUE.md` en deux parties :
+L'agent `critic` est l'avocat du diable de l'équipe. Il produit `results/<dépôt>/CRITIQUE.md` en trois parties :
 - **Les choix techniques du projet** : ce que les trois axes ne couvrent pas. Cohérence de la stack, dépendances, build et livraison, architecture, exploitation. Il remonte du symptôme (le finding) à la décision qui l'a causé.
 - **La contre-expertise de l'audit** : faux positifs probables, gravités contestées, angles morts, doublons entre axes, et une note de fiabilité sur 10.
+- **La contre-expertise des correctifs**, s'il y en a : pour chaque diff de `/fix`, corrige-t-il la cause, casse-t-il quelque chose, est-il minimal, sa vérification dit-elle vrai ? Verdict `correct`, `partiel`, `inefficace` ou `risqué`, findings graves laissés sans correctif, et une note des correctifs sur 10.
 
-Le ton est volontairement sec, mais les règles anti-hallucination restent les mêmes : chaque critique cite un fichier, une ligne et un extrait relus avant écriture, et chaque ID cité doit exister dans `REPORT.md`. `/critique` ne relance pas les scanners et ne touche ni au projet ni aux findings. Relancer `/audit` efface la critique.
+Le ton est volontairement sec, mais les règles anti-hallucination restent les mêmes : chaque critique cite un fichier, une ligne et un extrait relus avant écriture, et chaque ID cité doit exister dans `REPORT.md`. `/critique` ne relance pas les scanners et ne touche ni au projet ni aux findings. Relancer `/audit` archive la critique dans `history/`.
+
+## Comparaison (`/compare`) : choisir le meilleur audit et les meilleurs correctifs
+
+```bash
+claude -p "/compare projets/audit-01-vitrine"   # au moins deux audits ou deux runs de correctifs dans l'historique
+```
+
+Quand un dépôt a été audité plusieurs fois (modèles différents, Claude, Gemini, Antigravity…) ou corrigé plusieurs fois, l'agent `arbitre` les départage :
+1. `scripts/compare.py` liste les candidats de `history/` et calcule des métriques sans LLM : findings validés ou rejetés par `report.py`, findings **uniques** (trouvés par un seul audit : même axe, même fichier, lignes à ±5), findings `critical`/`high` des autres **manqués**, sources, confiance, note de la critique s'il y en a une → `raw/<dépôt>/compare_input.json`.
+2. L'agent vérifie dans le code les findings qui départagent (au plus 12), lit les diffs des correctifs et les critiques, note chaque candidat sur 10 (exactitude 40 %, couverture des problèmes graves 30 %, gravités 15 %, utilité 15 %).
+3. Il écrit `results/<dépôt>/COMPARAISON.md` et `comparison.json` (meilleur audit, meilleurs correctifs, classement), validé par `uv run scripts/compare.py --check <dépôt>`.
+
+Plus de findings ne veut pas dire meilleur audit : ce qui compte, ce sont les findings que les autres n'ont pas, et s'ils sont vrais.
 
 ## Interface web
 
@@ -86,7 +100,8 @@ uv run ui/server.py     # → http://127.0.0.1:8765 (local uniquement)
   **Dernier audit** (résumé, compteurs, findings filtrables), **Correctifs** (un commit par finding avec son diff, et l'audit dont ils partent), **Critique** (quand elle existe : `CRITIQUE.md` et sa note de fiabilité) et **Historique**. Chaque onglet indique la date et le modèle de ce qu'il affiche.
 - **Lancer l'audit** : choix du modèle (Sonnet, économe, ou Opus), puis `claude -p "/audit <dépôt>"` en arrière-plan. Un seul run à la fois, avec un bouton d'arrêt.
 - **Proposer des correctifs** : lance `/fix` sur un projet audité. Les commits de la branche `fix/<dépôt>` s'affichent avec leur diff et leur vérification, et chaque finding corrigé renvoie à son correctif.
-- **Critiquer l'audit** : lance `/critique` sur un projet audité. L'agent `critic` écrit `results/<dépôt>/CRITIQUE.md`, affiché dans l'onglet **Critique**.
+- **Critiquer l'audit** : lance `/critique` sur un projet audité. L'agent `critic` écrit `results/<dépôt>/CRITIQUE.md` (audit et correctifs), affiché dans l'onglet **Critique**.
+- **Comparer** (onglet **Historique**, dès qu'il y a deux audits ou deux runs de correctifs) : lance `/compare`. Le verdict de l'agent `arbitre` s'affiche en haut de l'historique, avec « ★ meilleur » et une note sur 10 sur chaque ligne.
 - **Suivi en direct** : étapes (scanners → sous-agents → validation → résumé), activité de chaque sous-agent (actions, tokens, dernière action) et journal horodaté, lus dans le flux `stream-json` de Claude Code.
 - **Historique** : chaque audit, et sous lui les correctifs et critiques basés sur cet audit (modèle, durée, coût estimé, résultat). Les audits lancés en ligne de commande y figurent aussi, marqués « CLI ». Relancer un audit **archive d'abord le précédent** (avec ses correctifs et sa critique) dans `history/` via `scripts/archive.py` : commitez `history/` avec `results/` pour que toute l'équipe le voie. Un audit déjà écrasé se récupère depuis un ancien commit : `uv run scripts/archive.py <dépôt> --rev <commit>`. Les runs lancés depuis l'interface sont gardés dans [`history/`](history/) : `meta.json` et une copie des résultats, le journal complet `events.jsonl` restant local.
 - Test sans consommer de quota : `AUDIT_UI_REPLAY=<journal.jsonl>` (`AUDIT_UI_REPLAY_FIX` pour `/fix`, `AUDIT_UI_REPLAY_CRITIQUE` pour `/critique`) rejoue un journal enregistré au lieu d'appeler claude.
@@ -142,7 +157,8 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 | `.claude/agents/{security,a11y,green}.md` | Sous-agents LLM |
 | `.claude/commands/audit.md` | Orchestrateur `/audit` |
 | `.claude/agents/fixer.md`, `.claude/commands/fix.md` | Agent et orchestrateur `/fix` (correctifs proposés) |
-| `.claude/agents/critic.md`, `.claude/commands/critique.md` | Agent et orchestrateur `/critique` (contre-expertise des choix techniques et de l'audit) |
+| `.claude/agents/critic.md`, `.claude/commands/critique.md` | Agent et orchestrateur `/critique` (contre-expertise des choix techniques, de l'audit et des correctifs) |
+| `.claude/agents/arbitre.md`, `.claude/commands/compare.md`, `scripts/compare.py` | `/compare` : métriques des audits et correctifs de l'historique, puis classement par l'agent `arbitre` |
 | `.claude/settings.json` | Permissions pour un `claude -p` sans confirmation |
 | `ui/server.py`, `ui/index.html` | Interface web : projets, audit, correctifs et diffs, suivi en direct, historique |
 | `history/` | Historique des audits (meta + copie des résultats) |

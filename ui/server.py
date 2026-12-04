@@ -11,11 +11,13 @@
 - « Proposer des correctifs » lance `claude -p "/fix <dépôt>"` : l'agent fixer corrige une COPIE du projet
   (.fixes/<audit>/, un commit par finding) ; l'interface affiche les commits et leurs diffs. Le code réel n'est pas modifié.
 - « Critiquer l'audit » lance `claude -p "/critique <dépôt>"` : l'agent critic écrit results/<audit>/CRITIQUE.md.
+- « Comparer » lance `claude -p "/compare <dépôt>"` : l'agent arbitre classe les audits et correctifs de l'historique
+  (results/<audit>/COMPARAISON.md, comparison.json).
 - Garde l'historique des audits dans history/<run>/ : meta.json + copie des résultats
   (le journal complet events.jsonl reste local, il est ignoré par git).
 
 Tests sans consommer de quota : AUDIT_UI_REPLAY=<journal stream-json> (et AUDIT_UI_REPLAY_FIX pour /fix)
-(et AUDIT_UI_REPLAY_CRITIQUE pour /critique)
+(AUDIT_UI_REPLAY_CRITIQUE, AUDIT_UI_REPLAY_COMPARE)
 rejoue un journal au lieu de lancer claude ; AUDIT_UI_HISTORY=<dossier> isole l'historique.
 
 Importer un journal existant dans l'historique :
@@ -47,9 +49,10 @@ HISTORY = Path(os.environ.get("AUDIT_UI_HISTORY", ROOT / "history"))
 REPLAY = os.environ.get("AUDIT_UI_REPLAY")          # journal rejoué à la place de /audit
 REPLAY_FIX = os.environ.get("AUDIT_UI_REPLAY_FIX")  # journal rejoué à la place de /fix
 REPLAY_CRITIQUE = os.environ.get("AUDIT_UI_REPLAY_CRITIQUE")  # journal rejoué à la place de /critique
+REPLAY_COMPARE = os.environ.get("AUDIT_UI_REPLAY_COMPARE")  # journal rejoué à la place de /compare
 REPLAYS = {"audit": ("AUDIT_UI_REPLAY", REPLAY), "fix": ("AUDIT_UI_REPLAY_FIX", REPLAY_FIX),
-           "critique": ("AUDIT_UI_REPLAY_CRITIQUE", REPLAY_CRITIQUE)}
-KINDS = {"audit": "/audit", "fix": "/fix", "critique": "/critique"}
+           "critique": ("AUDIT_UI_REPLAY_CRITIQUE", REPLAY_CRITIQUE), "compare": ("AUDIT_UI_REPLAY_COMPARE", REPLAY_COMPARE)}
+KINDS = {"audit": "/audit", "fix": "/fix", "critique": "/critique", "compare": "/compare"}
 MODELS = {"sonnet": "Sonnet (rapide, économe)", "opus": "Opus (plus précis, coûteux)"}
 SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "__pycache__", ".venv"}
 SNAPSHOT_FILES = ["REPORT.md", "executive_summary.md", "security.json", "a11y.json", "green.json"]
@@ -182,7 +185,17 @@ def describe(name: str, inp: dict) -> str:
 
 
 PHASE_KEYS = {"audit": ("scan", "agents", "report", "summary"), "fix": ("prepare", "agents", "finalize"),
-              "critique": ("agents", "critique")}
+              "critique": ("agents", "critique"), "compare": ("prepare", "agents", "compare")}
+
+
+def comparison(audit: str) -> dict | None:
+    """Comparaison actuelle des audits et correctifs (agent arbitre) : COMPARAISON.md + comparison.json."""
+    md, js = RESULTS / audit / "COMPARAISON.md", RESULTS / audit / "comparison.json"
+    if not md.exists():
+        return None
+    data, _ = R.load_json(js)
+    return {"md": md.read_text(encoding="utf-8"), "data": data if isinstance(data, dict) else None,
+            "at": datetime.fromtimestamp(md.stat().st_mtime, timezone.utc).isoformat()}
 
 
 def critique_note(text: str) -> str | None:
@@ -193,7 +206,7 @@ def critique_note(text: str) -> str | None:
 
 def parse_run(events_path: Path, kind: str = "audit") -> dict:
     """Reconstitue le déroulement d'un run (/audit ou /fix) : étapes, sous-agents, événements, coût."""
-    phases = {k: "todo" for k in ("scan", "agents", "report", "summary", "prepare", "finalize", "critique")}
+    phases = {k: "todo" for k in ("scan", "agents", "report", "summary", "prepare", "finalize", "critique", "compare")}
     agents: dict[str, dict] = {}
     events: list[dict] = []
     watched: dict[str, str] = {}  # tool_use_id Bash/Write → étape
@@ -239,7 +252,7 @@ def parse_run(events_path: Path, kind: str = "audit") -> dict:
                         agents[parent]["calls"] += 1
                         agents[parent]["last"] = text
                     cmd = inp.get("command", "") if name == "Bash" else ""
-                    if "fix.sh prepare" in cmd:
+                    if "fix.sh prepare" in cmd or ("compare.py" in cmd and "--check" not in cmd):
                         phases["prepare"] = "running"
                         watched[c["id"]] = "prepare"
                     elif "fix.sh finalize" in cmd:
@@ -255,6 +268,9 @@ def parse_run(events_path: Path, kind: str = "audit") -> dict:
                     elif "report.py" in cmd and "--check" not in cmd and parent not in agents:
                         phases["report"] = "running"
                         watched[c["id"]] = "report"
+                    elif name == "Write" and str(inp.get("file_path", "")).endswith("COMPARAISON.md"):
+                        phases["compare"] = "running"
+                        watched[c["id"]] = "compare"
                     elif name == "Write" and str(inp.get("file_path", "")).endswith("CRITIQUE.md"):
                         phases["critique"] = "running"
                         watched[c["id"]] = "critique"
@@ -483,6 +499,13 @@ def finalize(d: Path, exit_code: int | None, cancelled: bool, forced_status: str
             (d / "results").mkdir(exist_ok=True)
             shutil.copy2(src, d / "results" / "CRITIQUE.md")
             meta["critique_note"] = critique_note(src.read_text(encoding="utf-8"))
+    if status in ("done", "interrupted") and kind == "compare":
+        cmp, started = comparison(meta["audit"]), parse_ts(meta.get("started_at"))
+        if cmp and started and parse_ts(cmp["at"]) >= started - timedelta(seconds=5):  # écrite par ce run
+            (d / "results").mkdir(exist_ok=True)
+            for f in ("COMPARAISON.md", "comparison.json"):
+                shutil.copy2(RESULTS / meta["audit"] / f, d / "results" / f)
+            meta["comparison"] = {k: (cmp["data"] or {}).get(k) for k in ("best_audit", "best_fix")}
     write_meta(d, meta)
     return meta
 
@@ -608,6 +631,10 @@ class Handler(BaseHTTPRequestHandler):
             p["current_audit"] = find_in_timeline(p["timeline"], "audit", lambda r: r.get("current"))
             p["current_fix"] = find_in_timeline(p["timeline"], "fix", lambda r: r.get("current"))
             p["current_critique"] = find_in_timeline(p["timeline"], "critique", lambda r: r.get("current"))
+            p["comparison"] = comparison(p["audit"])
+            if p["comparison"]:  # run de l'interface pendant lequel elle a été écrite (modèle, déroulé)
+                p["comparison"]["run"] = next((r for r in list_runs() if r.get("kind") == "compare" and r.get("project") == p["path"]
+                                               and r.get("status") == "done" and covers(r, p["comparison"]["at"])), None)
             return self.send(200, p)
         if path == "/api/timeline":
             out = []
@@ -634,7 +661,7 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/runs/([^/]+)/report", path)
         if m:
             d = run_dir(m.group(1))
-            f = next((x for x in (d / "results" / "REPORT.md", d / "fixes" / "FIXES.md", d / "results" / "CRITIQUE.md") if x.exists()), None) if d else None
+            f = next((x for x in (d / "results" / "REPORT.md", d / "fixes" / "FIXES.md", d / "results" / "CRITIQUE.md", d / "results" / "COMPARAISON.md") if x.exists()), None) if d else None
             if not f:
                 return self.error(404, "pas de rapport pour ce run")
             return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
@@ -644,9 +671,9 @@ class Handler(BaseHTTPRequestHandler):
             if not f.exists():
                 return self.error(404, "pas de correctifs")
             return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
-        m = re.fullmatch(r"/api/(report|critique)/([A-Za-z0-9._-]+)", path)
+        m = re.fullmatch(r"/api/(report|critique|compare)/([A-Za-z0-9._-]+)", path)
         if m:
-            f = RESULTS / m.group(2) / ("REPORT.md" if m.group(1) == "report" else "CRITIQUE.md")
+            f = RESULTS / m.group(2) / {"report": "REPORT.md", "critique": "CRITIQUE.md", "compare": "COMPARAISON.md"}[m.group(1)]
             if not f.exists():
                 return self.error(404, f"pas de {m.group(1)}")
             return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
@@ -669,6 +696,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.error(400, f"type de run inconnu ({', '.join(KINDS)})")
             if kind != "audit" and not (project["last"] or {}).get("has_report"):
                 return self.error(409, "ce projet n'a pas encore été audité : lance d'abord l'audit")
+            if kind == "compare":
+                tl = project_timeline(project)
+                n_fix = sum(1 for a in tl["audits"] for f in a["fix_runs"] if f["kind"] == "fix")
+                if len(tl["audits"]) < 2 and n_fix < 2:
+                    return self.error(409, "rien à comparer : il faut au moins deux audits ou deux runs de correctifs")
             if model not in MODELS:
                 return self.error(400, f"modèle inconnu (attendu : {', '.join(MODELS)})")
             try:
