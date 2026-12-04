@@ -3,21 +3,21 @@
   "target": "projets/04-poseeeee-au-spa",
   "raw_dir": "raw/04-poseeeee-au-spa",
   "results_dir": "results/04-poseeeee-au-spa",
-  "target_commit": "56d14aa",
+  "target_commit": "f8e792a",
   "target_remote": "git@github.com:Estebanmrq/hackaton-onepoint-AI.git",
-  "scanned_at": "2026-12-04T13:08:02Z",
+  "scanned_at": "2026-12-04T13:04:46Z",
   "tools": {
     "trivy": {
-      "status": "missing",
-      "version": null
+      "status": "ok",
+      "version": "0.76.2"
     },
     "semgrep": {
-      "status": "missing",
-      "version": null
+      "status": "ok",
+      "version": "1.186.0"
     },
     "osv-scanner": {
-      "status": "missing",
-      "version": null
+      "status": "no-manifest",
+      "version": "2.7.1"
     },
     "osv-api": {
       "status": "ok",

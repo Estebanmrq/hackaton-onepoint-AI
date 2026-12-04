@@ -6,15 +6,9 @@
   },
   "repo": {
     "total_files": 38,
-    "total_kb": 28193
+    "total_kb": 28340
   },
   "heavy_images": [
-    {
-      "file": "dist/img/bandeau-2.png",
-      "size_bytes": 4023623,
-      "size_kb": 3929,
-      "format": "png"
-    },
     {
       "file": "public/img/bandeau-2.png",
       "size_bytes": 4023623,
@@ -22,9 +16,9 @@
       "format": "png"
     },
     {
-      "file": "dist/img/bandeau-3.png",
-      "size_bytes": 3990557,
-      "size_kb": 3897,
+      "file": "dist/img/bandeau-2.png",
+      "size_bytes": 4023623,
+      "size_kb": 3929,
       "format": "png"
     },
     {
@@ -34,13 +28,19 @@
       "format": "png"
     },
     {
-      "file": "dist/img/bandeau-1.png",
+      "file": "dist/img/bandeau-3.png",
+      "size_bytes": 3990557,
+      "size_kb": 3897,
+      "format": "png"
+    },
+    {
+      "file": "public/img/bandeau-1.png",
       "size_bytes": 3267783,
       "size_kb": 3191,
       "format": "png"
     },
     {
-      "file": "public/img/bandeau-1.png",
+      "file": "dist/img/bandeau-1.png",
       "size_bytes": 3267783,
       "size_kb": 3191,
       "format": "png"
@@ -78,13 +78,6 @@
     "production_count": 10,
     "dev_count": 2,
     "heaviest": [
-      {
-        "name": "@fortawesome/fontawesome-free",
-        "spec": "6.5.1",
-        "version": "6.5.1",
-        "size_kb": 17665,
-        "known_heavy_alternative": null
-      },
       {
         "name": "bootstrap",
         "spec": "5.3.2",
@@ -147,6 +140,13 @@
         "version": "5.2.0",
         "size_kb": 55,
         "known_heavy_alternative": null
+      },
+      {
+        "name": "@fortawesome/fontawesome-free",
+        "spec": "6.5.1",
+        "version": "6.5.1",
+        "size_kb": null,
+        "known_heavy_alternative": null
       }
     ],
     "note": "Tailles npm uniquement (dependencies de production). Autres écosystèmes listés sans taille."
@@ -155,16 +155,16 @@
   "files_by_extension": {
     "jsx": 9,
     "png": 6,
-    "js": 4,
     "woff2": 4,
     "ttf": 4,
+    "js": 4,
+    "svg": 2,
     "html": 2,
     "css": 2,
-    "svg": 2,
-    "(sans extension)": 1,
-    "json": 1,
-    "md": 1,
     "yml": 1,
-    "map": 1
+    "(sans extension)": 1,
+    "md": 1,
+    "map": 1,
+    "json": 1
   }
 }

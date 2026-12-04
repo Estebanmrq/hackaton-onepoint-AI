@@ -1,202 +1,162 @@
 {
   "axe": "green",
   "target": "projets/04-poseeeee-au-spa",
-  "notes": "Inventaire déterministe (raw/04-poseeeee-au-spa/green_inventory.json) et lecture complète des fichiers sources (index.html, package.json, vite.config.js, Dockerfile, src/*.js*, src/components/*.jsx, src/styles/app.css). Limites : analyse statique uniquement (aucune mesure de consommation ou de transfert à l'exécution), tailles des dépendances issues du registre npm.",
+  "notes": "Mesuré : tailles de fichiers (green_inventory.json). Lu : src/, index.html, dist/index.html, vite.config.js, Dockerfile, package.json, workflow de déploiement. Limites : aucune mesure à l'exécution ; tailles npm du registre (paquet installé, pas le poids dans le bundle) ; API et en-têtes de l'hébergement (cache, compression) non visibles, donc non évalués. La source map de dist/ n'est pas comptée comme finding : elle n'est en principe téléchargée qu'avec les outils de développement.",
   "findings": [
     {
       "id": "GREEN-001",
       "axe": "green",
       "severity": "high",
-      "title": "Images de bandeau PNG très lourdes (> 3 Mo) chargées sur toutes les vues",
+      "title": "Trois bandeaux PNG de 3,1 à 3,9 Mo chargés sur toutes les vues (environ 11 Mo)",
       "file": "public/img/bandeau-2.png",
-      "evidence": "green_inventory.json heavy_images : public/img/bandeau-2.png (3929 Ko, png), public/img/bandeau-3.png (3897 Ko, png), public/img/bandeau-1.png (3191 Ko, png), dupliquées dans dist/img/. Toutes trois sont rendues simultanément dans src/components/Bandeau.jsx:19-21 (monté dans App.jsx:37).",
+      "evidence": "scan.sh : public/img/bandeau-2.png 3929 Ko, bandeau-3.png 3897 Ko, bandeau-1.png 3191 Ko (copies de même taille dans dist/img/). src/components/Bandeau.jsx : <img key={image.src} src={image.src} className={i === courant ? \"visible\" : \"cachee\"} /> : les trois images sont dans le DOM, les non visibles seulement en opacity: 0. <Bandeau /> est rendu hors condition de vue dans src/App.jsx:37.",
       "source": "scan.sh",
       "confidence": "confirmed",
-      "remediation": "Convertir les 3 bandeaux au format WebP ou AVIF, les redimensionner à la hauteur d'affichage réelle (360 px de haut, largeur max ~1920 px) avec compression adaptée (< 150 Ko par image), et supprimer les doublons dist/img/ du dépôt.",
-      "references": [
-        "RGESN (référentiel général d'écoconception de services numériques) — Contenus : format et compression des images"
-      ]
+      "remediation": "Convertir en WebP ou AVIF, redimensionner à la taille affichée (hauteur 360 px) avec srcset, viser moins de 200 Ko par image. Ne charger que l'image courante, puis la suivante.",
+      "references": ["RGESN (référentiel général d'écoconception de services numériques) — images", "https://web.dev/articles/serve-images-webp"]
     },
     {
       "id": "GREEN-002",
       "axe": "green",
       "severity": "high",
-      "title": "Boucle infinie d'appels réseau GET /evenements (useEffect sans dépendances)",
+      "title": "Requête /evenements relancée en boucle : useEffect sans tableau de dépendances",
       "file": "src/components/ListeEvenements.jsx",
       "line": 11,
-      "evidence": "useEffect(() => {\n  api.get(\"/evenements\").then((reponse) => setEvenements(reponse.data));\n});",
+      "evidence": "useEffect(() => {\n    api.get(\"/evenements\").then((reponse) => setEvenements(reponse.data));\n  });\nSans dépendances, l'effet s'exécute après chaque rendu ; setEvenements reçoit un nouveau tableau, ce qui provoque un nouveau rendu puis une nouvelle requête.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ajouter un tableau de dépendances vide `[]` en second argument de `useEffect` (et gérer l'annulation avec `AbortController`) afin de n'exécuter la requête qu'au montage du composant.",
-      "references": [
-        "RGESN (référentiel général d'écoconception de services numériques) — Architecture : éviter les requêtes réseau redondantes ou en boucle"
-      ]
+      "remediation": "Ajouter un tableau de dépendances vide : useEffect(() => { ... }, []);",
+      "references": ["RGESN (référentiel général d'écoconception de services numériques) — requêtes et cache", "https://react.dev/reference/react/useEffect"]
     },
     {
       "id": "GREEN-003",
       "axe": "green",
       "severity": "high",
-      "title": "Polling réseau toutes les 5 secondes sans pause lorsque l'onglet est masqué",
+      "title": "Statistiques interrogées toutes les 5 secondes, même onglet masqué",
       "file": "src/components/Graphique.jsx",
       "line": 16,
-      "evidence": "const charger = () => api.get(\"/stats/frequentation?periode=\" + periode).then((r) => setStats(r.data));\ncharger();\nconst minuteur = setInterval(charger, RAFRAICHISSEMENT_MS); // src/config.js:8 RAFRAICHISSEMENT_MS = 5000",
+      "evidence": "const minuteur = setInterval(charger, RAFRAICHISSEMENT_MS);\nsrc/config.js:8 : export const RAFRAICHISSEMENT_MS = 5000;\nAucun test de visibilité de l'onglet. Le minuteur n'est arrêté qu'au démontage ou au changement de période.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Remplacer le polling fixe à 5 s par un rafraîchissement à la demande ou un intervalle plus long suspendu via `document.visibilitychange` lorsque `document.hidden` est vrai (ou utiliser SSE/WebSocket si le temps réel est requis).",
-      "references": [
-        "RGESN (référentiel général d'écoconception de services numériques) — Requêtes réseau : limiter le polling et suspendre les mises à jour en arrière-plan"
-      ]
+      "remediation": "Charger à l'ouverture et au changement de période, avec un bouton d'actualisation. Si un rafraîchissement est nécessaire, l'espacer de plusieurs minutes et le suspendre via visibilitychange.",
+      "references": ["RGESN (référentiel général d'écoconception de services numériques) — requêtes", "https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API"]
     },
     {
       "id": "GREEN-004",
       "axe": "green",
       "severity": "medium",
-      "title": "Imports complets de Bootstrap et FontAwesome pour un usage minimal (bundle CSS 335 Ko, JS 949 Ko)",
-      "file": "src/main.jsx",
-      "line": 3,
-      "evidence": "import \"bootstrap/dist/css/bootstrap.css\";\nimport \"bootstrap\";\nimport \"@fortawesome/fontawesome-free/css/all.css\";\n// green_inventory.json : @fortawesome/fontawesome-free (17665 Ko npm), bootstrap (9433 Ko npm), dist/assets/index-DgmLivYl.css (335 Ko), dist/assets/index-B_TXm7Th.js (949 Ko). Seules 4 icônes FA (fa-arrow-up, fa-trash, fa-chevron-down, fa-heart) et 3 classes Bootstrap (container, table, btn) sont utilisées.",
-      "source": "scan.sh",
-      "confidence": "confirmed",
-      "remediation": "Supprimer `bootstrap` et `@fortawesome/fontawesome-free` : écrire les quelques styles de conteneur, bouton et tableau dans `src/styles/app.css` et remplacer les 4 icônes par des SVG inline légers.",
-      "references": [
-        "RGESN (référentiel général d'écoconception de services numériques) — Frontend : limiter le poids des dépendances CSS et JS"
-      ]
+      "title": "Trois scripts tiers de suivi chargés en bloquant dans <head> sur chaque page",
+      "file": "index.html",
+      "line": 8,
+      "evidence": "<script src=\"https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M\"></script>\n<script src=\"https://static.hotjar.example/c/hotjar-3812044.js?sv=6\"></script>\n<script src=\"https://connect.facebook.net/fr_FR/fbevents.js\"></script>\nMêmes lignes dans dist/index.html. Ni async ni defer ; aucun appel à ces outils vu dans les fichiers de src/. Poids non mesuré.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Supprimer les traceurs non utilisés. Garder au plus une mesure d'audience, chargée en async après consentement.",
+      "references": ["RGESN (référentiel général d'écoconception de services numériques) — services tiers", "https://web.dev/articles/efficiently-load-third-party-javascript"]
     },
     {
       "id": "GREEN-005",
       "axe": "green",
       "severity": "medium",
-      "title": "Import global de lodash (1 373 Ko npm) pour trois fonctions disponibles en JS natif",
-      "file": "src/components/ListeEvenements.jsx",
+      "title": "Dépendances lourdes importées en entier pour un petit usage (jQuery, Moment et ses locales, lodash)",
+      "file": "src/App.jsx",
       "line": 2,
-      "evidence": "import _ from \"lodash\";\n// Usages : _.orderBy, _.filter (lignes 15-19) et _.xor (ligne 22). green_inventory.json : lodash 4.17.20 (1373 Ko).",
+      "evidence": "import $ from \"jquery\"; : seul usage, $(\"html, body\").animate({ scrollTop: 0 }, 600);\nsrc/main.jsx:6 : import \"moment/min/locales\"; (toutes les locales) ; seul formatage de date : src/components/ListeEvenements.jsx:32.\nsrc/components/ListeEvenements.jsx:2 : import _ from \"lodash\"; pour 3 fonctions (orderBy, filter, xor).\nscan.sh, tailles npm du registre (paquet installé, pas le bundle) : moment 4111 Ko, lodash 1373 Ko, jquery 1287 Ko. Bundle JS unique dist/assets/index-B_TXm7Th.js : 949 Ko.",
       "source": "scan.sh",
-      "confidence": "confirmed",
-      "remediation": "Supprimer `lodash` et utiliser les méthodes natives `Array.prototype.filter`, `Array.prototype.toSorted` (ou `.slice().sort(...)`) et un `Set` ou `.includes`/`.filter` pour basculer les favoris.",
-      "references": [
-        "creedengo GCI9 — No import all from library"
-      ]
+      "confidence": "likely",
+      "remediation": "Remplacer $.animate par window.scrollTo({ top: 0, behavior: \"smooth\" }), Moment par Intl.DateTimeFormat(\"fr-FR\"), lodash par filter/sort natifs. Retirer ensuite ces paquets.",
+      "references": ["creedengo GCI9 — No import all from library"]
     },
     {
       "id": "GREEN-006",
       "axe": "green",
       "severity": "medium",
-      "title": "Import de moment (4 111 Ko npm) avec toutes ses locales pour un seul formatage de date",
+      "title": "Bootstrap (CSS complet et JS) et Font Awesome complet embarqués pour quelques classes et icônes",
       "file": "src/main.jsx",
-      "line": 6,
-      "evidence": "import \"moment/min/locales\";\n// Seuls usages : moment.locale(\"fr\") (src/App.jsx:12) et moment(evenement.date).format(\"dddd D MMMM YYYY [à] HH[h]mm\") (src/components/ListeEvenements.jsx:32). green_inventory.json : moment 2.29.1 (4111 Ko).",
+      "line": 3,
+      "evidence": "import \"bootstrap/dist/css/bootstrap.css\";\nimport \"bootstrap\";\nimport \"@fortawesome/fontawesome-free/css/all.css\";\nClasses Bootstrap vues dans src/ : container, table, btn, btn-sm, btn-danger ; aucun composant JS Bootstrap utilisé. Icônes vues : chevron-down, trash, heart (solid et regular), arrow-up. scan.sh : dist/assets/index-DgmLivYl.css 335 Ko ; dist/assets/ contient aussi les polices brands et v4compatibility.",
       "source": "scan.sh",
-      "confidence": "confirmed",
-      "remediation": "Supprimer `moment` et `moment/min/locales` et utiliser l'API native `Intl.DateTimeFormat(\"fr-FR\", { dateStyle: \"full\", timeStyle: \"short\" })`.",
-      "references": [
-        "RGESN (référentiel général d'écoconception de services numériques) — Dépendances : privilégier les API natives du navigateur"
-      ]
+      "confidence": "likely",
+      "remediation": "Retirer import \"bootstrap\", n'importer que les feuilles Sass utiles (ou purger le CSS), remplacer all.css par quelques icônes SVG en ligne.",
+      "references": ["RGESN (référentiel général d'écoconception de services numériques) — ressources CSS et polices"]
     },
     {
       "id": "GREEN-007",
       "axe": "green",
       "severity": "medium",
-      "title": "Dépendances jquery (1 287 Ko npm) et axios (362 Ko npm) remplaçables par des API natives",
-      "file": "src/App.jsx",
-      "line": 2,
-      "evidence": "import $ from \"jquery\";\n// Unique usage ligne 20 : $(\"html, body\").animate({ scrollTop: 0 }, 600);\n// src/api.js:1 : import axios from \"axios\"; (362 Ko npm dans green_inventory.json)",
-      "source": "scan.sh",
-      "confidence": "confirmed",
-      "remediation": "Supprimer `jquery` et remplacer `$(\"html, body\").animate({ scrollTop: 0 }, 600)` par `window.scrollTo({ top: 0, behavior: \"smooth\" })`. Remplacer `axios` dans `src/api.js` par un wrapper léger autour de `fetch` natif.",
-      "references": [
-        "RGESN (référentiel général d'écoconception de services numériques) — Dépendances : éviter les bibliothèques redondantes avec les API natives"
-      ]
+      "title": "Chart.js enregistré en entier et chargé dès l'accueil alors qu'il ne sert qu'à l'onglet Statistiques",
+      "file": "src/components/Graphique.jsx",
+      "line": 7,
+      "evidence": "Chart.register(...registerables);\nSeul un graphique <Bar> est utilisé. src/App.jsx:7 : import Graphique from \"./components/Graphique\"; (import statique, un seul bundle JS de 949 Ko). Taille npm de chart.js : 4807 Ko (paquet installé, pas le bundle).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Enregistrer seulement BarController, BarElement, CategoryScale, LinearScale, Tooltip et Legend, et charger Graphique (ainsi qu'Administration) avec React.lazy.",
+      "references": ["creedengo GCI9 — No import all from library", "RGESN (référentiel général d'écoconception de services numériques) — chargement à la demande"]
     },
     {
       "id": "GREEN-008",
       "axe": "green",
       "severity": "medium",
-      "title": "Enregistrement global de Chart.js (registerables) et absence de lazy loading des vues",
-      "file": "src/components/Graphique.jsx",
-      "line": 2,
-      "evidence": "import { Chart, registerables } from \"chart.js\";\nChart.register(...registerables);\n// Seul <Bar /> est utilisé (ligne 41). De plus, src/App.jsx:7,9 importe statiquement Graphique et Administration.",
+      "title": "Listes des événements et des inscriptions chargées sans pagination",
+      "file": "src/components/ListeEvenements.jsx",
+      "line": 12,
+      "evidence": "api.get(\"/evenements\").then((reponse) => setEvenements(reponse.data));\nLe filtre par catégorie est fait côté client. Même motif dans src/components/Administration.jsx:8 : adminApi.get(\"/inscriptions\"). L'API n'est pas dans le dépôt : volume et pagination serveur inconnus.",
       "source": "llm",
-      "confidence": "likely",
-      "remediation": "Enregistrer uniquement les modules nécessaires de `chart.js` (`BarController`, `BarElement`, `CategoryScale`, `LinearScale`, `Tooltip`, `Legend`) et charger `Graphique` et `Administration` avec `React.lazy` + `Suspense`.",
-      "references": [
-        "creedengo GCI9 — No import all from library",
-        "RGESN (référentiel général d'écoconception de services numériques) — Frontend : code splitting et imports ciblés"
-      ]
+      "confidence": "possible",
+      "remediation": "Ajouter des paramètres de pagination (page, limite) et le filtre categorie côté API.",
+      "references": ["creedengo GCI13 — Prefer API collections with pagination"]
     },
     {
       "id": "GREEN-009",
       "axe": "green",
       "severity": "medium",
-      "title": "Trois scripts tiers de suivi bloquants dans <head> sans async ni defer",
-      "file": "index.html",
-      "line": 8,
-      "evidence": "<script src=\"https://www.googletagmanager.com/gtag/js?id=G-4KD82LQZ1M\"></script>\n<script src=\"https://static.hotjar.example/c/hotjar-3812044.js?sv=6\"></script>\n<script src=\"https://connect.facebook.net/fr_FR/fbevents.js\"></script>",
+      "title": "Affiches des événements chargées sans lazy loading",
+      "file": "src/components/ListeEvenements.jsx",
+      "line": 29,
+      "evidence": "<img src={evenement.affiche} className=\"affiche\" />\nAffichées à 160 px de large sous un bandeau de 360 px ; ni loading=\"lazy\" ni dimensions. Le poids des fichiers servis par l'API est inconnu.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Évaluer la nécessité réelle de ces trois traceurs (Google Analytics, Hotjar, Facebook Pixel), supprimer ceux qui ne sont pas indispensables et charger les scripts conservés en `async` ou après consentement.",
-      "references": [
-        "RGESN (référentiel général d'écoconception de services numériques) — Scripts tiers : limiter les traceurs et éviter le blocage du rendu"
-      ]
+      "remediation": "Ajouter loading=\"lazy\", decoding=\"async\", width et height, et demander à l'API des vignettes adaptées.",
+      "references": ["RGESN (référentiel général d'écoconception de services numériques) — images", "https://web.dev/articles/browser-level-image-lazy-loading"]
     },
     {
       "id": "GREEN-010",
       "axe": "green",
       "severity": "medium",
-      "title": "Absence de lazy loading sur les affiches d'événements et préchargement des images cachées du bandeau",
-      "file": "src/components/ListeEvenements.jsx",
-      "line": 29,
-      "evidence": "<img src={evenement.affiche} className=\"affiche\" />\n// Et dans src/components/Bandeau.jsx:19-21, les 3 balises <img> sont montées simultanément sans loading=\"lazy\" alors que 2 ont className=\"cachee\" (opacity: 0).",
+      "title": "Image Docker qui lance le serveur de développement Vite (ni build ni minification)",
+      "file": "Dockerfile",
+      "line": 8,
+      "evidence": "CMD [\"npm\", \"run\", \"dev\", \"--\", \"--host\", \"0.0.0.0\"]\nAussi : FROM node:latest et RUN npm install (devDependencies incluses). L'usage de cette image en production n'est pas établi : le workflow de déploiement envoie dist/ par FTP.",
       "source": "llm",
-      "confidence": "likely",
-      "remediation": "Ajouter `loading=\"lazy\"` et `decoding=\"async\"` (ainsi que `width` et `height`) sur les affiches dans `ListeEvenements.jsx`, et ne monter ou ne charger les images suivantes du carrousel `Bandeau.jsx` qu'à la demande.",
-      "references": [
-        "RGESN (référentiel général d'écoconception de services numériques) — Contenus : chargement paresseux (lazy loading) des images"
-      ]
+      "confidence": "possible",
+      "remediation": "Construction multi-étapes : npm run build, puis servir dist/ avec un serveur statique léger (nginx alpine) avec compression et Cache-Control.",
+      "references": ["RGESN (référentiel général d'écoconception de services numériques) — hébergement"]
     },
     {
       "id": "GREEN-011",
       "axe": "green",
       "severity": "low",
-      "title": "Chargement de 3 familles Google Fonts avec 14 graisses",
-      "file": "index.html",
-      "line": 7,
-      "evidence": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&family=Merriweather:wght@300;400;700;900&family=Caveat&display=swap\" />",
+      "title": "Animation CSS infinie sur tous les boutons icônes",
+      "file": "src/styles/app.css",
+      "line": 115,
+      "evidence": "animation: pulsation 1.5s infinite;\nS'applique à .bouton-icone : un cœur par événement et le bouton de retour en haut. Pas de prefers-reduced-motion dans cette feuille.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ne demander que les graisses réellement utilisées (ex. `Poppins:wght@400;600` et `Merriweather:wght@700`), limiter le nombre de familles (voire utiliser les polices système) ou auto-héberger les fichiers WOFF2 sous-ensemblés.",
-      "references": [
-        "RGESN (référentiel général d'écoconception de services numériques) — Typographie : limiter le nombre de polices et de graisses"
-      ]
+      "remediation": "Supprimer l'animation ou la limiter au survol, et respecter prefers-reduced-motion.",
+      "references": ["RGESN (référentiel général d'écoconception de services numériques) — animations"]
     },
     {
       "id": "GREEN-012",
       "axe": "green",
       "severity": "low",
-      "title": "Dossier dist/ et sourcemaps versionnés, et Dockerfile exécutant le serveur de développement",
-      "file": "vite.config.js",
-      "line": 11,
-      "evidence": "build: { sourcemap: true, chunkSizeWarningLimit: 5000 } // dist/ est commité (repo.total_kb: 28193) et Dockerfile:1,8 utilise FROM node:latest + CMD [\"npm\", \"run\", \"dev\", \"--\", \"--host\", \"0.0.0.0\"]",
+      "title": "Trois familles Google Fonts avec de nombreuses graisses demandées",
+      "file": "index.html",
+      "line": 7,
+      "evidence": "family=Poppins:wght@100;200;300;400;500;600;700;800;900&family=Merriweather:wght@300;400;700;900&family=Caveat\nCaveat ne sert qu'à .bandeau-texte (src/styles/app.css:69). Le navigateur ne télécharge en principe que les graisses utilisées : le gain porte surtout sur la feuille CSS bloquante et le nombre de familles.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Retirer `dist/` du suivi Git (`.gitignore`), désactiver `sourcemap: true` en production (ou utiliser `hidden`), et utiliser un `Dockerfile` multi-étapes (`node:20-alpine` pour `npm ci && npm run build`, puis `nginx:alpine` avec compression gzip/brotli et en-têtes `Cache-Control`).",
-      "references": [
-        "RGESN (référentiel général d'écoconception de services numériques) — Hébergement et déploiement : build de production optimisé et mise en cache"
-      ]
-    },
-    {
-      "id": "GREEN-013",
-      "axe": "green",
-      "severity": "low",
-      "title": "Animation CSS infinie sur .bouton-icone sans prise en charge de prefers-reduced-motion",
-      "file": "src/styles/app.css",
-      "line": 115,
-      "evidence": ".bouton-icone {\n  border: 0;\n  background: none;\n  color: var(--bleu);\n  font-size: 1.25rem;\n  animation: pulsation 1.5s infinite;\n}",
-      "source": "llm",
-      "confidence": "likely",
-      "remediation": "Supprimer l'animation infinie `pulsation` (ou la réserver au `:hover`/focus) et respecter `@media (prefers-reduced-motion: reduce)` pour éviter les recalculs graphiques permanents.",
-      "references": [
-        "RGESN (référentiel général d'écoconception de services numériques) — Animations : éviter les animations continues coûteuses"
-      ]
+      "remediation": "Ne demander que les graisses utiles, supprimer Caveat, ou utiliser une pile de polices système.",
+      "references": ["RGESN (référentiel général d'écoconception de services numériques) — polices"]
     }
   ]
 }

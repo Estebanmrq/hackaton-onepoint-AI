@@ -1,11 +1,11 @@
-**Risque global critique** : 40 points retenus, dont 3 critiques, 28 majeurs (12 high, 16 medium) et 9 mineurs (9 low).
+**Risque global : critique.** Le site ne devrait pas être mis en ligne en l'état (41 findings : 3 critical, 12 high, 19 medium, 7 low).
 
-**Trois actions prioritaires :**
-1. Corriger la faille critique CI/CD (`pull_request_target` exécutant le code de la PR avec les secrets) et révoquer immédiatement le jeton JWT administrateur codé en dur côté client (SEC-001, SEC-002).
-2. Remplacer la navigation et les contrôles en `<div>` cliquables par de vrais `<button>` ou `<nav>`/`<a>`, et ajouter l'attribut `lang` ainsi que des `<label>` sur les formulaires (A11Y-001, A11Y-002, A11Y-003).
-3. Supprimer la boucle infinie de requêtes sur `/evenements` et compresser/convertir les bandeaux PNG de plus de 3 Mo chargés sur toutes les vues (GREEN-001, GREEN-002).
+1. **Fermer l'accès administrateur exposé** : un jeton d'administration est lisible par tout visiteur ; le révoquer et le retirer du site (SEC-001).
+2. **Sécuriser la publication** : une contribution externe pourrait exécuter du code avec les identifiants d'hébergement ; corriger la chaîne de déploiement et changer ces identifiants (SEC-002, SEC-004).
+3. **Rendre la navigation utilisable au clavier** : les onglets principaux ne le sont pas (A11Y-001).
 
-- **Sécurité** : 14 points (2 critical, 4 high, 4 medium, 4 low), dominés par une compromission possible du workflow GitHub Actions, un jeton admin exposé dans `src/config.js`, des secrets FTP affichés en clair dans les logs, une faille XSS et 3 dépendances npm vulnérables (`axios`, `lodash`, `moment`).
-- **Accessibilité** : 13 points (1 critical, 5 high, 5 medium, 2 low), rendant la navigation principale, les filtres et le formulaire de connexion inutilisables au clavier ou au lecteur d'écran.
-- **Green IT** : 13 points (3 high, 7 medium, 3 low), marqués par des bandeaux PNG très lourds, une boucle infinie d'appels API, un polling de 5 s et l'accumulation de bibliothèques lourdes (`@fortawesome/fontawesome-free`, `bootstrap`, `moment`, `lodash`, `jquery`, `chart.js`).
-- **Limites** : analyse statique sans lancer l'application React/Vite (contrastes sur images de fond et accessibilité réelle du `<canvas>` non mesurables). Les scanners Trivy, Semgrep et OSV-Scanner étaient absents sur ce poste et ont été compensés par l'API OSV (`package.json` sans lockfile) et une revue manuelle complète. Aucun point n'a été rejeté à la validation.
+- **Sécurité** : 15 findings (2 critical, 3 high, 6 medium, 4 low), dont une injection de code possible et des échanges non chiffrés (SEC-003, SEC-005).
+- **Accessibilité** : 14 findings (1 critical, 6 high, 6 medium, 1 low) : clavier, formulaire de connexion, images et contrastes à corriger.
+- **Green IT** : 12 findings (3 high, 7 medium, 2 low) : environ 11 Mo d'images de bandeau et des requêtes répétées sans nécessité (GREEN-001, GREEN-002, GREEN-003).
+
+**Limites** : analyse statique, site non lancé, API serveur absente du dépôt ; sans fichier de verrouillage des dépendances, OSV-Scanner n'a pas tourné et les dépendances indirectes ne sont pas auditées. Aucun finding rejeté.
