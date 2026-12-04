@@ -372,7 +372,8 @@ def project_timeline(p: dict) -> dict:
     runs = []
     for r in list_runs():
         if r.get("project") == p["path"]:
-            r = dict(r, kind=r.get("kind") or "audit", origin="import" if r.get("imported") else "ui")
+            r = dict(r, kind=r.get("kind") or "audit",  # origin « cli » : archivé par scripts/archive.py
+                     origin=r.get("origin") or ("import" if r.get("imported") else "ui"))
             runs.append(r)
     audits = [r for r in runs if r["kind"] == "audit"]
     fixes = [r for r in runs if r["kind"] == "fix"]

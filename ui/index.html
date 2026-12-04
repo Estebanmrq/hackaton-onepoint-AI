@@ -381,7 +381,7 @@ function renderAuditTab(p, auditAt) {
   }).join("");
   const tools = Object.entries(last.tools || {}).map(([n, t]) => `${t.status === "ok" ? "✓" : t.status === "missing" ? "✕" : "–"} ${esc(n)}`).join(" · ");
   return `<div class="panel-head"><strong>Audit du ${fmtDate(auditAt)}</strong> ${runBy(ca)} ${countChips(last.counts)}
-      <span class="links">${ca && ca.id ? `<a href="#/run/${encodeURIComponent(ca.id)}">déroulé</a>` : ""}
+      <span class="links">${ca && ca.id && ca.origin !== "cli" ? `<a href="#/run/${encodeURIComponent(ca.id)}">déroulé</a>` : ""}
       ${last.has_report ? `<a href="/api/report/${encodeURIComponent(last.audit)}" target="_blank" rel="noopener">REPORT.md</a>` : ""}</span></div>
     ${last.summary_md ? `<section class="card summary" aria-label="Résumé exécutif">${md(last.summary_md)}</section>` : ""}
     <div class="table-wrap"><table>
@@ -451,7 +451,7 @@ function renderFixesTab(p, auditAt, focus) {
       ${renderDiff(f.diff_text, f.finding_id)}</div></details>`).join("");
   return `<div class="panel-head"><strong>${fx.fixes.length} correctifs du ${fmtDate(cf ? cf.started_at : fx.created_at)}</strong> ${runBy(cf)}
       <span class="muted small">à partir de l'audit du ${fmtDate(base)}</span>
-      <span class="links">${cf && cf.id ? `<a href="#/run/${encodeURIComponent(cf.id)}">déroulé</a>` : ""}
+      <span class="links">${cf && cf.id && cf.origin !== "cli" ? `<a href="#/run/${encodeURIComponent(cf.id)}">déroulé</a>` : ""}
       <a href="/api/fixes/${encodeURIComponent(fx.audit)}" target="_blank" rel="noopener">FIXES.md</a></span></div>
     <p class="foot" style="margin:-6px 0 12px">${[c.verified && `${c.verified} vérifié(s) par un outil`, c.not_fixed && `${c.not_fixed} toujours signalé(s)`, c.untested && `${c.untested} à relire`].filter(Boolean).join(", ")}
       · écrits sur une copie : le projet n'est pas modifié</p>
@@ -470,7 +470,7 @@ function renderCritiqueTab(p, auditAt, note) {
   const start = src.search(/^## /m);  // le titre et l'avertissement sont remplacés par l'en-tête ci-dessous
   return `<div class="panel-head"><strong>Contre-expertise de l'audit du ${fmtDate(auditAt)}</strong>
 ${runBy(cc)} ${note ? `<span class="model">fiabilité de l'audit : ${esc(note)}/10</span>` : ""}
-      <span class="links">${cc && cc.id ? `<a href="#/run/${encodeURIComponent(cc.id)}">déroulé</a>` : ""}
+      <span class="links">${cc && cc.id && cc.origin !== "cli" ? `<a href="#/run/${encodeURIComponent(cc.id)}">déroulé</a>` : ""}
       <a href="/api/critique/${encodeURIComponent(p.last.audit)}" target="_blank" rel="noopener">CRITIQUE.md</a></span></div>
     <section class="card prose" aria-label="Critique">${md(start > 0 ? src.slice(start) : src)}</section>`;
 }
@@ -481,7 +481,7 @@ function runRow(r) {
   const result = r.kind === "fix" ? (r.fixes ? `${r.fixes.total} correctifs` : "")
     : r.kind === "critique" ? (r.critique_note ? `fiabilité ${esc(r.critique_note)}/10` : "") : (r.counts ? countChips(r.counts) : "");
   const links = [];
-  if (r.id) links.push(`<a href="#/run/${encodeURIComponent(r.id)}">déroulé</a>`);
+  if (r.id && r.origin !== "cli") links.push(`<a href="#/run/${encodeURIComponent(r.id)}">déroulé</a>`);
   if (r.current) links.push(`<a href="${projUrl(r.project, TAB_OF[r.kind] || "audit")}">voir</a>`);
   else if (r.id && (r.counts || r.fixes || r.critique_note)) links.push(`<a href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" rel="noopener">${REPORT_OF[r.kind] || REPORT_OF.audit}</a>`);
   return `<div class="tl-row">${kindBadge(r.kind)} <strong>${fmtDate(r.started_at)}</strong> ${runBy(r)}
