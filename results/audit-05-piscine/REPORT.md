@@ -5,7 +5,7 @@
 | Cible | `projets/audit-05-piscine` (git@github.com:Estebanmrq/hackaton-onepoint-AI.git @ b24e4b4) |
 | Scan | 2026-12-04T14:28:07Z |
 | Agent / modèle | Claude Sonnet 5.5 |
-| Rapport généré | 2026-12-04T14:30:19Z |
+| Rapport généré | 2026-12-04T14:45:59Z |
 | Findings retenus | **23** |
 
 ## Résumé exécutif
@@ -48,6 +48,23 @@
 | 9 | 🟡 medium | Accessibilité | [A11Y-004](#a11y-004) | Messages de statut mal places et ecrases: confirmation de reservation dans le bloc « Affluence » | `public/js/app.js:50` | llm | likely |
 | 10 | 🟡 medium | Accessibilité | [A11Y-005](#a11y-005) | Focus clavier perdu apres reservation: la liste de boutons est recreee | `public/js/app.js:23` | llm | likely |
 
+## Correctifs proposés
+
+**6 correctifs proposés** : 1 vérifiés par un outil, 0 toujours signalés, 5 non vérifiés automatiquement.
+Ils ont été écrits par l'agent `fixer` sur une **copie** du projet (`.fixes/audit-05-piscine`, branche `fix/audit-05-piscine`, un commit par finding). **Le code de `projets/audit-05-piscine` n'est pas modifié.**
+Pour appliquer un correctif : `git apply --directory=projets/audit-05-piscine results/audit-05-piscine/fixes/<ID>.diff` (ou `all.patch` pour tous).
+
+| Finding | Gravité | Correctif | Vérification | Fichiers | Diff |
+|---|---|---|---|---|---|
+| SEC-001 | high | Met à jour compression vers 1.8.2 pour corriger GHSA-vc2v-76pw-4v95 (`d1a7440`) | ✅ vérifié : API OSV : compression@1.8.2 : 0 vulnérabilité(s) connue(s) | `package.json` (+1/−1) | [SEC-001.diff](fixes/SEC-001.diff) |
+| SEC-002 | high | Ajoute unicité, plafond par nageur, filtre futur et rate limit sur les réservations (`e5af9a0`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `scripts/initialiser.js` (+1/−1), `src/routes/creneaux.js` (+22/−5) | [SEC-002.diff](fixes/SEC-002.diff) |
+| SEC-003 | medium | Supprime le compte de démonstration à mot de passe connu du script d'initialisation (`5887ad4`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source semgrep, code non exécuté) : correctif à relire | `scripts/initialiser.js` (+1/−4) | [SEC-003.diff](fixes/SEC-003.diff) |
+| SEC-004 | medium | Exécute bcrypt.compare sur un hash factice pour éviter l'énumération par temps de réponse (`f9b85b9`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `src/routes/auth.js` (+4/−2) | [SEC-004.diff](fixes/SEC-004.diff) |
+| A11Y-001 | medium | Renforce le contraste du focus clavier sur fond blanc et conserve l'ambre sur l'en-tête (`4be837f`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `public/css/style.css` (+5/−1) | [A11Y-001.diff](fixes/A11Y-001.diff) |
+| A11Y-002 | medium | Ajoute une alternative textuelle descriptive au plan d'accès (`fa95aa8`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `public/index.html` (+1/−1) | [A11Y-002.diff](fixes/A11Y-002.diff) |
+
+Détail et diffs : [`fixes/FIXES.md`](fixes/FIXES.md).
+
 ## Détail par axe
 
 ### Sécurité (10 findings)
@@ -72,6 +89,8 @@ package.json:18  "compression": "1.7.5"  (version exacte, sans lockfile) ; utili
 
 **Références** : GHSA-vc2v-76pw-4v95, CVE-2026-87776, CWE-401, OWASP A06:2021
 
+**Correctif proposé** : Met à jour compression vers 1.8.2 pour corriger GHSA-vc2v-76pw-4v95 · [diff](fixes/SEC-001.diff) · ✅ vérifié
+
 <a id="sec-002"></a>
 
 #### 🟠 SEC-002 : Réservation sans limite ni unicité : un nageur peut vider tous les créneaux
@@ -95,6 +114,8 @@ const reserver = db.transaction(function (creneauId, nageurId) {
 
 **Références** : CWE-770, CWE-799, OWASP A04:2021
 
+**Correctif proposé** : Ajoute unicité, plafond par nageur, filtre futur et rate limit sur les réservations · [diff](fixes/SEC-002.diff) · ⚪ non vérifié (à relire)
+
 <a id="sec-003"></a>
 
 #### 🟡 SEC-003 : Compte de démonstration à mot de passe connu créé par le script d'initialisation
@@ -114,6 +135,8 @@ scripts/initialiser.js:12-13  db.prepare("INSERT OR IGNORE INTO nageurs (email, 
 **Remédiation** : Ne pas créer de compte par défaut avec un mot de passe public : le créer uniquement si une variable d'environnement (ex. DEMO_PASSWORD) est fournie, ou générer un mot de passe aléatoire affiché une seule fois ; supprimer le mot de passe du commentaire et ne jamais exécuter ce script en production.
 
 **Références** : CWE-798, CWE-1392, OWASP A07:2021
+
+**Correctif proposé** : Supprime le compte de démonstration à mot de passe connu du script d'initialisation · [diff](fixes/SEC-003.diff) · ⚪ non vérifié (à relire)
 
 <a id="sec-004"></a>
 
@@ -135,6 +158,8 @@ if (!valide) return res.status(401).json({ erreur: "Identifiants incorrects" });
 **Remédiation** : Comparer systématiquement à un hash factice de même coût quand l'utilisateur n'existe pas : `const hash = nageur ? nageur.mot_de_passe : HASH_FACTICE; const valide = (await bcrypt.compare(motDePasse, hash)) && !!nageur;` (HASH_FACTICE calculé au démarrage avec le même coût).
 
 **Références** : CWE-204, CWE-208, OWASP A07:2021
+
+**Correctif proposé** : Exécute bcrypt.compare sur un hash factice pour éviter l'énumération par temps de réponse · [diff](fixes/SEC-004.diff) · ⚪ non vérifié (à relire)
 
 <a id="sec-005"></a>
 
@@ -280,6 +305,8 @@ Aucun fichier .gitignore à la racine du projet audité : ni .env, ni data/*.db 
 
 **Références** : WCAG 2.2 — 1.4.11 Contraste du contenu non textuel (AA), WCAG 2.2 — 2.4.7 Focus visible (AA), RGAA 4.1 — 10.7
 
+**Correctif proposé** : Renforce le contraste du focus clavier sur fond blanc et conserve l'ambre sur l'en-tête · [diff](fixes/A11Y-001.diff) · ⚪ non vérifié (à relire)
+
 <a id="a11y-002"></a>
 
 #### 🟡 A11Y-002 : Image du plan d'acces sans attribut alt
@@ -297,6 +324,8 @@ Aucun fichier .gitignore à la racine du projet audité : ni .env, ni data/*.db 
 **Remédiation** : Ajouter une alternative textuelle: `<img src="img/plan.svg" width="480" height="300" alt="Plan: la piscine est au nord-est du carrefour, l'arret Piscine (bus 21 et 64) est au sud-ouest du carrefour">` (ou `alt=""` si le paragraphe precedent est juge suffisant).
 
 **Références** : WCAG 2.2 — 1.1.1 Contenu non textuel (A), RGAA 4.1 — 1.1
+
+**Correctif proposé** : Ajoute une alternative textuelle descriptive au plan d'accès · [diff](fixes/A11Y-002.diff) · ⚪ non vérifié (à relire)
 
 <a id="a11y-003"></a>
 
