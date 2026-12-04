@@ -4,7 +4,7 @@
 |---|---|
 | Cible | `projets/audit-00-echauffement` (git@github.com:Estebanmrq/hackaton-onepoint-AI.git @ ac490eb) |
 | Scan | 2026-12-04T10:03:11Z |
-| Rapport généré | 2026-12-04T10:08:06Z |
+| Rapport généré | 2026-12-04T10:57:32Z |
 | Findings retenus | **17** |
 
 ## Résumé exécutif
@@ -40,12 +40,29 @@
 | 2 | 🟠 high | Green IT | [GREEN-002](#green-002) | Logo PNG très lourd (775 Ko, 600×600 px) dans l'en-tête pour un affichage en 120 px | `img/logo.png` | scan.sh | confirmed |
 | 3 | 🟠 high | Sécurité | [SEC-001](#sec-001) | XSS DOM-based via innerHTML avec le paramètre d'URL prenom | `script.js:13` | llm | likely |
 | 4 | 🟠 high | Sécurité | [SEC-002](#sec-002) | Clé API Google Maps codée en dur dans le code client | `script.js:1` | llm | likely |
-| 5 | 🟠 high | Accessibilité | [A11Y-001](#a11y-001) | Action « Commander » portée par un <div> cliquable non focusable au clavier | `index.html:40` | llm | likely |
+| 5 | 🟠 high | Accessibilité | [A11Y-001](#a11y-001) | Action « Commander » portée par un &lt;div> cliquable non focusable au clavier | `index.html:40` | llm | likely |
 | 6 | 🟠 high | Accessibilité | [A11Y-002](#a11y-002) | Champ e-mail du formulaire d'inscription sans étiquette accessible | `index.html:49` | llm | likely |
 | 7 | 🟠 high | Green IT | [GREEN-003](#green-003) | Polling HTTP toutes les secondes sur horaires.json sans arrêt sur onglet masqué | `script.js:59` | llm | likely |
 | 8 | 🟡 medium | Sécurité | [SEC-003](#sec-003) | Script jQuery externe chargé sans intégrité de sous-ressource (SRI) | `index.html:9` | llm | likely |
-| 9 | 🟡 medium | Accessibilité | [A11Y-003](#a11y-003) | Attribut lang absent sur la balise racine <html> | `index.html:2` | llm | likely |
+| 9 | 🟡 medium | Accessibilité | [A11Y-003](#a11y-003) | Attribut lang absent sur la balise racine &lt;html> | `index.html:2` | llm | likely |
 | 10 | 🟡 medium | Accessibilité | [A11Y-004](#a11y-004) | Image du logo sans attribut alt dans l'en-tête | `index.html:13` | llm | likely |
+
+## Correctifs proposés
+
+**6 correctifs proposés** : 0 vérifiés par un outil, 0 toujours signalés, 6 non vérifiés automatiquement.
+Ils ont été écrits par l'agent `fixer` sur une **copie** du projet (`.fixes/audit-00-echauffement`, branche `fix/audit-00-echauffement`, un commit par finding). **Le code de `projets/audit-00-echauffement` n'est pas modifié.**
+Pour appliquer un correctif : `git apply --directory=projets/audit-00-echauffement results/audit-00-echauffement/fixes/<ID>.diff` (ou `all.patch` pour tous).
+
+| Finding | Gravité | Correctif | Vérification | Fichiers | Diff |
+|---|---|---|---|---|---|
+| SEC-001 | high | insère le prénom comme texte brut pour bloquer la XSS (`733db49`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `script.js` (+1/−1) | [SEC-001.diff](fixes/SEC-001.diff) |
+| SEC-002 | high | retire la clé Google Maps du code et la lit depuis la configuration du déploiement (`5bba1c4`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `script.js` (+3/−1) | [SEC-002.diff](fixes/SEC-002.diff) |
+| A11Y-001 | high | remplace le div Commander par un bouton accessible au clavier (`c18f100`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `index.html` (+1/−1), `script.js` (+2/−1), `style.css` (+1/−0) | [A11Y-001.diff](fixes/A11Y-001.diff) |
+| A11Y-002 | high | ajoute une étiquette au champ e-mail de la gazette (`348fb74`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `index.html` (+2/−1) | [A11Y-002.diff](fixes/A11Y-002.diff) |
+| GREEN-003 | high | espace le polling à 5 minutes et le suspend sur onglet masqué (`56d4902`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `script.js` (+7/−1) | [GREEN-003.diff](fixes/GREEN-003.diff) |
+| A11Y-006 | medium | rétablit un indicateur de focus visible sur les champs et boutons (`376a257`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `style.css` (+3/−2) | [A11Y-006.diff](fixes/A11Y-006.diff) |
+
+Détail et diffs : [`fixes/FIXES.md`](fixes/FIXES.md).
 
 ## Détail par axe
 
@@ -76,6 +93,8 @@ if (prenom) {
 
 **Références** : CWE-79, OWASP A03:2021
 
+**Correctif proposé** : insère le prénom comme texte brut pour bloquer la XSS · [diff](fixes/SEC-001.diff) · ⚪ non vérifié (à relire)
+
 <a id="sec-002"></a>
 
 #### 🟠 SEC-002 : Clé API Google Maps codée en dur dans le code client
@@ -95,6 +114,8 @@ Clé de 39 caractères au format Google API (masquée). Impossible de vérifier 
 **Remédiation** : Révoquer et régénérer la clé dans Google Cloud Console si elle est active, puis la retirer du dépôt et de son historique Git. Configurer des restrictions strictes (référents HTTP autorisés, API limitée à Maps JavaScript API, quotas journaliers) ou remplacer Google Maps par une carte libre sans clé API (ex. Leaflet + OpenStreetMap).
 
 **Références** : CWE-798, OWASP A05:2021
+
+**Correctif proposé** : retire la clé Google Maps du code et la lit depuis la configuration du déploiement · [diff](fixes/SEC-002.diff) · ⚪ non vérifié (à relire)
 
 <a id="sec-003"></a>
 
@@ -141,7 +162,7 @@ index.html:3-10 : aucune balise <meta http-equiv="Content-Security-Policy"> dans
 
 <a id="a11y-001"></a>
 
-#### 🟠 A11Y-001 : Action « Commander » portée par un <div> cliquable non focusable au clavier
+#### 🟠 A11Y-001 : Action « Commander » portée par un &lt;div> cliquable non focusable au clavier
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -168,6 +189,8 @@ Mettre à jour aria-expanded="true" dans ouvrirCommande() et ajouter border: 0; 
 
 **Références** : WCAG 2.2 — 2.1.1 Clavier (A), WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A), RGAA 4.1 — 7.1, RGAA 4.1 — 7.3
 
+**Correctif proposé** : remplace le div Commander par un bouton accessible au clavier · [diff](fixes/A11Y-001.diff) · ⚪ non vérifié (à relire)
+
 <a id="a11y-002"></a>
 
 #### 🟠 A11Y-002 : Champ e-mail du formulaire d'inscription sans étiquette accessible
@@ -192,9 +215,11 @@ index.html:48-51 :
 
 **Références** : WCAG 2.2 — 1.3.1 Information et relations (A), WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A), WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A), RGAA 4.1 — 11.1
 
+**Correctif proposé** : ajoute une étiquette au champ e-mail de la gazette · [diff](fixes/A11Y-002.diff) · ⚪ non vérifié (à relire)
+
 <a id="a11y-003"></a>
 
-#### 🟡 A11Y-003 : Attribut lang absent sur la balise racine <html>
+#### 🟡 A11Y-003 : Attribut lang absent sur la balise racine &lt;html>
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -302,9 +327,11 @@ input:focus-visible, button:focus-visible {
 
 **Références** : WCAG 2.2 — 2.4.7 Visibilité du focus (AA), RGAA 4.1 — 10.7
 
+**Correctif proposé** : rétablit un indicateur de focus visible sur les champs et boutons · [diff](fixes/A11Y-006.diff) · ⚪ non vérifié (à relire)
+
 <a id="a11y-007"></a>
 
-#### 🟡 A11Y-007 : Rupture de la hiérarchie des titres (saut de <h1> directement à <h4>)
+#### 🟡 A11Y-007 : Rupture de la hiérarchie des titres (saut de &lt;h1> directement à &lt;h4>)
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -399,6 +426,8 @@ Aucun écouteur visibilitychange ne suspend le polling lorsque l'onglet est en a
 
 **Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend : limiter les appels réseau et éviter le polling fréquent, https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API
 
+**Correctif proposé** : espace le polling à 5 minutes et le suspend sur onglet masqué · [diff](fixes/GREEN-003.diff) · ⚪ non vérifié (à relire)
+
 <a id="green-004"></a>
 
 #### 🟡 GREEN-004 : Chargement bloquant de jQuery 3.7.1 non minifié pour trois opérations DOM triviales
@@ -479,7 +508,7 @@ La carte cible <div id="carte"></div> est placée dans la dernière section de l
 
 1. **Scanners déterministes** (`scripts/scan.sh`) : Trivy, Semgrep, OSV-Scanner, API OSV (package.json sans lockfile), inventaires a11y et green → [`raw/audit-00-echauffement/`](../../raw/audit-00-echauffement/).
 2. **Sous-agents LLM** (`.claude/agents/`) : trient les sorties d'outils, éliminent les faux positifs, vérifient l'exploitabilité dans le code et complètent par une lecture ciblée → `results/audit-00-echauffement/<axe>.json`.
-3. **Validation et fusion** (`scripts/report.py`) : schéma (contrôle minimal (jsonschema absent)), fichier et ligne cités vérifiés dans la cible, findings invalides écartés → ce rapport.
+3. **Validation et fusion** (`scripts/report.py`) : schéma (jsonschema), fichier et ligne cités vérifiés dans la cible, findings invalides écartés → ce rapport.
 
 **Confiance** : `confirmed` = signalé par un outil et vérifié ; `likely` = très probable ; `possible` = à vérifier. Un finding issu uniquement de la lecture du code (`source: llm`) ne dépasse jamais `likely`.
 Périmètre exclu : .git, node_modules, vendor, bower_components, test, tests, __tests__, spec, e2e, cypress, coverage, .venv, venv, __pycache__, devDependencies (sauf justification).

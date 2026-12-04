@@ -1,0 +1,24 @@
+{
+  "id": "20261204-115636-audit-00-echauffement-fix",
+  "kind": "fix",
+  "project": "projets/audit-00-echauffement",
+  "audit": "audit-00-echauffement",
+  "model": "sonnet",
+  "replay": false,
+  "started_at": "2026-12-04T10:56:36Z",
+  "status": "done",
+  "exit_code": 0,
+  "ended_at": "2026-12-04T10:57:38.822Z",
+  "cost_usd": 0.32336780000000004,
+  "model_id": "claude-sonnet-5-5",
+  "permission_denials": 1,
+  "agents": {
+    "fixer": "completed"
+  },
+  "fixes": {
+    "verified": 0,
+    "not_fixed": 0,
+    "untested": 6,
+    "total": 6
+  }
+}

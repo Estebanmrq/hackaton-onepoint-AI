@@ -1,0 +1,13 @@
+diff --git a/script.js b/script.js
+index 5498914..d2c5f89 100644
+--- a/script.js
++++ b/script.js
+@@ -10,7 +10,7 @@ const HORAIRES = [
+ const params = new URLSearchParams(window.location.search);
+ const prenom = params.get("prenom");
+ if (prenom) {
+-  document.getElementById("message-accueil").innerHTML =
++  document.getElementById("message-accueil").textContent =
+     "Bonjour " + prenom + ", ravi de vous revoir !";
+ }
+ 

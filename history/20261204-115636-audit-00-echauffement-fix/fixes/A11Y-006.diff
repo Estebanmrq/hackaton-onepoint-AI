@@ -1,0 +1,16 @@
+diff --git a/style.css b/style.css
+index 62a14eb..a35fa25 100644
+--- a/style.css
++++ b/style.css
+@@ -61,8 +61,9 @@ input, button {
+   padding: 0.5rem;
+ }
+ 
+-input:focus, button:focus {
+-  outline: none;
++input:focus-visible, button:focus-visible {
++  outline: 2px solid #8b4513;
++  outline-offset: 2px;
+ }
+ 
+ #carte {
