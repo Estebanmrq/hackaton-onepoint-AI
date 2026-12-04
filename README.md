@@ -79,13 +79,14 @@ Le ton est volontairement sec, mais les règles anti-hallucination restent les m
 uv run ui/server.py     # → http://127.0.0.1:8765 (local uniquement)
 ```
 
-- Liste les dépôts de `projets/` (et de `target/`). Sur chaque projet, une barre d'actions (modèle, **Lancer un audit**, **Proposer des correctifs**) et trois onglets :
-  **Dernier audit** (résumé, compteurs, findings filtrables), **Correctifs** (un commit par finding avec son diff, et l'audit dont ils partent), **Critique** (si `/critique` a été lancé : `CRITIQUE.md` et sa note de fiabilité) et **Historique**. Chaque onglet indique la date et le modèle de ce qu'il affiche.
+- Liste les dépôts de `projets/` (et de `target/`). Sur chaque projet, une barre d'actions (modèle, **Lancer un audit**, **Proposer des correctifs**, **Critiquer l'audit**) et des onglets :
+  **Dernier audit** (résumé, compteurs, findings filtrables), **Correctifs** (un commit par finding avec son diff, et l'audit dont ils partent), **Critique** (quand elle existe : `CRITIQUE.md` et sa note de fiabilité) et **Historique**. Chaque onglet indique la date et le modèle de ce qu'il affiche.
 - **Lancer l'audit** : choix du modèle (Sonnet, économe, ou Opus), puis `claude -p "/audit <dépôt>"` en arrière-plan. Un seul run à la fois, avec un bouton d'arrêt.
 - **Proposer des correctifs** : lance `/fix` sur un projet audité. Les commits de la branche `fix/<dépôt>` s'affichent avec leur diff et leur vérification, et chaque finding corrigé renvoie à son correctif.
+- **Critiquer l'audit** : lance `/critique` sur un projet audité. L'agent `critic` écrit `results/<dépôt>/CRITIQUE.md`, affiché dans l'onglet **Critique**.
 - **Suivi en direct** : étapes (scanners → sous-agents → validation → résumé), activité de chaque sous-agent (actions, tokens, dernière action) et journal horodaté, lus dans le flux `stream-json` de Claude Code.
-- **Historique** : chaque audit, et sous lui les runs de correctifs basés sur cet audit (modèle, durée, coût estimé, résultat). Les audits lancés en ligne de commande y figurent aussi, avec « modèle non enregistré ». Les runs lancés depuis l'interface sont gardés dans [`history/`](history/) : `meta.json` et une copie des résultats, le journal complet `events.jsonl` restant local.
-- Test sans consommer de quota : `AUDIT_UI_REPLAY=<journal.jsonl>` (et `AUDIT_UI_REPLAY_FIX` pour `/fix`) rejoue un journal enregistré au lieu d'appeler claude.
+- **Historique** : chaque audit, et sous lui les correctifs et critiques basés sur cet audit (modèle, durée, coût estimé, résultat). Les audits lancés en ligne de commande y figurent aussi, marqués « CLI ». Les runs lancés depuis l'interface sont gardés dans [`history/`](history/) : `meta.json` et une copie des résultats, le journal complet `events.jsonl` restant local.
+- Test sans consommer de quota : `AUDIT_UI_REPLAY=<journal.jsonl>` (`AUDIT_UI_REPLAY_FIX` pour `/fix`, `AUDIT_UI_REPLAY_CRITIQUE` pour `/critique`) rejoue un journal enregistré au lieu d'appeler claude.
 
 ## Architecture
 

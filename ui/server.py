@@ -10,10 +10,12 @@
   direct (scanners, sous-agents, validation) à partir du flux stream-json.
 - « Proposer des correctifs » lance `claude -p "/fix <dépôt>"` : l'agent fixer corrige une COPIE du projet
   (.fixes/<audit>/, un commit par finding) ; l'interface affiche les commits et leurs diffs. Le code réel n'est pas modifié.
+- « Critiquer l'audit » lance `claude -p "/critique <dépôt>"` : l'agent critic écrit results/<audit>/CRITIQUE.md.
 - Garde l'historique des audits dans history/<run>/ : meta.json + copie des résultats
   (le journal complet events.jsonl reste local, il est ignoré par git).
 
 Tests sans consommer de quota : AUDIT_UI_REPLAY=<journal stream-json> (et AUDIT_UI_REPLAY_FIX pour /fix)
+(et AUDIT_UI_REPLAY_CRITIQUE pour /critique)
 rejoue un journal au lieu de lancer claude ; AUDIT_UI_HISTORY=<dossier> isole l'historique.
 
 Importer un journal existant dans l'historique :
@@ -44,7 +46,10 @@ PROJECT_DIRS = {"projets": True, "target": False}  # dossier -> commité ?
 HISTORY = Path(os.environ.get("AUDIT_UI_HISTORY", ROOT / "history"))
 REPLAY = os.environ.get("AUDIT_UI_REPLAY")          # journal rejoué à la place de /audit
 REPLAY_FIX = os.environ.get("AUDIT_UI_REPLAY_FIX")  # journal rejoué à la place de /fix
-KINDS = {"audit": "/audit", "fix": "/fix"}
+REPLAY_CRITIQUE = os.environ.get("AUDIT_UI_REPLAY_CRITIQUE")  # journal rejoué à la place de /critique
+REPLAYS = {"audit": ("AUDIT_UI_REPLAY", REPLAY), "fix": ("AUDIT_UI_REPLAY_FIX", REPLAY_FIX),
+           "critique": ("AUDIT_UI_REPLAY_CRITIQUE", REPLAY_CRITIQUE)}
+KINDS = {"audit": "/audit", "fix": "/fix", "critique": "/critique"}
 MODELS = {"sonnet": "Sonnet (rapide, économe)", "opus": "Opus (plus précis, coûteux)"}
 SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "__pycache__", ".venv"}
 SNAPSHOT_FILES = ["REPORT.md", "executive_summary.md", "security.json", "a11y.json", "green.json"]
@@ -176,12 +181,19 @@ def describe(name: str, inp: dict) -> str:
     return name
 
 
-PHASE_KEYS = {"audit": ("scan", "agents", "report", "summary"), "fix": ("prepare", "agents", "finalize")}
+PHASE_KEYS = {"audit": ("scan", "agents", "report", "summary"), "fix": ("prepare", "agents", "finalize"),
+              "critique": ("agents", "critique")}
+
+
+def critique_note(text: str) -> str | None:
+    """Note de fiabilité de l'audit donnée par l'agent critic (« Note de fiabilité de l'audit : 7/10 »)."""
+    m = re.search(r"Note de fiabilité[^:\n]*:\s*(\d+(?:[.,]\d+)?)\s*/\s*10", text or "")
+    return m.group(1) if m else None
 
 
 def parse_run(events_path: Path, kind: str = "audit") -> dict:
     """Reconstitue le déroulement d'un run (/audit ou /fix) : étapes, sous-agents, événements, coût."""
-    phases = {k: "todo" for k in ("scan", "agents", "report", "summary", "prepare", "finalize")}
+    phases = {k: "todo" for k in ("scan", "agents", "report", "summary", "prepare", "finalize", "critique")}
     agents: dict[str, dict] = {}
     events: list[dict] = []
     watched: dict[str, str] = {}  # tool_use_id Bash/Write → étape
@@ -243,6 +255,9 @@ def parse_run(events_path: Path, kind: str = "audit") -> dict:
                     elif "report.py" in cmd and "--check" not in cmd and parent not in agents:
                         phases["report"] = "running"
                         watched[c["id"]] = "report"
+                    elif name == "Write" and str(inp.get("file_path", "")).endswith("CRITIQUE.md"):
+                        phases["critique"] = "running"
+                        watched[c["id"]] = "critique"
                     elif name == "Write" and "executive_summary" in inp.get("file_path", ""):
                         phases["summary"] = "running"
                         watched[c["id"]] = "summary"
@@ -361,6 +376,7 @@ def project_timeline(p: dict) -> dict:
             runs.append(r)
     audits = [r for r in runs if r["kind"] == "audit"]
     fixes = [r for r in runs if r["kind"] == "fix"]
+    crits = [r for r in runs if r["kind"] == "critique"]
 
     scanned = R.load_meta(p["audit"]).get("scanned_at")
     if scanned:
@@ -382,6 +398,12 @@ def project_timeline(p: dict) -> dict:
                     "fixes": fix_counts(fx["fixes"]), "model": fx.get("model")}
             fixes.append(curf)
         curf["current"] = True
+    crit = RESULTS / p["audit"] / "CRITIQUE.md"
+    if crit.exists():  # critique actuelle : le run pendant lequel CRITIQUE.md a été écrit
+        written = datetime.fromtimestamp(crit.stat().st_mtime, timezone.utc).isoformat()
+        curc = next((c for c in crits if c.get("status") == "done" and covers(c, written)), None)
+        if curc:
+            curc["current"] = True
 
     epoch = datetime.min.replace(tzinfo=timezone.utc)
     when = lambda r: parse_ts(r.get("started_at")) or epoch  # noqa: E731
@@ -389,7 +411,7 @@ def project_timeline(p: dict) -> dict:
     for a in audits:
         a["fix_runs"] = []
     orphans = []
-    for f in sorted(fixes, key=when, reverse=True):
+    for f in sorted(fixes + crits, key=when, reverse=True):
         base = None
         if f.get("based_on_scanned_at"):
             base = next((a for a in audits if covers(a, f["based_on_scanned_at"])), None)
@@ -406,10 +428,10 @@ def find_in_timeline(tl: dict, kind: str, pred) -> dict | None:
     for a in tl["audits"]:
         if kind == "audit" and pred(a):
             return a
-        for f in a["fix_runs"]:
-            if kind == "fix" and pred(f):
+        for f in a["fix_runs"]:  # correctifs et critiques basés sur cet audit
+            if f["kind"] == kind and pred(f):
                 return f
-    return next((f for f in tl["orphans"] if kind == "fix" and pred(f)), None)
+    return next((f for f in tl["orphans"] if f["kind"] == kind and pred(f)), None)
 
 
 def snapshot(audit: str, d: Path) -> dict | None:
@@ -454,6 +476,12 @@ def finalize(d: Path, exit_code: int | None, cancelled: bool, forced_status: str
         if src.is_dir():
             shutil.copytree(src, d / "fixes", dirs_exist_ok=True)
             meta["fixes"] = fix_counts((R.load_fixes(meta["audit"]) or {}).get("fixes", []))
+    if status in ("done", "interrupted") and kind == "critique":
+        src, started = RESULTS / meta["audit"] / "CRITIQUE.md", parse_ts(meta.get("started_at"))
+        if src.exists() and started and src.stat().st_mtime >= started.timestamp() - 5:  # écrite par ce run
+            (d / "results").mkdir(exist_ok=True)
+            shutil.copy2(src, d / "results" / "CRITIQUE.md")
+            meta["critique_note"] = critique_note(src.read_text(encoding="utf-8"))
     write_meta(d, meta)
     return meta
 
@@ -463,20 +491,20 @@ def start_run(project: dict, model: str, kind: str = "audit") -> dict:
         proc = CURRENT["proc"]
         if proc is not None and proc.poll() is None:
             raise RuntimeError(f"un audit est déjà en cours ({CURRENT['id']}) : un seul à la fois")
-        run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + project["audit"] + ("-fix" if kind == "fix" else "")
+        run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + project["audit"] + ("" if kind == "audit" else f"-{kind}")
         d = HISTORY / run_id
         d.mkdir(parents=True)
-        replay = REPLAY_FIX if kind == "fix" else REPLAY
+        replay = REPLAYS[kind][1]
         meta = {"id": run_id, "kind": kind, "project": project["path"], "audit": project["audit"], "model": model,
                 "replay": bool(replay), "started_at": now_iso(), "status": "running"}
-        if kind == "fix":  # les correctifs partent des findings de l'audit actuel
+        if kind != "audit":  # correctifs et critique partent de l'audit actuel
             meta["based_on_scanned_at"] = R.load_meta(project["audit"]).get("scanned_at")
         write_meta(d, meta)
         if replay:
             cmd = [sys.executable, str(UI / "replay.py"), replay]
-        elif REPLAY or REPLAY_FIX:
+        elif any(r for _, r in REPLAYS.values()):
             shutil.rmtree(d)
-            raise RuntimeError(f"mode rejeu : pas de journal à rejouer pour {KINDS[kind]} (AUDIT_UI_REPLAY{'_FIX' if kind == 'fix' else ''})")
+            raise RuntimeError(f"mode rejeu : pas de journal à rejouer pour {KINDS[kind]} ({REPLAYS[kind][0]})")
         else:
             if not shutil.which("claude"):
                 shutil.rmtree(d)
@@ -562,7 +590,7 @@ class Handler(BaseHTTPRequestHandler):
             if CURRENT["id"] and CURRENT["proc"] is not None and CURRENT["proc"].poll() is None:
                 running = read_meta(HISTORY / CURRENT["id"])
             return self.send(200, {"projects": list_projects(), "running": running, "models": MODELS,
-                                   "replay": bool(REPLAY or REPLAY_FIX)})
+                                   "replay": any(r for _, r in REPLAYS.values())})
         if path == "/api/runs":
             return self.send(200, list_runs())
         m = re.fullmatch(r"/api/projects/(.+)", path)
@@ -578,6 +606,7 @@ class Handler(BaseHTTPRequestHandler):
             p["timeline"] = project_timeline(p)
             p["current_audit"] = find_in_timeline(p["timeline"], "audit", lambda r: r.get("current"))
             p["current_fix"] = find_in_timeline(p["timeline"], "fix", lambda r: r.get("current"))
+            p["current_critique"] = find_in_timeline(p["timeline"], "critique", lambda r: r.get("current"))
             return self.send(200, p)
         if path == "/api/timeline":
             out = []
@@ -604,7 +633,7 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/runs/([^/]+)/report", path)
         if m:
             d = run_dir(m.group(1))
-            f = next((x for x in (d / "results" / "REPORT.md", d / "fixes" / "FIXES.md") if x.exists()), None) if d else None
+            f = next((x for x in (d / "results" / "REPORT.md", d / "fixes" / "FIXES.md", d / "results" / "CRITIQUE.md") if x.exists()), None) if d else None
             if not f:
                 return self.error(404, "pas de rapport pour ce run")
             return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
@@ -636,8 +665,8 @@ class Handler(BaseHTTPRequestHandler):
             if not project:
                 return self.error(400, "projet inconnu")
             if kind not in KINDS:
-                return self.error(400, "type de run inconnu (audit ou fix)")
-            if kind == "fix" and not project["last"]:
+                return self.error(400, f"type de run inconnu ({', '.join(KINDS)})")
+            if kind != "audit" and not (project["last"] or {}).get("has_report"):
                 return self.error(409, "ce projet n'a pas encore été audité : lance d'abord l'audit")
             if model not in MODELS:
                 return self.error(400, f"modèle inconnu (attendu : {', '.join(MODELS)})")
@@ -667,7 +696,7 @@ def main() -> int:
         if r.get("status") == "running":
             finalize(HISTORY / r["id"], None, False, "interrupted")
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    mode = " (mode rejeu : aucun appel à claude)" if REPLAY or REPLAY_FIX else ""
+    mode = " (mode rejeu : aucun appel à claude)" if any(r for _, r in REPLAYS.values()) else ""
     print(f"Interface d'audit : http://127.0.0.1:{args.port}{mode}", flush=True)
     try:
         srv.serve_forever()
