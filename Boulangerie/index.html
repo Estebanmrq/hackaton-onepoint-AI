@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Au Fournil des Lilas</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@100..900&family=Lobster&family=Roboto:wght@100;300;400;500;700;900&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+</head>
+<body>
+  <header>
+    <img src="img/logo.png" class="logo">
+    <h1>Au Fournil des Lilas</h1>
+    <p class="slogan">Pains au levain et viennoiseries depuis 1987</p>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img src="img/devanture.png" alt="La devanture de la boulangerie, rue des Lilas">
+    </section>
+
+    <section id="bienvenue">
+      <h4>Bienvenue</h4>
+      <p id="message-accueil"></p>
+      <p>Chaque matin, notre équipe pétrit à la main une dizaine de pains différents,
+        avec des farines de meuniers d'Île-de-France.</p>
+      <img src="img/separateur.svg" alt="" class="separateur">
+    </section>
+
+    <section id="horaires">
+      <h2>Nos horaires</h2>
+      <p id="statut-ouverture">Chargement…</p>
+      <ul id="liste-horaires"></ul>
+    </section>
+
+    <section id="commande">
+      <h2>Commander pour le lendemain</h2>
+      <p>Réservez votre pain avant 18h, il vous attend dès l'ouverture.</p>
+      <div class="bouton" onclick="ouvrirCommande()">Commander</div>
+      <div id="panneau-commande" hidden>
+        <p>Appelez-nous au 01 43 00 00 00 ou passez en boutique.</p>
+      </div>
+    </section>
+
+    <section id="newsletter">
+      <h2>La gazette du fournil</h2>
+      <form id="form-newsletter">
+        <input type="email" name="email" placeholder="Votre e-mail">
+        <button type="submit">S'inscrire</button>
+      </form>
+    </section>
+
+    <section id="plan">
+      <h2>Nous trouver</h2>
+      <div id="carte"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p class="mentions">© 2024 Au Fournil des Lilas · 12 rue des Lilas, 75019 Paris</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

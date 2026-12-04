@@ -1,0 +1,80 @@
+body {
+  margin: 0;
+  font-family: "Roboto", sans-serif;
+  color: #3a2a1a;
+  background: #fffaf2;
+}
+
+header {
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+h1 {
+  font-family: "Lobster", cursive;
+  font-size: 3rem;
+  margin: 0.5rem 0;
+}
+
+h2, h4 {
+  font-family: "Playfair Display", serif;
+}
+
+.logo {
+  width: 120px;
+}
+
+.slogan {
+  color: #c9bfb3;
+  font-style: italic;
+}
+
+.hero img {
+  width: 100%;
+  display: block;
+}
+
+section {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+.separateur {
+  display: block;
+  margin: 1rem auto;
+  width: 8rem;
+}
+
+.bouton {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  background: #8b4513;
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+input, button {
+  font: inherit;
+  padding: 0.5rem;
+}
+
+input:focus, button:focus {
+  outline: none;
+}
+
+#carte {
+  height: 300px;
+  background: #eee;
+}
+
+footer {
+  text-align: center;
+  padding: 1rem;
+}
+
+.mentions {
+  color: #d8d0c6;
+  font-size: 0.8rem;
+}
