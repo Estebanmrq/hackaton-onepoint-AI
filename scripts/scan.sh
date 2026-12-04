@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # scan.sh <chemin_du_depot>
 #
+# Variable optionnelle : AUDIT_MODEL="Gemini 3 Pro" (agent / modèle qui fait l'audit, texte libre).
+# Elle est enregistrée dans scan_meta.json, puis affichée par l'interface et dans le rapport.
+# Utile quand l'audit est lancé hors de l'interface (Gemini CLI, Antigravity, claude -p…).
+#
 # Lance les scanners déterministes sur le dépôt cible et écrit leurs sorties dans raw/<audit>/,
 # où <audit> est le nom du dossier cible (ex. audit-finale) :
 #   scan_meta.json        cible, date, commit, outils lancés / absents / en échec
@@ -299,11 +303,13 @@ tools_json="$(for t in trivy semgrep osv-scanner osv-api a11y-inventory green-in
     '{key: $n, value: {status: $s, version: (if $v == "" then null else $v end)}}'
 done | jq -s 'from_entries')"
 jq -n --arg audit "$AUDIT_NAME" --arg target "$TARGET_LABEL" --arg commit "$commit" --arg remote "$remote" \
-  --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson tools "$tools_json" \
+  --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson tools "$tools_json" --arg model "${AUDIT_MODEL:-}" \
   --argjson excluded "$(printf '%s\n' "${EXCLUDED_DIRS[@]}" | jq -R -s 'split("\n") | map(select(length > 0))')" \
   '{audit: $audit, target: $target, raw_dir: ("raw/" + $audit), results_dir: ("results/" + $audit), target_commit: (if $commit == "" then null else $commit end),
     target_remote: (if $remote == "" then null else $remote end),
-    scanned_at: $at, tools: $tools, excluded_dirs: $excluded}' > "$RAW/scan_meta.json"
+    scanned_at: $at, model: (if $model == "" then null else ($model | gsub("[[:cntrl:]]"; " ") | .[0:80]) end),
+    tools: $tools, excluded_dirs: $excluded}' > "$RAW/scan_meta.json"
+[ -n "${AUDIT_MODEL:-}" ] && info "agent / modèle enregistré : $AUDIT_MODEL"
 
 info "terminé → raw/$AUDIT_NAME/ ($(ls "$RAW" | tr '\n' ' '))"
 echo "AUDIT_NAME=$AUDIT_NAME"

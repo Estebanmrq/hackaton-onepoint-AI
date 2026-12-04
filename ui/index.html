@@ -279,7 +279,7 @@ function modelName(id, alias) {
 function modelBadge(r) {
   const name = r && modelName(r.model_id, r.model);
   return name ? `<span class="model" title="Modèle : ${esc(r.model_id || r.model)}">${esc(name)}</span>`
-    : `<span class="model unknown" title="Lancé hors de l'interface : le modèle n'est pas enregistré">modèle non enregistré</span>`;
+    : `<span class="model unknown" title="Lancé hors de l'interface sans AUDIT_MODEL : le modèle n'est pas enregistré">modèle non enregistré</span>`;
 }
 const originTag = (r) => (!r ? "" : r.origin === "cli" ? `<span class="tag">lancé en ligne de commande</span>` : r.origin === "import" ? `<span class="tag">importé</span>` : "");
 const kindBadge = (k) => `<span class="kind ${k === "fix" ? "fix" : "audit"}">${k === "fix" ? "Correctifs" : "Audit"}</span>`;
@@ -484,7 +484,8 @@ async function showHistory() {
     : `<p class="muted">Rien d'enregistré pour l'instant.</p>`;
   setMain(`<h2>Historique</h2>
     <p class="muted">Par projet, du plus récent au plus ancien : chaque <strong>audit</strong>, et en dessous les <strong>correctifs</strong> proposés à partir de cet audit.
-      Le modèle est indiqué pour chaque run lancé depuis l'interface ; il n'est pas enregistré pour les runs lancés en ligne de commande.</p>
+      Le modèle est indiqué pour chaque run lancé depuis l'interface. Pour un run lancé en ligne de commande (Gemini CLI, Antigravity, <code>claude -p</code>…),
+      il s'affiche si la variable <code>AUDIT_MODEL</code> était définie, par exemple <code>AUDIT_MODEL="Gemini 3 Pro"</code>.</p>
     ${body}<p class="muted small">${COST_NOTE}</p>`, "Historique");
 }
 

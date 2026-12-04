@@ -254,6 +254,7 @@ def render(audit: str, meta: dict, per_axe: dict, validator_name: str) -> str:
            "| | |", "|---|---|",
            f"| Cible | `{target}`" + (f" ({origin})" if origin else "") + " |",
            f"| Scan | {meta.get('scanned_at', '?')} |",
+           *([f"| Agent / modèle | {cell(meta['model'])} |"] if meta.get("model") else []),
            f"| Rapport généré | {datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')} |",
            f"| Findings retenus | **{len(all_valid)}**" + (f" ({n_rejected} rejetés par la validation, voir annexe)" if n_rejected else "") + " |",
            "", "## Résumé exécutif", ""]
