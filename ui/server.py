@@ -571,6 +571,9 @@ class Handler(BaseHTTPRequestHandler):
             if not p:
                 return self.error(404, "projet inconnu")
             p["last"] = audit_summary(p["audit"], with_findings=True)
+            crit = RESULTS / p["audit"] / "CRITIQUE.md"
+            if p["last"] and crit.exists():
+                p["last"]["critique_md"] = crit.read_text(encoding="utf-8")
             p["fixes"] = load_fixes(p["audit"], with_diffs=True)
             p["timeline"] = project_timeline(p)
             p["current_audit"] = find_in_timeline(p["timeline"], "audit", lambda r: r.get("current"))
@@ -611,11 +614,11 @@ class Handler(BaseHTTPRequestHandler):
             if not f.exists():
                 return self.error(404, "pas de correctifs")
             return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
-        m = re.fullmatch(r"/api/report/([A-Za-z0-9._-]+)", path)
+        m = re.fullmatch(r"/api/(report|critique)/([A-Za-z0-9._-]+)", path)
         if m:
-            f = RESULTS / m.group(1) / "REPORT.md"
+            f = RESULTS / m.group(2) / ("REPORT.md" if m.group(1) == "report" else "CRITIQUE.md")
             if not f.exists():
-                return self.error(404, "pas de rapport")
+                return self.error(404, f"pas de {m.group(1)}")
             return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
         self.error(404, "introuvable")
 

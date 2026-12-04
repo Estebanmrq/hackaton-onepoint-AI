@@ -85,6 +85,10 @@
   th { color: var(--muted); font-weight: 600; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .table-wrap { overflow-x: auto; margin-top: 14px; }
   .summary { line-height: 1.6; } .summary p { margin: 0 0 10px; } .summary > :last-child { margin-bottom: 0; }
+  .prose { line-height: 1.6; } .prose p { margin: 0 0 10px; } .prose ul { padding-left: 22px; margin: 0 0 10px; }
+  .prose h3 { margin: 26px 0 8px; } .prose h3:first-child { margin-top: 0; }
+  .prose h4 { font-size: 15px; margin: 18px 0 6px; } .prose h5 { font-size: 14px; margin: 14px 0 4px; }
+  .prose .table-wrap { margin: 6px 0 12px; } .prose td { vertical-align: top; }
   .foot { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
 
   details.item { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); margin: 8px 0; }
@@ -157,7 +161,6 @@ const PHASES = {
 const ST = { todo: ["○", "à venir"], running: ["◐", "en cours"], done: ["✓", "terminé"], failed: ["✕", "échec"], completed: ["✓", "terminé"] };
 const RUN_ST = { running: "En cours", done: "Terminé", failed: "Échec", cancelled: "Arrêté", interrupted: "Interrompu" };
 const VERIF = { verified: ["✓", "vérifié"], not_fixed: ["✕", "toujours signalé"], untested: ["○", "à relire"] };
-const TABS = { audit: "Dernier audit", fixes: "Correctifs", history: "Historique" };
 
 let state = { projects: [], running: null, models: {}, replay: false };
 let pollTimer = null;
@@ -179,13 +182,26 @@ function fmtDur(a, b) {
 }
 const fmtCost = (c) => (typeof c === "number" ? `≈ ${c.toFixed(2)} $` : "");
 function md(src) {
-  let html = "", list = null;
-  const close = () => { if (list) { html += `</${list}>`; list = null; } };
+  let html = "", list = null, table = null;
   const inline = (s) => s.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[\s(])_([^_]+)_(?=[\s).,;:]|$)/g, "$1<em>$2</em>");
-  for (const l of esc(src).split("\n")) {
+  const cells = (l) => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => inline(c.trim().replace(/\\\|/g, "|")));
+  const close = () => {
+    if (list) { html += `</${list}>`; list = null; }
+    if (table && table.length) {
+      const [head, ...rows] = table;
+      html += `<div class="table-wrap"><table><thead><tr>${head.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    }
+    table = null;
+  };
+  for (const l of esc(src).replace(/\r/g, "").split("\n")) {
     let m;
-    if ((m = l.match(/^\s*[-*] (.*)/))) { if (list !== "ul") { close(); html += "<ul>"; list = "ul"; } html += `<li>${inline(m[1])}</li>`; }
+    if (/^\s*\|.*\|\s*$/.test(l)) { if (!table) { close(); table = []; } if (!/^[\s|:-]+$/.test(l)) table.push(cells(l)); continue; }
+    if (table) close();
+    if ((m = l.match(/^(#{1,4}) (.*)/))) { close(); const h = Math.max(3, Math.min(5, m[1].length + 1)); html += `<h${h}>${inline(m[2])}</h${h}>`; }
+    else if ((m = l.match(/^&gt; ?(.*)/))) { close(); html += `<p class="muted">${inline(m[1])}</p>`; }
+    else if ((m = l.match(/^\s*[-*] (.*)/))) { if (list !== "ul") { close(); html += "<ul>"; list = "ul"; } html += `<li>${inline(m[1])}</li>`; }
     else if ((m = l.match(/^\s*\d+\. (.*)/))) { if (list !== "ol") { close(); html += "<ol>"; list = "ol"; } html += `<li>${inline(m[1])}</li>`; }
     else { close(); if (l.trim()) html += `<p>${inline(l)}</p>`; }
   }
@@ -272,7 +288,7 @@ document.addEventListener("visibilitychange", () => { managePolling(); if (docum
 function parseHash() {
   const h = location.hash;
   let m;
-  if ((m = h.match(/^#\/p\/([^/]+)(?:\/(audit|fixes|history)(?:\/([A-Za-z0-9-]+))?)?$/)))
+  if ((m = h.match(/^#\/p\/([^/]+)(?:\/(audit|fixes|critique|history)(?:\/([A-Za-z0-9-]+))?)?$/)))
     return { view: "project", path: decodeURIComponent(m[1]), tab: m[2] || "audit", focus: m[3] || null };
   if ((m = h.match(/^#\/run\/(.+)/))) return { view: "run", id: decodeURIComponent(m[1]) };
   if (h === "#/history") return { view: "history" };
@@ -314,7 +330,10 @@ async function showProject(path, tab, focus) {
     : !last ? "Les correctifs partent d'un audit : lance d'abord l'audit." : "";
   const models = Object.entries(state.models).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   const nHist = p.timeline.audits.reduce((n, a) => n + 1 + a.fix_runs.length, 0) + p.timeline.orphans.length;
-  const count = { audit: last ? last.total : null, fixes: fx ? fx.fixes.length : null, history: nHist || null };
+  const note = critiqueNote(last && last.critique_md);
+  const tabs = [["audit", "Dernier audit", last ? last.total : null], ["fixes", "Correctifs", fx ? fx.fixes.length : null]];
+  if ((last && last.critique_md) || tab === "critique") tabs.push(["critique", "Critique", note ? `${note}/10` : null]);
+  tabs.push(["history", "Historique", nHist || null]);
 
   let html = `<div class="head"><h2>${esc(p.name)}</h2>
       ${p.description ? `<p class="muted small" title="${esc(p.path)}">${esc(p.description)}</p>` : ""}</div>
@@ -326,9 +345,10 @@ async function showProject(path, tab, focus) {
     </div>`;
   if (mine) html += `<section aria-labelledby="live-title"><h3 id="live-title">${state.running.kind === "fix" ? "Correctifs en cours" : "Audit en cours"}</h3>
     <div id="live" data-id="${esc(state.running.id)}"><p class="muted">Chargement…</p></div></section>`;
-  html += `<nav class="tabs" aria-label="Sections du projet">${Object.entries(TABS).map(([k, l]) =>
-    `<a href="${projUrl(p.path, k)}"${k === tab ? ' aria-current="page"' : ""}>${l}${count[k] !== null ? ` <span class="count">(${count[k]})</span>` : ""}</a>`).join("")}</nav>`;
+  html += `<nav class="tabs" aria-label="Sections du projet">${tabs.map(([k, l, n]) =>
+    `<a href="${projUrl(p.path, k)}"${k === tab ? ' aria-current="page"' : ""}>${l}${n !== null ? ` <span class="count">(${n})</span>` : ""}</a>`).join("")}</nav>`;
   if (tab === "fixes") html += renderFixesTab(p, auditAt, focus);
+  else if (tab === "critique") html += renderCritiqueTab(p, auditAt, note);
   else if (tab === "history") html += renderTimeline(p.timeline);
   else html += renderAuditTab(p, auditAt);
   setMain(html, p.name);
@@ -429,6 +449,22 @@ function renderFixesTab(p, auditAt, focus) {
     <p class="foot" style="margin:-6px 0 12px">${[c.verified && `${c.verified} vérifié(s) par un outil`, c.not_fixed && `${c.not_fixed} toujours signalé(s)`, c.untested && `${c.untested} à relire`].filter(Boolean).join(", ")}
       · écrits sur une copie : le projet n'est pas modifié</p>
     ${items}`;
+}
+
+// ------------------------------------------------------------------ onglet « Critique » (CRITIQUE.md, agent critic)
+function critiqueNote(src) {
+  const m = /Note de fiabilité[^:\n]*:\s*(\d+(?:[.,]\d+)?)\s*\/\s*10/.exec(src || "");
+  return m ? m[1] : null;
+}
+function renderCritiqueTab(p, auditAt, note) {
+  const src = p.last && p.last.critique_md;
+  if (!src) return `<div class="card empty"><p>Pas de critique pour cet audit.</p><p class="small">En ligne de commande : <code>/critique ${esc(p.path)}</code></p></div>`;
+  const start = src.search(/^## /m);  // le titre et l'avertissement sont remplacés par l'en-tête ci-dessous
+  return `<div class="panel-head"><strong>Contre-expertise de l'audit du ${fmtDate(auditAt)}</strong>
+      ${note ? `<span class="model">fiabilité de l'audit : ${esc(note)}/10</span>` : ""}
+      <span class="muted small">par l'agent critic : choix techniques du projet, puis faux positifs et angles morts de l'audit</span>
+      <span class="links"><a href="/api/critique/${encodeURIComponent(p.last.audit)}" target="_blank" rel="noopener">CRITIQUE.md</a></span></div>
+    <section class="card prose" aria-label="Critique">${md(start > 0 ? src.slice(start) : src)}</section>`;
 }
 
 // ------------------------------------------------------------------ historique : audits, et sous chacun ses correctifs
