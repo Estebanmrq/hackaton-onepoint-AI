@@ -173,12 +173,19 @@ const RUN_ST = { running: "En cours", done: "Terminé", failed: "Échec", cancel
 const VERIF = { verified: ["✓", "vérifié"], not_fixed: ["✕", "toujours signalé"], untested: ["○", "à relire"] };
 
 let state = { projects: [], running: null, models: {}, replay: false };
+// Version statique (GitHub Pages, scripts/build_site.py) : l'API est figée en fichiers, rien ne se lance.
+const STATIC = !!window.STATIC_SITE;
+function u(path) {
+  if (!STATIC) return path;
+  const d = decodeURIComponent(path).replace(/^\//, "");
+  return d + (/^api\/(report|fixes|critique|compare)\/|\/report$/.test(d) ? ".txt" : ".json");
+}
 let pollTimer = null;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function api(path, opts) {
-  const r = await fetch(path, opts);
+  const r = await fetch(u(path), opts);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
   return j;
@@ -253,6 +260,11 @@ async function loadState() {
 }
 function renderStatus() {
   const el = $("#status"), r = state.running;
+  if (STATIC) {
+    const g = state.static || {};
+    el.innerHTML = `<span class="tag" title="Publiée depuis main${g.commit ? ` (commit ${esc(g.commit)})` : ""}">lecture seule · données du ${fmtDate(g.generated_at)}</span>`;
+    return;
+  }
   if (!r) { el.innerHTML = state.replay ? `<span class="tag">mode rejeu : rien n'est réellement lancé</span>` : ""; return; }
   el.innerHTML = `<span class="pulse" aria-hidden="true">●</span> <a href="#/run/${encodeURIComponent(r.id)}">${KIND[r.kind] || KIND.audit} en cours : ${esc(r.project.split("/").pop())}</a>
     <span class="muted">${esc(modelName(r.model_id, r.model) || "")} · ${fmtDur(r.started_at)}</span>`;
@@ -367,13 +379,13 @@ async function showProject(path, tab, focus) {
 
   let html = `<div class="head"><h2>${esc(p.name)}</h2>
       ${p.description ? `<p class="muted small" title="${esc(p.path)}">${esc(p.description)}</p>` : ""}</div>
-    <div class="toolbar" role="group" aria-label="Lancer">
+    ${STATIC ? `<p class="notice">Version en lecture seule, publiée depuis la branche <code>main</code>. Pour lancer un audit, des correctifs, une critique ou une comparaison : cloner le dépôt et lancer l'interface locale (<code>uv run ui/server.py</code>).</p>` : `<div class="toolbar" role="group" aria-label="Lancer">
       <label>Modèle <select id="model">${models}</select></label>
       <button class="${last ? "" : "primary"}" id="launch" ${busy ? "disabled" : ""}>Lancer un audit</button>
       <button class="${last && !fx ? "primary" : ""}" id="launch-fix" ${busy || !last ? "disabled" : ""} ${hint ? 'aria-describedby="launch-hint"' : ""}>Proposer des correctifs</button>
       <button class="${last && fx && !crit ? "primary" : ""}" id="launch-critique" ${busy || !last ? "disabled" : ""} ${hint ? 'aria-describedby="launch-hint"' : ""}>Critiquer l'audit</button>
       ${hint ? `<span class="hint" id="launch-hint">${hint}</span>` : ""}
-    </div>`;
+    </div>`}`;
   if (mine) html += `<section aria-labelledby="live-title"><h3 id="live-title">${KIND[state.running.kind] || KIND.audit} en cours</h3>
     <div id="live" data-id="${esc(state.running.id)}"><p class="muted">Chargement…</p></div></section>`;
   html += `<nav class="tabs" aria-label="Sections du projet">${tabs.map(([k, l, n]) =>
@@ -385,9 +397,11 @@ async function showProject(path, tab, focus) {
   setMain(html, p.name);
 
   const ctx = { hasFixes: !!fx, hasCritique: crit, auditAt };
-  $("#launch").addEventListener("click", () => launch(p.path, "audit", ctx));
-  $("#launch-fix").addEventListener("click", () => launch(p.path, "fix", ctx));
-  $("#launch-critique").addEventListener("click", () => launch(p.path, "critique", ctx));
+  if (!STATIC) {
+    $("#launch").addEventListener("click", () => launch(p.path, "audit", ctx));
+    $("#launch-fix").addEventListener("click", () => launch(p.path, "fix", ctx));
+    $("#launch-critique").addEventListener("click", () => launch(p.path, "critique", ctx));
+  }
   const lc = document.getElementById("launch-compare");
   if (lc) lc.addEventListener("click", () => launch(p.path, "compare", { ...ctx, nAudits: p.timeline.audits.length, nFixes: fixRunsOf(p.timeline).length }));
   if (mine) poll();
@@ -410,8 +424,8 @@ function renderAuditTab(p, auditAt) {
   const newer = p.timeline.audits.find((a) => !a.current && new Date(a.started_at) - new Date(auditAt) > 5000 && a.status === "done");
   const tools = Object.entries(last.tools || {}).map(([n, t]) => `${t.status === "ok" ? "✓" : t.status === "missing" ? "✕" : "–"} ${esc(n)}`).join(" · ");
   return `<div class="panel-head"><strong>Audit du ${fmtDate(auditAt)}</strong> ${runBy(ca)} ${countChips(last.counts)}
-      <span class="links">${ca && ca.id && ca.origin !== "cli" ? `<a href="#/run/${encodeURIComponent(ca.id)}">déroulé</a>` : ""}
-      ${last.has_report ? `<a href="/api/report/${encodeURIComponent(last.audit)}" target="_blank" rel="noopener">REPORT.md</a>` : ""}</span></div>
+      <span class="links">${!STATIC && ca && ca.id && ca.origin !== "cli" ? `<a href="#/run/${encodeURIComponent(ca.id)}">déroulé</a>` : ""}
+      ${last.has_report ? `<a href="${u(`/api/report/${encodeURIComponent(last.audit)}`)}" target="_blank" rel="noopener">REPORT.md</a>` : ""}</span></div>
     ${newer ? `<p class="notice">Audit rétabli depuis l'historique : il existe un audit plus récent, du ${fmtDate(newer.started_at)} (onglet Historique).</p>` : ""}
     ${last.summary_md ? `<section class="card summary" aria-label="Résumé exécutif">${md(last.summary_md)}</section>` : ""}
     <div class="table-wrap"><table>
@@ -481,8 +495,8 @@ function renderFixesTab(p, auditAt, focus) {
       ${renderDiff(f.diff_text, f.finding_id)}</div></details>`).join("");
   return `<div class="panel-head"><strong>${fx.fixes.length} correctifs du ${fmtDate(cf ? cf.started_at : fx.created_at)}</strong> ${runBy(cf)}
       <span class="muted small">à partir de l'audit du ${fmtDate(base)}</span>
-      <span class="links">${cf && cf.id && cf.origin !== "cli" ? `<a href="#/run/${encodeURIComponent(cf.id)}">déroulé</a>` : ""}
-      <a href="/api/fixes/${encodeURIComponent(fx.audit)}" target="_blank" rel="noopener">FIXES.md</a></span></div>
+      <span class="links">${!STATIC && cf && cf.id && cf.origin !== "cli" ? `<a href="#/run/${encodeURIComponent(cf.id)}">déroulé</a>` : ""}
+      <a href="${u(`/api/fixes/${encodeURIComponent(fx.audit)}`)}" target="_blank" rel="noopener">FIXES.md</a></span></div>
     <p class="foot" style="margin:-6px 0 12px">${[c.verified && `${c.verified} vérifié(s) par un outil`, c.not_fixed && `${c.not_fixed} toujours signalé(s)`, c.untested && `${c.untested} à relire`].filter(Boolean).join(", ")}
       · écrits sur une copie : le projet n'est pas modifié</p>
     ${items}`;
@@ -507,8 +521,8 @@ function renderCritiqueTab(p, auditAt, note) {
   return `<div class="panel-head"><strong>Contre-expertise de l'audit du ${fmtDate(about)}</strong>
 ${runBy(cc)} ${note ? `<span class="model">fiabilité de l'audit : ${esc(note)}/10</span>` : ""}
       ${fixNote(src) ? `<span class="model">correctifs : ${esc(fixNote(src))}/10</span>` : ""}
-      <span class="links">${cc && cc.id && cc.origin !== "cli" ? `<a href="#/run/${encodeURIComponent(cc.id)}">déroulé</a>` : ""}
-      <a href="/api/critique/${encodeURIComponent(p.last.audit)}" target="_blank" rel="noopener">CRITIQUE.md</a></span></div>
+      <span class="links">${!STATIC && cc && cc.id && cc.origin !== "cli" ? `<a href="#/run/${encodeURIComponent(cc.id)}">déroulé</a>` : ""}
+      <a href="${u(`/api/critique/${encodeURIComponent(p.last.audit)}`)}" target="_blank" rel="noopener">CRITIQUE.md</a></span></div>
     ${stale ? `<p class="notice">Cette critique porte sur l'audit du ${fmtDate(about)}, pas sur le dernier audit (${fmtDate(auditAt)}). « Critiquer l'audit » pour critiquer le dernier.</p>` : ""}
     <section class="card prose" aria-label="Critique">${md(start > 0 ? src.slice(start) : src)}</section>`;
 }
@@ -524,21 +538,21 @@ function candidateName(tl, id) {
 function renderHistoryTab(p, busy) {
   const tl = p.timeline, cmp = p.comparison, data = cmp && cmp.data;
   const canCompare = tl.audits.length >= 2 || fixRunsOf(tl).length >= 2;
-  const btn = canCompare ? `<button id="launch-compare" ${busy ? "disabled" : ""}>${cmp ? "Recomparer" : "Comparer et choisir le meilleur"}</button>` : "";
+  const btn = canCompare && !STATIC ? `<button id="launch-compare" ${busy ? "disabled" : ""}>${cmp ? "Recomparer" : "Comparer et choisir le meilleur"}</button>` : "";
   let head = "";
   if (cmp) {
     const ids = new Set([...((data && data.audits) || []), ...((data && data.fixes) || [])].map((r) => r.id));
     const newer = [...tl.audits, ...fixRunsOf(tl)].filter((r) => r.id && !ids.has(r.id)).length;
     head = `<section class="card compare-card" aria-labelledby="cmp-title">
       <div class="panel-head" style="margin:0"><strong id="cmp-title">Comparaison du ${fmtDate(cmp.at)}</strong> ${runBy(cmp.run)}
-        <span class="links">${cmp.run && cmp.run.id ? `<a href="#/run/${encodeURIComponent(cmp.run.id)}">déroulé</a>` : ""}
-        <a href="/api/compare/${encodeURIComponent(p.audit)}" target="_blank" rel="noopener">COMPARAISON.md</a></span></div>
+        <span class="links">${!STATIC && cmp.run && cmp.run.id ? `<a href="#/run/${encodeURIComponent(cmp.run.id)}">déroulé</a>` : ""}
+        <a href="${u(`/api/compare/${encodeURIComponent(p.audit)}`)}" target="_blank" rel="noopener">COMPARAISON.md</a></span></div>
       ${data && data.best_audit ? `<p><span class="best">★ Meilleur audit</span> ${candidateName(tl, data.best_audit)} : ${esc(data.best_audit_reason || "")}</p>` : ""}
       ${data && data.best_fix ? `<p><span class="best">★ Meilleurs correctifs</span> ${candidateName(tl, data.best_fix)} : ${esc(data.best_fix_reason || "")}</p>` : ""}
       ${newer ? `<p class="foot">${newer} run(s) plus récent(s) ne sont pas dans cette comparaison.</p>` : ""}
       <details><summary>Détail : vérifications dans le code et classement</summary><div class="prose" style="margin-top:10px">${md(cmp.md.slice(Math.max(0, cmp.md.search(/^## /m))))}</div></details>
       <p style="margin-top:10px">${btn}</p></section>`;
-  } else if (canCompare) {
+  } else if (canCompare && !STATIC) {
     head = `<div class="toolbar" style="margin-bottom:14px"><span class="hint">Plusieurs audits ou correctifs pour ce projet : l'agent arbitre peut vérifier ce qui les départage et désigner le meilleur.</span> ${btn}</div>`;
   }
   return head + renderTimeline(tl, data);
@@ -551,11 +565,11 @@ function runRow(r, cmp) {
     : r.kind === "critique" ? [r.critique_note && `audit ${esc(r.critique_note)}/10`, r.critique_fix_note && `correctifs ${esc(r.critique_fix_note)}/10`].filter(Boolean).join(" · ")
     : (r.counts ? countChips(r.counts) : "");
   const links = [];
-  if (r.id && r.origin !== "cli") links.push(`<a href="#/run/${encodeURIComponent(r.id)}">déroulé</a>`);
+  if (!STATIC && r.id && r.origin !== "cli") links.push(`<a href="#/run/${encodeURIComponent(r.id)}">déroulé</a>`);
   if (r.current) links.push(`<a href="${projUrl(r.project, TAB_OF[r.kind] || "audit")}">voir</a>`);
-  if (r.kind === "audit" && !r.current && r.id && r.status !== "running")
+  if (!STATIC && r.kind === "audit" && !r.current && r.id && r.status !== "running")
     links.push(`<button type="button" class="small" data-restore="${esc(r.id)}" data-at="${esc(r.scanned_at || r.started_at)}" data-project="${esc(r.project)}">Rétablir</button>`);
-  else if (r.id && (r.counts || r.fixes || r.critique_note)) links.push(`<a href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" rel="noopener">${REPORT_OF[r.kind] || REPORT_OF.audit}</a>`);
+  else if (r.id && (r.counts || r.fixes || r.critique_note)) links.push(`<a href="${u(`/api/runs/${encodeURIComponent(r.id)}/report`)}" target="_blank" rel="noopener">${REPORT_OF[r.kind] || REPORT_OF.audit}</a>`);
   const ranked = cmp && r.id && [...(cmp.audits || []), ...(cmp.fixes || [])].find((x) => x.id === r.id);
   const best = cmp && r.id && (cmp.best_audit === r.id || cmp.best_fix === r.id);
   return `<div class="tl-row">${kindBadge(r.kind)} <strong>${fmtDate(r.started_at)}</strong> ${runBy(r)}
@@ -584,7 +598,7 @@ async function showRun(id) {
   const run = await api(`/api/runs/${encodeURIComponent(id)}`);
   const m = run.meta, kind = m.kind || "audit";
   const ctx = kind !== "audit" && kind !== "compare" && m.based_on ? `<p class="muted small" style="margin:4px 0 0">À partir de l'audit du ${fmtDate(m.based_on.at)}
-    ${m.based_on.id ? `(<a href="#/run/${encodeURIComponent(m.based_on.id)}">déroulé</a>)` : ""}</p>` : "";
+    ${!STATIC && m.based_on.id ? `(<a href="#/run/${encodeURIComponent(m.based_on.id)}">déroulé</a>)` : ""}</p>` : "";
   setMain(`<p style="margin:0 0 8px"><a href="${projUrl(m.project, TAB_OF[kind] || "audit")}">← ${esc(m.project.split("/").pop())}</a></p>
     <h2>${kindBadge(kind)} ${esc(m.project.split("/").pop())} · ${fmtDate(m.started_at)}</h2>${ctx}
     <div id="live" data-id="${esc(id)}"></div>`, KIND[kind] || KIND.audit);
@@ -606,12 +620,12 @@ function renderRunInto(el, run) {
   const events = run.events.length ? run.events.map((e) => `<li class="${e.kind}"><time>${fmtTime(e.ts)}</time><span class="who">${esc(WHO[e.who] || e.who)}</span><span>${inl(e.text)}</span></li>`).join("")
     : `<li><span></span><span></span><span class="muted">${m.imported ? "Journal non disponible." : "En attente des premiers événements…"}</span></li>`;
   const links = [];
-  if (m.counts) links.push(`<a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">REPORT.md</a>`);
+  if (m.counts) links.push(`<a href="${u(`/api/runs/${encodeURIComponent(m.id)}/report`)}" target="_blank" rel="noopener">REPORT.md</a>`);
   if (m.fixes && m.current) links.push(`<a href="${projUrl(m.project, "fixes")}">voir les diffs</a>`);
-  if (m.fixes) links.push(`<a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">FIXES.md</a>`);
+  if (m.fixes) links.push(`<a href="${u(`/api/runs/${encodeURIComponent(m.id)}/report`)}" target="_blank" rel="noopener">FIXES.md</a>`);
   if (m.critique_note && m.current) links.push(`<a href="${projUrl(m.project, "critique")}">voir la critique</a>`);
-  if (m.comparison) links.push(`<a href="${projUrl(m.project, "history")}">voir le verdict</a>`, `<a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">COMPARAISON.md</a>`);
-  if (m.critique_note) links.push(`<a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">CRITIQUE.md</a>`);
+  if (m.comparison) links.push(`<a href="${projUrl(m.project, "history")}">voir le verdict</a>`, `<a href="${u(`/api/runs/${encodeURIComponent(m.id)}/report`)}" target="_blank" rel="noopener">COMPARAISON.md</a>`);
+  if (m.critique_note) links.push(`<a href="${u(`/api/runs/${encodeURIComponent(m.id)}/report`)}" target="_blank" rel="noopener">CRITIQUE.md</a>`);
   el.innerHTML = `
     <div class="row small" style="margin-top:12px"><strong>${esc(RUN_ST[m.status] || m.status)}</strong>
       <span>${running ? fmtDur(m.started_at) : fmtDur(m.started_at, m.ended_at)}</span>

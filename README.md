@@ -3,6 +3,8 @@
 `/audit <dépôt>` audite un dépôt de code sur trois axes et produit un rapport par dépôt, `results/<dépôt>/REPORT.md` :
 résumé exécutif, compteurs par axe et par gravité, top 10 tous axes, puis le détail. Chaque finding indique son fichier et sa ligne, une **preuve**, sa gravité, sa **source** (outil ou `llm`), sa **confiance** et une remédiation.
 
+**Voir les résultats en ligne, sans rien installer : https://estebanmrq.github.io/hackaton-onepoint-AI/** : l'interface en lecture seule (audits, correctifs, critiques, historique), régénérée à chaque push sur `main` (`scripts/build_site.py`, `.github/workflows/pages.yml`).
+
 | Rapport | Critique (`/critique`) | |
 |---|---|---|
 | **[`results/audit-finale/REPORT.md`](results/audit-finale/REPORT.md)** | [CRITIQUE.md](results/audit-finale/CRITIQUE.md) | dépôt de référence (obligatoire) |
