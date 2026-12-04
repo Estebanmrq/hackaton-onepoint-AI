@@ -1,9 +1,12 @@
 # Agent d'audit Claude Code : sécurité · accessibilité · green IT
 
+<h2 align="center"><a href="https://estebanmrq.github.io/hackaton-onepoint-AI/">→ Voir les résultats en ligne</a></h2>
+<p align="center"><a href="https://estebanmrq.github.io/hackaton-onepoint-AI/"><b>estebanmrq.github.io/hackaton-onepoint-AI</b></a><br>
+L'interface en lecture seule, rien à installer : audits, correctifs et leurs diffs, critiques, comparaisons et historique de chaque dépôt.<br>
+Régénérée à chaque push sur <code>main</code>.</p>
+
 `/audit <dépôt>` audite un dépôt de code sur trois axes et produit un rapport par dépôt, `results/<dépôt>/REPORT.md` :
 résumé exécutif, compteurs par axe et par gravité, top 10 tous axes, puis le détail. Chaque finding indique son fichier et sa ligne, une **preuve**, sa gravité, sa **source** (outil ou `llm`), sa **confiance** et une remédiation.
-
-**Voir les résultats en ligne, sans rien installer : https://estebanmrq.github.io/hackaton-onepoint-AI/** : l'interface en lecture seule (audits, correctifs, critiques, historique), régénérée à chaque push sur `main` (`scripts/build_site.py`, `.github/workflows/pages.yml`).
 
 | Rapport | Critique (`/critique`) | |
 |---|---|---|
@@ -12,7 +15,67 @@ résumé exécutif, compteurs par axe et par gravité, top 10 tous axes, puis le
 | [`results/04-poseeeee-au-spa/REPORT.md`](results/04-poseeeee-au-spa/REPORT.md) | [CRITIQUE.md](results/04-poseeeee-au-spa/CRITIQUE.md) | SPA React, CI GitHub Actions |
 | [`results/README.md`](results/README.md) | | index de tous les audits, dont les autres dépôts fournis et OWASP NodeGoat |
 
-Chaque `CRITIQUE.md` est une contre-expertise par l'agent `critic` : il critique les choix techniques du projet et conteste l'audit lui-même (faux positifs, gravités, angles morts) ainsi que les correctifs proposés. Voir [Contre-expertise](#contre-expertise-critique).
+## Notre démarche
+
+### Outils d'analyse statique + intelligence des modèles
+
+Un scanner est fiable et reproductible, mais bruyant et aveugle au contexte : il ne sait pas si une CVE est atteignable, et il ne voit presque rien en accessibilité ou en écoconception. Un LLM seul comprend le code, mais il peut inventer : une version vulnérable « de mémoire », une ligne qui n'existe pas. Nous avons donc séparé les rôles :
+
+- **les outils trouvent les faits** : CVE des dépendances, secrets, motifs SAST, inventaire des pages et des assets ;
+- **les agents jugent** : ils trient, écartent les faux positifs, vérifient l'exploitabilité dans le code, et couvrent ce que les outils ne voient pas (WCAG, écoconception, logique métier) ;
+- **du code vérifie les agents** : chaque finding est validé (schéma, fichier et ligne qui existent, preuve, règle de confiance), et les compteurs sont calculés par un script, pas par le LLM.
+
+Ensuite, nous ne nous arrêtons pas au rapport : on propose des correctifs vérifiés, on fait critiquer l'audit et les correctifs par un autre agent, et on compare les audits produits par **plusieurs modèles** pour garder le meilleur.
+
+### Le pipeline
+
+```mermaid
+flowchart TD
+    T["Dépôt cible<br/>(jamais modifié)"] --> S
+    subgraph P1 ["1 · Analyse statique"]
+        S["scripts/scan.sh<br/>Trivy · Semgrep · OSV-Scanner · API OSV<br/>inventaires a11y et green"]
+    end
+    subgraph P2 ["2 · Agents en parallèle"]
+        SEC["security<br/>tri CVE et SAST, exploitabilité, revue du code"]
+        A11Y["a11y<br/>WCAG / RGAA sur les gabarits"]
+        GR["green<br/>écoconception, règles creedengo"]
+    end
+    S --> SEC & A11Y & GR
+    subgraph P3 ["3 · Validation par du code"]
+        V["scripts/report.py<br/>schéma, fichier et ligne existent, compteurs, top 10"]
+    end
+    SEC & A11Y & GR --> V
+    V --> REP["REPORT.md"]
+    REP --> FIX["4 · /fix : agent fixer<br/>copie jetable, un commit par finding,<br/>diff vérifié par Semgrep ou l'API OSV"]
+    REP --> CRI["5 · /critique : agent critic<br/>conteste le projet, l'audit et les correctifs"]
+    FIX --> CRI
+    REP & FIX & CRI --> H[("history/<br/>audits et correctifs de plusieurs modèles")]
+    H --> CMP["6 · /compare : agent arbitre<br/>métriques + vérification dans le code<br/>→ meilleur audit, meilleurs correctifs"]
+```
+
+1. **Analyse statique** (`scripts/scan.sh`, sans LLM) : Trivy (dépendances, secrets), Semgrep (SAST), OSV-Scanner, l'API OSV quand il n'y a pas de lockfile, et l'inventaire des fichiers d'interface et des assets. Les sorties brutes vont dans `raw/<dépôt>/`.
+2. **Trois agents spécialisés en parallèle** : `security`, `a11y` et `green` partent des sorties d'outils, lisent le code ciblé et écrivent `results/<dépôt>/<axe>.json` au format de [`schema/finding.json`](schema/finding.json). Chaque finding porte sa source et sa confiance : un finding vu seulement par le LLM ne peut jamais être `confirmed`.
+3. **Rapport validé par du code** : `scripts/report.py` rejette tout finding dont le fichier n'existe pas ou dont la ligne dépasse la fin du fichier, puis calcule compteurs et top 10, et produit `REPORT.md`.
+4. **Correctifs proposés** (`/fix`) : l'agent `fixer` corrige les findings les plus graves **sans jamais toucher au vrai code**. `scripts/fix.sh` copie le projet dans `.fixes/<dépôt>/`, un dépôt git jetable : la branche `audit` fige l'état audité, la branche `fix/<dépôt>` reçoit **un commit par finding**. Chaque commit est exporté en `.diff` dans `results/<dépôt>/fixes/` et **vérifié par un outil** quand c'est possible (Semgrep relancé : la règle ne doit plus sortir ; API OSV : la nouvelle version n'est plus vulnérable). Sinon, il est marqué « à relire ».
+5. **Contre-expertise** (`/critique`) : un autre agent, `critic`, avec son propre contexte et éventuellement un autre modèle, joue l'avocat du diable. Il critique les choix techniques du projet, puis l'audit (faux positifs, gravités, angles morts, note sur 10) et les correctifs (verdict par diff, note sur 10), avec les mêmes règles de preuve.
+6. **Comparaison** (`/compare`) : chaque audit est archivé dans `history/` avec son modèle, ses correctifs et sa critique. `scripts/compare.py` calcule des métriques sans LLM (findings uniques, findings graves manqués, findings rejetés), puis l'agent `arbitre` vérifie dans le code ceux qui départagent et désigne le meilleur audit et les meilleurs correctifs. Le bouton **Rétablir** de l'interface en refait l'audit actuel.
+
+### Plusieurs modèles, un seul contrat
+
+Le contrat est dans des fichiers, pas dans un modèle : [`schema/`](schema/) (format d'un finding), `scripts/scan.sh` (entrées), `scripts/report.py` (validation). Tout agent qui le respecte produit un audit comparable. Nous avons audité les mêmes dépôts avec **Claude Opus 5.5 et Sonnet 5.5, Gemini (via Antigravity) et Codex** : l'historique les garde tous, avec le modèle de chacun, et l'arbitre les départage. Plus de findings ne veut pas dire meilleur audit : ce qui compte, ce sont les findings que les autres n'ont pas, et s'ils sont vrais.
+
+### Claude Code comme harness
+
+Le pipeline est un projet [Claude Code](https://docs.claude.com/claude-code), sans framework maison : il repose sur les mécanismes standards de Claude Code et en suit les règles.
+
+| Mécanisme Claude Code | Chez nous |
+|---|---|
+| Commandes `.claude/commands/*.md` | Les orchestrateurs `/audit`, `/fix`, `/critique` et `/compare` : étapes, scripts à lancer, validation, relance en cas d'erreur |
+| Sous-agents `.claude/agents/*.md` | `security`, `a11y`, `green`, `fixer`, `critic`, `arbitre` : chacun son contexte, sa consigne et des outils limités (`Read`, `Grep`, `Glob`, `Bash`, `Write`, et `Edit` pour le seul `fixer`). Les trois auditeurs sont lancés en parallèle. |
+| `CLAUDE.md` | Les règles communes à l'orchestrateur et aux agents : contrat de sortie, confiance, preuve obligatoire, périmètre, 15 findings au plus par axe |
+| `.claude/settings.json` | Les permissions, en liste blanche : seules les commandes du pipeline sont autorisées, et l'écriture dans `projets/` et `target/` est interdite. C'est ce qui permet `claude -p "/audit …"` de bout en bout sans confirmation, et qui garantit que le code audité n'est jamais modifié. |
+| `claude -p --output-format stream-json` | Le mode non interactif. L'interface web lit ce flux pour le suivi en direct : étapes, activité des sous-agents, coût. |
+| `--model` | Le choix du modèle (Sonnet ou Opus), depuis l'interface ou la ligne de commande |
 
 ## En bref : le sujet, point par point
 
@@ -108,6 +171,9 @@ Plus de findings ne veut pas dire meilleur audit : ce qui compte, ce sont les fi
 uv run ui/server.py     # → http://127.0.0.1:8765 (local uniquement)
 ```
 
+La [version en ligne](https://estebanmrq.github.io/hackaton-onepoint-AI/) est la même interface, en lecture seule : on consulte tout, on ne lance rien.
+
+
 - Liste les dépôts de `projets/` (et de `target/`). Sur chaque projet, une barre d'actions (modèle, **Lancer un audit**, **Proposer des correctifs**, **Critiquer l'audit**) et des onglets :
   **Audit actuel** (résumé, compteurs, findings filtrables), **Correctifs** (un commit par finding avec son diff, et l'audit dont ils partent), **Critique** (quand elle existe : `CRITIQUE.md` et sa note de fiabilité) et **Historique**. Chaque onglet indique la date et le modèle de ce qu'il affiche.
 - **Lancer l'audit** : choix du modèle (Sonnet, économe, ou Opus), puis `claude -p "/audit <dépôt>"` en arrière-plan. Un seul run à la fois, avec un bouton d'arrêt.
@@ -118,31 +184,9 @@ uv run ui/server.py     # → http://127.0.0.1:8765 (local uniquement)
 - **Historique** : chaque audit, et sous lui les correctifs et critiques basés sur cet audit (modèle, durée, coût estimé, résultat). Les audits lancés en ligne de commande y figurent aussi, marqués « CLI ». Relancer un audit **archive d'abord le précédent** (avec ses correctifs et sa critique) dans `history/` via `scripts/archive.py` : commitez `history/` avec `results/` pour que toute l'équipe le voie. Un audit déjà écrasé se récupère depuis un ancien commit : `uv run scripts/archive.py <dépôt> --rev <commit>`. **Rétablir** (sur chaque ancien audit, ou `uv run scripts/restore.py <id>`) en refait l'audit actuel, avec ses derniers correctifs et sa critique : l'audit actuel part d'abord dans l'historique, et « Proposer des correctifs » et « Critiquer l'audit » partent ensuite de l'audit rétabli. Seuls `results/<dépôt>/` et `raw/<dépôt>/scan_meta.json` changent, le code du projet n'est pas touché. Les runs lancés depuis l'interface sont gardés dans [`history/`](history/) : `meta.json` et une copie des résultats, le journal complet `events.jsonl` restant local.
 - Test sans consommer de quota : `AUDIT_UI_REPLAY=<journal.jsonl>` (`AUDIT_UI_REPLAY_FIX` pour `/fix`, `AUDIT_UI_REPLAY_CRITIQUE` pour `/critique`) rejoue un journal enregistré au lieu d'appeler claude.
 
-## Architecture
+## Garde-fous contre les hallucinations
 
-```
-                 ┌──────────────────────── 1. déterministe ─────────────────────────┐
- <dépôt>       ─►│ scripts/scan.sh : Trivy (deps + secrets) · Semgrep · OSV-Scanner │─► raw/<dépôt>/
-                 │   API OSV (package.json sans lockfile) · inventaires a11y, green │
-                 └──────────────────────────────────────────────────────────────────┘
-                                                  │  /audit lance 3 sous-agents en parallèle
-                 ┌──────────────────────── 2. LLM : tri + revue ciblée ─────────────┐
-                 │ security : trie CVE et SAST, vérifie l'exploitabilité, revue code │─► results/<dépôt>/security.json
-                 │ a11y     : WCAG/RGAA sur les gabarits (alt, labels, contrastes…)  │─► results/<dépôt>/a11y.json
-                 │ green    : images, N+1, polling, deps lourdes, cache (creedengo)  │─► results/<dépôt>/green.json
-                 └──────────────────────────────────────────────────────────────────┘
-                                                  │
-                 ┌──────────────────────── 3. déterministe ─────────────────────────┐
-                 │ scripts/report.py : validation + fusion                          │─► results/<dépôt>/REPORT.md
-                 └──────────────────────────────────────────────────────────────────┘
-                                                  │  /fix (optionnel, après l'audit)
-                 ┌──────────────────────── 4. LLM + vérification par outil ─────────┐
-                 │ fixer : un correctif par finding, sur une COPIE du dépôt         │─► results/<dépôt>/fixes/
-                 │ fix.sh : un commit par finding, Semgrep relancé / API OSV        │
-                 └──────────────────────────────────────────────────────────────────┘
-```
-
-**Garde-fous contre les hallucinations**, appliqués par du code et pas seulement par des consignes :
+Appliqués par du code, et pas seulement par des consignes :
 - chaque finding est validé contre [`schema/finding.json`](schema/finding.json) ;
 - `report.py` **rejette** tout finding dont le fichier n'existe pas dans la cible, ou dont la ligne dépasse la fin du fichier ;
 - un finding de source `llm` ne peut pas être `confirmed` (règle encodée dans le schéma) ;
@@ -172,6 +216,8 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 | `.claude/agents/critic.md`, `.claude/commands/critique.md` | Agent et orchestrateur `/critique` (contre-expertise des choix techniques, de l'audit et des correctifs) |
 | `.claude/agents/arbitre.md`, `.claude/commands/compare.md`, `scripts/compare.py` | `/compare` : métriques des audits et correctifs de l'historique, puis classement par l'agent `arbitre` |
 | `.claude/settings.json` | Permissions pour un `claude -p` sans confirmation |
+| `scripts/restore.py` | Rétablit un ancien audit de `history/` comme audit actuel (bouton « Rétablir ») |
+| `scripts/build_site.py`, `.github/workflows/pages.yml` | Version statique, en lecture seule, de l'interface, publiée sur GitHub Pages à chaque push sur `main` |
 | `ui/server.py`, `ui/index.html` | Interface web : projets, audit, correctifs et diffs, suivi en direct, historique |
 | `history/` | Historique des audits (meta + copie des résultats) |
 
@@ -179,7 +225,7 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 
 | Personne | Rôle | Fichiers et livrables |
 |---|---|---|
-| **Abdallah Hammad** | Architecture et pipeline | `schema/`, `CLAUDE.md`, `scripts/` (`scan.sh`, `report.py`, `contrast.py`, `fix.sh`, `compare.py`, `archive.py`, `setup.sh`), sous-agents `security`, `a11y`, `green`, `fixer`, `arbitre`, orchestrateurs `/audit`, `/fix` et `/compare`, critique des correctifs, historique, `settings.json`, interface web `ui/`. Premiers rapports `audit-finale`, `audit-05-piscine`, NodeGoat |
+| **Abdallah Hammad** | Architecture et pipeline | `schema/`, `CLAUDE.md`, `scripts/` (`scan.sh`, `report.py`, `contrast.py`, `fix.sh`, `compare.py`, `archive.py`, `setup.sh`), sous-agents `security`, `a11y`, `green`, `fixer`, `arbitre`, orchestrateurs `/audit`, `/fix` et `/compare`, critique des correctifs, historique, `settings.json`, interface web `ui/` et sa version en ligne (GitHub Pages). Premiers rapports `audit-finale`, `audit-05-piscine`, NodeGoat |
 | **Paul Hernandez** | Audits multi-modèles | Import d'`audit-00-echauffement`. Rapports `audit-00`, `audit-01`, `audit-02`, `04-poseeeee-au-spa`, `audit-05-piscine` (Claude Sonnet) et audits ou correctifs avec Antigravity (Gemini), pour `/compare` |
 | **Clément** | Agent critique et CI/CD | Import de `04-poseeeee-au-spa` (avec sa CI), règle CI/CD de l'agent `security`, agent `critic` et `/critique`, rapport `audit-finale` final, critiques des dépôts évalués, documentation |
 | **Esteban Marques** | Dépôt, cibles, Codex | Création du dépôt, import d'`audit-01-vitrine`, `audit-05-piscine` et `audit-finale`, audits `audit-00` et `audit-01` avec Codex (historique) |
