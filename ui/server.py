@@ -368,7 +368,8 @@ def project_timeline(p: dict) -> dict:
         if cur is None:
             summ = audit_summary(p["audit"]) or {}
             cur = {"id": None, "kind": "audit", "origin": "cli", "project": p["path"], "audit": p["audit"],
-                   "status": "done", "started_at": scanned, "ended_at": None, "counts": summ.get("counts")}
+                   "status": "done", "started_at": scanned, "ended_at": None, "counts": summ.get("counts"),
+                   "model": R.load_meta(p["audit"]).get("model")}  # AUDIT_MODEL, si défini au lancement
             audits.append(cur)
         cur.update(current=True, scanned_at=scanned)
     fx = R.load_fixes(p["audit"])
@@ -378,7 +379,7 @@ def project_timeline(p: dict) -> dict:
         if curf is None:
             curf = {"id": None, "kind": "fix", "origin": "cli", "project": p["path"], "audit": p["audit"],
                     "status": "done", "started_at": created, "ended_at": fx.get("finalized_at"),
-                    "fixes": fix_counts(fx["fixes"])}
+                    "fixes": fix_counts(fx["fixes"]), "model": fx.get("model")}
             fixes.append(curf)
         curf["current"] = True
 
@@ -483,6 +484,7 @@ def start_run(project: dict, model: str, kind: str = "audit") -> dict:
             cmd = ["claude", "-p", f"{KINDS[kind]} {project['path']}", "--model", model,
                    "--output-format", "stream-json", "--verbose"]
         env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
+        env["AUDIT_MODEL"] = f"Claude {model.capitalize()}"  # repris par scan.sh / fix.sh (rapport, fixes.json)
         out = (d / "events.jsonl").open("w", encoding="utf-8")
         err = (d / "stderr.log").open("w", encoding="utf-8")
         proc = subprocess.Popen(cmd, cwd=ROOT, stdout=out, stderr=err, stdin=subprocess.DEVNULL,

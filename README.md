@@ -37,6 +37,17 @@ claude -p "/audit target/NodeGoat"
 
 La cible doit se trouver sous le dossier du projet pour que les agents puissent la lire sans demander de permission.
 
+**Avec un autre agent** (Gemini CLI, Antigravity…), le contrat est le même : `scripts/scan.sh`, puis `results/<dépôt>/<axe>.json` au format de `schema/`, puis `uv run scripts/report.py <dépôt>`.
+Pour que l'interface et le rapport affichent l'agent ou le modèle utilisé, définis `AUDIT_MODEL` avant de lancer l'agent. Les scripts qu'il lance la reprennent.
+
+```bash
+export AUDIT_MODEL="Gemini 3 Pro"           # bash, Git Bash, WSL
+$env:AUDIT_MODEL = "Antigravity (Gemini 3)"  # PowerShell
+AUDIT_MODEL="Claude Opus 5.5" claude -p "/audit projets/audit-finale"
+```
+
+Sans `AUDIT_MODEL`, un audit lancé hors de l'interface apparaît avec « modèle non enregistré ».
+
 ## Correctifs proposés (`/fix`)
 
 ```bash

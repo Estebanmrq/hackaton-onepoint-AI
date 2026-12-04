@@ -8,6 +8,7 @@
 #   scripts/fix.sh finalize <audit>                   patch global + section « Correctifs proposés » du rapport
 #
 # Sorties (commitées) : results/<audit>/fixes/{fixes.json, <ID>.diff, all.patch, FIXES.md}
+# Variable optionnelle : AUDIT_MODEL="Gemini 3 Pro" (agent / modèle), enregistrée dans fixes.json pour l'interface.
 # Copie de travail (ignorée par git) : .fixes/<audit>/
 #
 # Vérification d'un correctif :
@@ -117,8 +118,9 @@ case "$cmd" in
     base="$(git -C "$WORK" rev-parse --short HEAD)"
     jq -n --arg a "$AUDIT" --arg p "$PROJECT_LABEL" --arg b "$base" --arg s "$(project_status "$PROJECT")" \
       '{audit: $a, project: $p, base: $b, baseline: $s}' > "$ROOT/.fixes/$AUDIT.meta.json"
-    jq -n --arg a "$AUDIT" --arg p "$PROJECT_LABEL" --arg b "$base" --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-      '{audit: $a, project: $p, workdir: (".fixes/" + $a), branch: ("fix/" + $a), base_commit: $b, created_at: $t, fixes: []}' > "$RES/fixes/fixes.json"
+    jq -n --arg a "$AUDIT" --arg p "$PROJECT_LABEL" --arg b "$base" --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg m "${AUDIT_MODEL:-}" \
+      '{audit: $a, project: $p, workdir: (".fixes/" + $a), branch: ("fix/" + $a), base_commit: $b, created_at: $t,
+        model: (if $m == "" then null else ($m | gsub("[[:cntrl:]]"; " ") | .[0:80]) end), fixes: []}' > "$RES/fixes/fixes.json"
     echo "Copie de travail prête : .fixes/$AUDIT/ (branche fix/$AUDIT). Le code de $PROJECT_LABEL ne sera pas modifié."
     echo "WORKDIR=.fixes/$AUDIT"
     echo "AUDIT_NAME=$AUDIT"
