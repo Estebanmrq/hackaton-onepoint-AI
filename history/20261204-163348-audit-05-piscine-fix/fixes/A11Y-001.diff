@@ -1,0 +1,22 @@
+diff --git a/public/css/style.css b/public/css/style.css
+index a8dd406..07e4fa6 100644
+--- a/public/css/style.css
++++ b/public/css/style.css
+@@ -17,10 +17,16 @@ a {
+ }
+ 
+ :focus-visible {
+-  outline: 3px solid #f2a900;
++  outline: 3px solid #0b4f7c;
+   outline-offset: 2px;
+ }
+ 
++/* Sur le bandeau bleu (le lien d'évitement s'affiche par-dessus), contour blanc */
++.entete :focus-visible,
++.lien-evitement:focus-visible {
++  outline-color: #fff;
++}
++
+ .lien-evitement {
+   position: absolute;
+   left: -9999px;

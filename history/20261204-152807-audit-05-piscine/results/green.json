@@ -1,0 +1,103 @@
+{
+    "axe":  "green",
+    "target":  "projets/audit-05-piscine",
+    "notes":  "Analysé : inventaire raw/audit-05-piscine/green_inventory.json (aucune image lourde, 3 SVG = 1 Ko, aucun JS/CSS \u003e 100 Ko, 7 dépendances de production) et lecture de src/**, public/** (index.html, mentions.html, app.js, style.css), scripts/initialiser.js, package.json. Le dossier tests/ est exclu du périmètre. Limites : pas de mesure à l\u0027exécution (CPU, volumes SQL, poids réseau réel), tailles npm issues du registre, connexion.html référencée par app.js mais absente du dépôt. Projet globalement sobre : peu de constats, tous de faible impact.",
+    "findings":  [
+                     {
+                         "id":  "GREEN-001",
+                         "axe":  "green",
+                         "severity":  "low",
+                         "title":  "Polling de l\u0027affluence toutes les 60 s sans pause quand l\u0027onglet est masqué",
+                         "file":  "public/js/app.js",
+                         "line":  58,
+                         "evidence":  "setInterval(chargerAffluence, 60 * 1000);  // aucun écouteur visibilitychange dans public/js/app.js; chargerAffluence() fait fetch(API + \"/affluence\")",
+                         "source":  "llm",
+                         "confidence":  "likely",
+                         "remediation":  "Suspendre le polling quand document.hidden est vrai (écouteur visibilitychange, rafraîchissement immédiat au retour), ou passer à SSE. Aligner l\u0027intervalle sur le Cache-Control serveur (30 s) et éventuellement l\u0027allonger (2-5 min).",
+                         "references":  [
+                                            "RGESN (référentiel général d\u0027écoconception de services numériques) — thème Frontend/Services : limiter les requêtes réseau inutiles",
+                                            "web.dev — Page Visibility API"
+                                        ]
+                     },
+                     {
+                         "id":  "GREEN-002",
+                         "axe":  "green",
+                         "severity":  "low",
+                         "title":  "Aucun index SQL sur creneaux.debut ni sur les clés étrangères de reservations",
+                         "file":  "scripts/initialiser.js",
+                         "line":  6,
+                         "evidence":  "CREATE TABLE IF NOT EXISTS creneaux (id INTEGER PRIMARY KEY, bassin TEXT, debut TEXT, fin TEXT, places_restantes INTEGER);\nCREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, creneau_id INTEGER, nageur_id INTEGER);  // aucun CREATE INDEX ; requête : WHERE debut \u003e= datetime(\u0027now\u0027) ORDER BY ${colonne} (src/routes/creneaux.js:13-14)",
+                         "source":  "llm",
+                         "confidence":  "possible",
+                         "remediation":  "Ajouter CREATE INDEX IF NOT EXISTS idx_creneaux_debut ON creneaux(debut) (et éventuellement (bassin), (places_restantes) selon le tri) et des index sur reservations(creneau_id) et reservations(nageur_id). Impact réel dépendant du volume, non mesuré ici.",
+                         "references":  [
+                                            "RGESN (référentiel général d\u0027écoconception de services numériques) — thème Back-end : optimiser les requêtes et le stockage de données",
+                                            "creedengo GCI24 — Limit the number of returns for a SQL query (LIMIT déjà présent, l\u0027index évite le scan complet)"
+                                        ]
+                     },
+                     {
+                         "id":  "GREEN-003",
+                         "axe":  "green",
+                         "severity":  "info",
+                         "title":  "Images hors premier écran sans loading=\"lazy\" (plan.svg, vague.svg)",
+                         "file":  "public/index.html",
+                         "line":  68,
+                         "evidence":  "\u003cimg src=\"img/plan.svg\" width=\"480\" height=\"300\"\u003e  // idem ligne 43 : \u003cimg src=\"img/vague.svg\" alt=\"\" class=\"separateur\"\u003e. Inventaire scan.sh : 3 SVG, 1 Ko au total (plan.svg 551 o, vague.svg 198 o).",
+                         "source":  "llm",
+                         "confidence":  "likely",
+                         "remediation":  "Ajouter loading=\"lazy\" (et decoding=\"async\") sur plan.svg et vague.svg. Gain très faible vu leur poids (\u003c 1 Ko), à traiter si d\u0027autres images sont ajoutées.",
+                         "references":  [
+                                            "web.dev — Browser-level image lazy-loading",
+                                            "RGESN (référentiel général d\u0027écoconception de services numériques) — thème Contenus : images"
+                                        ]
+                     },
+                     {
+                         "id":  "GREEN-004",
+                         "axe":  "green",
+                         "severity":  "info",
+                         "title":  "Intl.DateTimeFormat recréé à chaque appel de formaterHeure (2 fois par créneau)",
+                         "file":  "public/js/app.js",
+                         "line":  4,
+                         "evidence":  "return new Intl.DateTimeFormat(\"fr-FR\", { weekday: \"long\", hour: \"2-digit\", minute: \"2-digit\" }).format(new Date(iso));  // appelé lignes 28 et 32 pour chaque créneau (jusqu\u0027à 20 par page, donc 40 instanciations)",
+                         "source":  "llm",
+                         "confidence":  "likely",
+                         "remediation":  "Instancier le formateur une seule fois au niveau module : const FORMAT = new Intl.DateTimeFormat(...) puis FORMAT.format(new Date(iso)), et appeler formaterHeure une fois par créneau.",
+                         "references":  [
+                                            "MDN — Intl.DateTimeFormat : réutiliser l\u0027instance pour de meilleures performances",
+                                            "RGESN (référentiel général d\u0027écoconception de services numériques) — thème Frontend : limiter la consommation CPU côté client"
+                                        ]
+                     },
+                     {
+                         "id":  "GREEN-005",
+                         "axe":  "green",
+                         "severity":  "info",
+                         "title":  "Dépendances natives lourdes pour un usage restreint (better-sqlite3 ~9,9 Mo, bcrypt)",
+                         "file":  "package.json",
+                         "line":  17,
+                         "evidence":  "better-sqlite3 11.7.0 : size_kb 9867 (npm-registry, inventaire scan.sh) ; bcrypt 5.1.1 : 108 Ko (package.json:16) utilisé uniquement via bcrypt.compare (src/routes/auth.js:18) ; engines node \u003e=20.",
+                         "source":  "scan.sh",
+                         "confidence":  "likely",
+                         "remediation":  "Impact côté serveur uniquement (rien n\u0027est servi au client). Sur Node \u003e= 22.5, node:sqlite peut remplacer better-sqlite3 ; crypto.scrypt peut remplacer bcrypt mais impose une migration des hachages existants : à n\u0027envisager que si l\u0027empreinte de déploiement compte. Sinon, conserver.",
+                         "references":  [
+                                            "RGESN (référentiel général d\u0027écoconception de services numériques) — thème Back-end : limiter les dépendances"
+                                        ]
+                     },
+                     {
+                         "id":  "GREEN-006",
+                         "axe":  "green",
+                         "severity":  "info",
+                         "title":  "Bonnes pratiques d\u0027écoconception déjà en place (compression, cache, pagination, requêtes préparées)",
+                         "file":  "src/server.js",
+                         "line":  18,
+                         "evidence":  "app.use(compression()); / express.static(..., { maxAge: \"7d\" }) (l.29) ; creneaux.js : SELECT avec colonnes explicites, LIMIT ? OFFSET ? (PAR_PAGE = 20), Cache-Control public max-age=60 / 30 ; requêtes préparées, pas d\u0027appel SQL ou réseau dans une boucle ; aucun asset non minifié \u003e 100 Ko.",
+                         "source":  "llm",
+                         "confidence":  "likely",
+                         "remediation":  "Aucune action. Point de vigilance : l\u0027interface (app.js) n\u0027envoie jamais le paramètre page, seuls les 20 premiers créneaux sont accessibles ; ajouter une pagination côté client en conservant la limite serveur.",
+                         "references":  [
+                                            "creedengo GCI13 — Prefer API collections with pagination",
+                                            "creedengo GCI72 — Avoid SQL request in loop",
+                                            "creedengo GCI74 — Avoid SELECT * FROM"
+                                        ]
+                     }
+                 ]
+}

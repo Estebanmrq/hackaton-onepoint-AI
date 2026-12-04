@@ -1,0 +1,144 @@
+{
+  "audit": "audit-05-piscine",
+  "project": "projets/audit-05-piscine",
+  "workdir": ".fixes/audit-05-piscine",
+  "branch": "fix/audit-05-piscine",
+  "base_commit": "2f22951",
+  "created_at": "2026-12-04T15:33:50Z",
+  "model": "Claude Sonnet",
+  "fixes": [
+    {
+      "finding_id": "SEC-001",
+      "axe": "security",
+      "severity": "high",
+      "title": "compression 1.7.5 : déni de service par fuite mémoire (GHSA-vc2v-76pw-4v95)",
+      "source": "osv-api",
+      "message": "passe compression en 1.8.2",
+      "commit": "bf09dc0",
+      "committed_at": "2026-12-04T15:34:13Z",
+      "files": [
+        {
+          "file": "package.json",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-001.diff",
+      "verification": {
+        "status": "verified",
+        "detail": "API OSV : compression@1.8.2 : 0 vulnérabilité(s) connue(s)"
+      }
+    },
+    {
+      "finding_id": "SEC-002",
+      "axe": "security",
+      "severity": "high",
+      "title": "Réservation sans limite ni unicité : un nageur peut vider tous les créneaux",
+      "source": "llm",
+      "message": "limite les réservations : unicité, plafond, créneaux futurs et limiteur de débit",
+      "commit": "6e7e5b5",
+      "committed_at": "2026-12-04T15:34:27Z",
+      "files": [
+        {
+          "file": "src/routes/creneaux.js",
+          "added": 16,
+          "removed": 5
+        }
+      ],
+      "diff": "SEC-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-003",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Compte de démonstration à mot de passe connu créé par le script d'initialisation",
+      "source": "semgrep",
+      "message": "ne crée le compte de démonstration que si DEMO_PASSWORD est fournie",
+      "commit": "50566e1",
+      "committed_at": "2026-12-04T15:34:38Z",
+      "files": [
+        {
+          "file": "scripts/initialiser.js",
+          "added": 6,
+          "removed": 3
+        }
+      ],
+      "diff": "SEC-003.diff",
+      "verification": {
+        "status": "verified",
+        "detail": "Semgrep ne signale plus generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash sur scripts/initialiser.js"
+      }
+    },
+    {
+      "finding_id": "SEC-004",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Énumération de comptes par temporisation sur la connexion (bcrypt sauté si e-mail inconnu)",
+      "source": "llm",
+      "message": "compare un hash factice quand l'e-mail est inconnu",
+      "commit": "6f2920d",
+      "committed_at": "2026-12-04T15:34:43Z",
+      "files": [
+        {
+          "file": "src/routes/auth.js",
+          "added": 4,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-004.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Indicateur de focus (#f2a900) trop peu contraste sur fond blanc (2.01:1)",
+      "source": "llm",
+      "message": "contraste l'indicateur de focus sur fond clair et sur le bandeau bleu",
+      "commit": "41ed515",
+      "committed_at": "2026-12-04T15:34:49Z",
+      "files": [
+        {
+          "file": "public/css/style.css",
+          "added": 7,
+          "removed": 1
+        }
+      ],
+      "diff": "A11Y-001.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-002",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Image du plan d'acces sans attribut alt",
+      "source": "llm",
+      "message": "ajoute une alternative textuelle au plan d'accès",
+      "commit": "0164ffe",
+      "committed_at": "2026-12-04T15:34:52Z",
+      "files": [
+        {
+          "file": "public/index.html",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "A11Y-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    }
+  ],
+  "finalized_at": "2026-12-04T15:34:59Z"
+}
