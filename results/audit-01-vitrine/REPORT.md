@@ -2,34 +2,34 @@
 
 | | |
 |---|---|
-| Cible | `projets/audit-01-vitrine` (git@github.com:Estebanmrq/hackaton-onepoint-AI.git @ cf97c2e) |
-| Scan | 2026-12-04T10:32:56Z |
-| Agent / modèle | Antigravity (Gemini 4 Neon) |
-| Rapport généré | 2026-12-04T13:42:42Z |
-| Findings retenus | **44** |
+| Cible | `projets/audit-01-vitrine` (git@github.com:Estebanmrq/hackaton-onepoint-AI.git @ 8b5e0f4) |
+| Scan | 2026-12-04T13:48:21Z |
+| Agent / modèle | Antigravity (Gemini 4 Carbon) |
+| Rapport généré | 2026-12-04T14:01:34Z |
+| Findings retenus | **42** |
 
 ## Résumé exécutif
 
-**Risque global critique** : 44 points retenus, dont 3 critiques, 37 majeurs (14 high, 23 medium) et 4 mineurs (4 low).
+**Risque global critique** : 42 points retenus, dont 3 critiques, 33 majeurs (14 high, 19 medium) et 6 mineurs (6 low).
 
 **Trois actions prioritaires :**
-1. Sécuriser l'espace bénévoles et les données personnelles/médicales : déplacer l'authentification côté serveur, révoquer les secrets exposés dans le code client et imposer HTTPS (SEC-001, SEC-002, SEC-005).
-2. Rendre les parcours essentiels utilisables au clavier et au lecteur d'écran : remplacer les boutons en `<div>` par de vrais `<button>` et associer des `<label>` aux champs du formulaire d'inscription (A11Y-001, A11Y-002).
-3. Réduire massivement le poids et les requêtes réseau : compresser et convertir les images (plus de 11 Mo au total), supprimer le polling permanent et remplacer les dépendances lourdes (GREEN-001, GREEN-002, GREEN-007).
+1. Sécuriser l'espace bénévoles et les données médicales : déplacer l'authentification côté serveur, révoquer la clé Brevo et le mot de passe exposés dans `js/config.js`, et imposer HTTPS (SEC-001, SEC-002, SEC-005).
+2. Rendre les parcours utilisables au clavier et au lecteur d'écran : remplacer les contrôles en `<div>` (`onclick`) par des `<button>` natifs et associer des `<label>` aux champs du formulaire d'inscription (A11Y-001, A11Y-002).
+3. Réduire la charge réseau et le poids des pages : convertir et redimensionner les images PNG (plus de 11 Mo cumulés), supprimer la vidéo 4K en boucle et le polling à 2 s, et activer le cache/la compression Nginx (GREEN-001, GREEN-002, GREEN-006).
 
-- **Sécurité** : 14 points (2 critical, 3 high, 7 medium, 2 low), marqués par une authentification contournable côté client, une clé API et un mot de passe en dur, deux failles XSS DOM, des échanges en HTTP clair, une configuration Nginx permissive et 4 dépendances npm vulnérables.
-- **Accessibilité** : 15 points (1 critical, 4 high, 9 medium, 1 low), bloquant la navigation et les formulaires au clavier et au lecteur d'écran, avec de multiples échecs de contraste vérifiés.
-- **Green IT** : 15 points (7 high, 7 medium, 1 low), pénalisés par des images PNG surdimensionnées, une vidéo 4K en lecture automatique, du polling continu, l'absence de cache/compression Nginx et des librairies lourdes chargées sur chaque page.
-- **Limites** : analyse statique sans lancer le site ni accéder au code serveur de l'API externe (`api.club-tilleuls.example`). Les scanners Trivy, Semgrep et OSV-Scanner étaient absents sur ce poste et ont été compensés par l'API OSV (`package.json` sans lockfile) et une revue manuelle exhaustive. Aucun point n'a été rejeté à la validation.
+- **Sécurité** : 15 points (2 critical, 4 high, 6 medium, 3 low), marqués par une authentification côté client contournable, des secrets et clés API en clair, deux failles XSS DOM, des échanges HTTP non chiffrés et 4 dépendances npm vulnérables (`jquery`, `lodash`, `moment`, `bootstrap`).
+- **Accessibilité** : 15 points (1 critical, 4 high, 9 medium, 1 low), pénalisés par des boutons en `<div>`, des champs de formulaire sans étiquette, de multiples contrastes insuffisants vérifiés par calcul et un focus masqué.
+- **Green IT** : 12 points (6 high, 4 medium, 2 low), dus aux photographies PNG très lourdes, à la vidéo 4K en lecture automatique, à 5 requêtes `/actualites` redondantes, au polling permanent et à `Cache-Control: no-store` / `gzip off`.
+- **Limites** : analyse statique sans lancer le site ni accéder au code du backend externe (`api.club-tilleuls.example`). Les scanners Trivy, Semgrep et OSV-Scanner étaient absents sur ce poste et ont été compensés par l'API OSV (`package.json` sans lockfile) et une revue manuelle complète. Aucun point n'a été rejeté à la validation.
 
 ## Compteurs par axe et par gravité
 
 | Axe | 🔴 critical | 🟠 high | 🟡 medium | 🔵 low | ⚪ info | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| Sécurité | 2 | 3 | 7 | 2 | 0 | **14** |
+| Sécurité | 2 | 4 | 6 | 3 | 0 | **15** |
 | Accessibilité | 1 | 4 | 9 | 1 | 0 | **15** |
-| Green IT | 0 | 7 | 7 | 1 | 0 | **15** |
-| **Total** | **3** | **14** | **23** | **4** | **0** | **44** |
+| Green IT | 0 | 6 | 4 | 2 | 0 | **12** |
+| **Total** | **3** | **14** | **19** | **6** | **0** | **42** |
 
 Échelle du sujet : 🔴 critical = **critique** · 🟠 high et 🟡 medium = **majeure** · 🔵 low et ⚪ info = **mineure**.
 
@@ -37,26 +37,26 @@
 
 | # | Gravité | Axe | ID | Problème | Emplacement | Source | Confiance |
 |---:|---|---|---|---|---|---|---|
-| 1 | 🔴 critical | Sécurité | [SEC-001](#sec-001) | Authentification espace bénévoles côté client contournable et liens d'export sensibles dans le DOM | `js/admin.js:6` | llm | likely |
-| 2 | 🔴 critical | Sécurité | [SEC-002](#sec-002) | Secrets sensibles (clé API Brevo et mot de passe bénévoles) exposés en dur côté client | `js/config.js:5` | llm | likely |
-| 3 | 🔴 critical | Accessibilité | [A11Y-001](#a11y-001) | Contrôles interactifs en &lt;div> (onclick) inaccessibles au clavier et sans rôle de bouton | `index.html:19` | llm | likely |
-| 4 | 🟠 high | Green IT | [GREEN-001](#green-001) | Images de la galerie en PNG non compressé totalisant 10,3 Mo | `img/galerie-2.png` | scan.sh | confirmed |
-| 5 | 🟠 high | Green IT | [GREEN-002](#green-002) | Logo PNG de 857 Ko chargé sur toutes les pages publiques pour un affichage à 56 px | `img/logo.png` | scan.sh | confirmed |
-| 6 | 🟠 high | Green IT | [GREEN-007](#green-007) | Dépendance lourde moment (4 111 Ko) chargée avec toutes les locales pour deux formatages de date | `package.json:12` | scan.sh | confirmed |
-| 7 | 🟠 high | Sécurité | [SEC-003](#sec-003) | XSS DOM réfléchi via le paramètre d'URL q injecté dans innerHTML | `js/main.js:27` | llm | likely |
-| 8 | 🟠 high | Sécurité | [SEC-004](#sec-004) | XSS DOM via l'injection non échappée de données API dans jQuery.html() | `js/main.js:67` | llm | likely |
-| 9 | 🟠 high | Sécurité | [SEC-005](#sec-005) | Transmission en clair (HTTP) des données personnelles et médicales et serveur Nginx sans TLS | `js/config.js:3` | llm | likely |
-| 10 | 🟠 high | Accessibilité | [A11Y-002](#a11y-002) | Six champs du formulaire d'inscription dépourvus d'étiquette &lt;label> | `inscription.html:33` | llm | likely |
+| 1 | 🔴 critical | Sécurité | [SEC-001](#sec-001) | Authentification côté client et mot de passe en dur exposant l'espace bénévoles et les exports médicaux | `js/admin.js:6` | llm | likely |
+| 2 | 🔴 critical | Sécurité | [SEC-002](#sec-002) | Clé API serveur Brevo exposée en clair dans la configuration JavaScript publique | `js/config.js:5` | llm | likely |
+| 3 | 🔴 critical | Accessibilité | [A11Y-001](#a11y-001) | Contrôles interactifs (&lt;div> avec onclick) inaccessibles au clavier et aux lecteurs d'écran | `index.html:19` | llm | likely |
+| 4 | 🟠 high | Green IT | [GREEN-001](#green-001) | Quatre photographies PNG très lourdes dans la galerie (10,3 Mo cumulés) | `img/galerie-2.png` | scan.sh | confirmed |
+| 5 | 🟠 high | Green IT | [GREEN-002](#green-002) | Logo PNG de 857 Ko (800×800 px) chargé sur toutes les pages publiques pour un rendu de 56 px | `img/logo.png` | scan.sh | confirmed |
+| 6 | 🟠 high | Sécurité | [SEC-003](#sec-003) | XSS DOM-based via innerHTML sur le paramètre d'URL de recherche q | `js/main.js:27` | llm | likely |
+| 7 | 🟠 high | Sécurité | [SEC-004](#sec-004) | XSS via jQuery .html() dans le carrousel à partir des champs image et titre de l'API | `js/main.js:67` | llm | likely |
+| 8 | 🟠 high | Sécurité | [SEC-005](#sec-005) | Transmission en clair (HTTP) des données personnelles et de santé, et absence de HTTPS dans Nginx | `js/config.js:3` | llm | likely |
+| 9 | 🟠 high | Sécurité | [SEC-006](#sec-006) | Clé API Google Maps codée en dur en deux endroits du code client | `js/config.js:4` | llm | likely |
+| 10 | 🟠 high | Accessibilité | [A11Y-002](#a11y-002) | Six champs de saisie dépourvus d'étiquette &lt;label> dans le formulaire d'inscription | `inscription.html:33` | llm | likely |
 
 ## Détail par axe
 
-### Sécurité (14 findings)
+### Sécurité (15 findings)
 
-> Outils exécutés : osv-api (ok, 4 dépendances directes dans package.json sans lockfile via raw/audit-01-vitrine/osv_manifest.json). Outils absents sur ce poste Windows : trivy, semgrep et osv-scanner (missing) ; compensés par une revue manuelle complète de tous les fichiers sources et de configuration de projets/audit-01-vitrine/ (nginx.conf, package.json, README.md, 5 pages .html, 5 scripts js/*.js, css/style.css, img/vague.svg). Écartés : devDependencies (http-server@^14.1.1, utilisé uniquement en local) et js/ancien-carrousel.js (code mort non appelé sans sink injectable, relève de l'axe Green IT). Limites : le code serveur de l'API (api.club-tilleuls.example : /actualites, /scores/direct, /inscriptions, /contact, /export/*) n'est pas présent dans le dépôt ; le contrôle d'accès serveur sur les exports, la validation des PDF uploadés et la protection CSRF n'ont pas pu être vérifiés.
+> Outils absents (missing) sur ce poste Windows : trivy, semgrep, osv-scanner — compensés par une revue manuelle complète des 15 fichiers textuels et vectoriels de projets/audit-01-vitrine/ (nginx.conf, package.json, README.md, index.html, inscription.html, galerie.html, contact.html, admin.html, css/style.css, img/vague.svg, js/config.js, js/main.js, js/inscription.js, js/admin.js, js/ancien-carrousel.js). Outil utilisé : osv-api (ok, osv_manifest.json sur package.json sans lockfile) qui remonte 4 dépendances directes vulnérables à versions figées (jquery@3.4.1, lodash@4.17.15, moment@2.29.1, bootstrap@3.3.7). Écartés : http-server@^14.1.1 (devDependency hors périmètre), http://localhost:8080 dans README.md:24 (documentation locale), analyticsId G-7Q2LMB4KZP dans js/config.js:6 (identifiant public de mesure d'audience, script non chargé), et js/ancien-carrousel.js (code mort jamais appelé). Points de durcissement mineurs notés hors plafond des 15 findings : galerie.html:38 (lien externe target="_blank" sans rel="noopener noreferrer") et inscription.html:55 (<input type="file"> sans attribut accept="application/pdf" ni contrôle de taille avant envoi). Limites : absence de SAST/détection de secrets outillés (confiance plafonnée à likely pour source="llm"), backend api.club-tilleuls.example hors dépôt (contrôles d'accès réels sur /export/*, validation serveur des fichiers PDF et assainissement de /actualites non vérifiables), et validité/restrictions actives des clés Brevo et Google Maps invérifiables statiquement.
 
 <a id="sec-001"></a>
 
-#### 🔴 SEC-001 : Authentification espace bénévoles côté client contournable et liens d'export sensibles dans le DOM
+#### 🔴 SEC-001 : Authentification côté client et mot de passe en dur exposant l'espace bénévoles et les exports médicaux
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -65,28 +65,23 @@
 **Preuve**
 
 ```text
-js/admin.js:5-8 et 14-16 :
-  var saisie = document.getElementById("mot-de-passe").value;
+js/admin.js:6-8 :
   if (saisie === CONFIG.motDePasseBenevoles) {
     localStorage.setItem("benevole", "oui");
     document.getElementById("tableau-bord").hidden = false;
-...
-if (localStorage.getItem("benevole") === "oui") {
-  document.getElementById("tableau-bord").hidden = false;
-}
-
-Autres emplacements :
-- admin.html:19-22 : les liens vers les exports de données personnelles et de santé (https://api.club-tilleuls.example/export/inscriptions.csv et /export/certificats.zip) sont déjà présents en clair dans le HTML (<section id="tableau-bord" hidden>).
-- js/config.js:9 : motDePasseBenevoles: "Till***" exposé côté client.
+  }
+js/admin.js:14-16 : if (localStorage.getItem("benevole") === "oui") { document.getElementById("tableau-bord").hidden = false; }
+js/config.js:9 : motDePasseBenevoles: "Till***" (chargé sur index.html:96, inscription.html:70 et admin.html:26).
+admin.html:19-23 : <section id="tableau-bord" hidden> expose directement dans le code source HTML public les URL https://api.club-tilleuls.example/export/inscriptions.csv et https://api.club-tilleuls.example/export/certificats.zip sans jeton d'authentification.
 ```
 
-**Remédiation** : Déplacer intégralement l'authentification et le contrôle d'accès côté serveur (session sécurisée avec cookie HttpOnly, Secure et SameSite=Strict, hachage bcrypt/Argon2 côté serveur). Supprimer motDePasseBenevoles de js/config.js, ne plus s'appuyer sur localStorage ou l'attribut HTML hidden, et exiger une authentification serveur vérifiée avant de servir /export/inscriptions.csv et /export/certificats.zip.
+**Remédiation** : Supprimer motDePasseBenevoles de js/config.js ainsi que la logique localStorage/hidden de js/admin.js et admin.html. Mettre en place une authentification côté serveur (comptes nominatifs hachés avec bcrypt ou argon2, cookie de session HttpOnly; Secure; SameSite=Strict) et exiger cette session autorisée sur les routes serveur /export/inscriptions.csv et /export/certificats.zip.
 
-**Références** : CWE-602, CWE-287, CWE-306, OWASP A01:2021, OWASP A07:2021
+**Références** : CWE-602, CWE-798, CWE-287, OWASP A07:2021, OWASP A01:2021
 
 <a id="sec-002"></a>
 
-#### 🔴 SEC-002 : Secrets sensibles (clé API Brevo et mot de passe bénévoles) exposés en dur côté client
+#### 🔴 SEC-002 : Clé API serveur Brevo exposée en clair dans la configuration JavaScript publique
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -95,22 +90,17 @@ Autres emplacements :
 **Preuve**
 
 ```text
-js/config.js:4-5 et 9 (servi publiquement à tous les visiteurs dans index.html:96, inscription.html:70 et admin.html:26) :
-  googleMapsKey: "AIza***",
-  brevoApiKey: "xkey***",
-  ...
-  motDePasseBenevoles: "Till***",
-
-Autre emplacement : contact.html:33 embarque la même clé Google Maps (key=AIza***). La clé privée Brevo (xkey***) permet d'envoyer des e-mails et d'accéder aux contacts du club sans authentification.
+js/config.js:5 : brevoApiKey: "xkey***",
+Ce fichier est inclus publiquement par index.html:96, inscription.html:70 et admin.html:26 alors que la clé n'est même pas utilisée côté client. Une clé API Brevo v3 est un secret serveur donnant accès en lecture/écriture aux contacts du club et à l'envoi d'e-mails au nom du domaine sans authentification.
 ```
 
-**Remédiation** : Révoquer et régénérer immédiatement la clé API Brevo ainsi que le mot de passe bénévoles. Retirer brevoApiKey et motDePasseBenevoles du dépôt et du JavaScript client : stocker les secrets dans des variables d'environnement côté serveur et faire transiter les appels Brevo par le backend. Restreindre googleMapsKey dans Google Cloud Console au domaine du site (HTTP Referrer) et à la seule Maps Embed API.
+**Remédiation** : Révoquer immédiatement la clé dans l'interface Brevo, retirer brevoApiKey de js/config.js et purger l'historique Git. Déporter tout envoi d'e-mails ou gestion de contacts sur le backend en stockant la nouvelle clé dans une variable d'environnement serveur.
 
-**Références** : CWE-798, CWE-312, OWASP A02:2021, OWASP A07:2021
+**Références** : CWE-798, CWE-200, OWASP A05:2021, OWASP A07:2021
 
 <a id="sec-003"></a>
 
-#### 🟠 SEC-003 : XSS DOM réfléchi via le paramètre d'URL q injecté dans innerHTML
+#### 🟠 SEC-003 : XSS DOM-based via innerHTML sur le paramètre d'URL de recherche q
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -122,19 +112,19 @@ Autre emplacement : contact.html:33 embarque la même clé Google Maps (key=AIza
 js/main.js:21-28 :
   var q = new URLSearchParams(location.search).get("q");
   if (!q) return;
-  document.getElementById("champ-recherche").value = q;
   ...
   document.getElementById("resultat-recherche").innerHTML =
     trouvees.length + " résultat(s) pour <strong>" + q + "</strong>";
+Appelé au chargement des actualités (js/main.js:44), ce code injecte la valeur brute de location.search dans innerHTML et permet l'exécution de JavaScript arbitraire via un lien piégé.
 ```
 
-**Remédiation** : Remplacer innerHTML par une construction DOM sûre avec textContent : vider #resultat-recherche, ajouter un nœud texte pour le compteur puis un élément <strong> dont la propriété textContent reçoit q. Compléter par une politique Content-Security-Policy restrictive côté Nginx.
+**Remédiation** : Remplacer l'affectation innerHTML par des opérations DOM sûres : vider #resultat-recherche avec textContent = "", créer un élément document.createElement("strong") avec strong.textContent = q, puis insérer le texte et l'élément avec append().
 
 **Références** : CWE-79, OWASP A03:2021
 
 <a id="sec-004"></a>
 
-#### 🟠 SEC-004 : XSS DOM via l'injection non échappée de données API dans jQuery.html()
+#### 🟠 SEC-004 : XSS via jQuery .html() dans le carrousel à partir des champs image et titre de l'API
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -143,25 +133,21 @@ js/main.js:21-28 :
 **Preuve**
 
 ```text
-js/main.js:64-71 :
-function afficherCarrousel() {
-  var a = actualites[indexCarrousel];
-  if (!a) return;
+js/main.js:67-70 :
   $("#carrousel-contenu").html(
     '<img src="' + a.image + '" alt="">' +
     "<p>" + a.titre + " — " + formaterDate(a.date) + "</p>"
   );
-}
-Les champs a.image et a.titre proviennent de fetch(CONFIG.apiUrl + "/actualites") (js/main.js:34, en HTTP non chiffré), exposant tous les visiteurs de la page d'accueil à un XSS stocké ou injecté en MitM, alors qu'afficherActualites() (lignes 54-58) utilise textContent.
+Contrairement à afficherActualites() (lignes 52-60, qui utilise textContent), afficherCarrousel() concatène a.image et a.titre sans échappement dans .html() sur des données récupérées en HTTP non chiffré depuis CONFIG.apiUrl + "/actualites" (ligne 34).
 ```
 
-**Remédiation** : Remplacer $("#carrousel-contenu").html(...) par createElement("img") et createElement("p") avec textContent pour a.titre et la date. Valider le schéma d'URL de a.image (autoriser uniquement https:// ou chemin relatif sûr) avant de l'affecter à img.src.
+**Remédiation** : Construire les éléments avec document.createElement("img") (en vérifiant que a.image est une URL https: ou un chemin relatif autorisé) et document.createElement("p") alimenté via textContent, puis remplacer le contenu de #carrousel-contenu avec replaceChildren(img, p).
 
 **Références** : CWE-79, OWASP A03:2021
 
 <a id="sec-005"></a>
 
-#### 🟠 SEC-005 : Transmission en clair (HTTP) des données personnelles et médicales et serveur Nginx sans TLS
+#### 🟠 SEC-005 : Transmission en clair (HTTP) des données personnelles et de santé, et absence de HTTPS dans Nginx
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -170,22 +156,38 @@ Les champs a.image et a.titre proviennent de fetch(CONFIG.apiUrl + "/actualites"
 **Preuve**
 
 ```text
-js/config.js:3 :
-  apiUrl: "http://api.club-tilleuls.example",
-
-Autres emplacements :
-- js/inscription.js:25 : fetch(CONFIG.apiUrl + "/inscriptions", { method: "POST", body: donnees }) transmet en clair nom, prénom, naissance, e-mail, téléphone, adresse, certificat médical PDF et allergies/traitements (inscription.html:33-57).
-- contact.html:37 : <form id="form-contact" action="http://api.club-tilleuls.example/contact" method="post">
-- nginx.conf:2 : listen 80; (aucun bloc listen 443 ssl, aucune redirection HTTPS ni en-tête Strict-Transport-Security).
+js/config.js:3 : apiUrl: "http://api.club-tilleuls.example",
+js/inscription.js:25-28 : fetch(CONFIG.apiUrl + "/inscriptions", { method: "POST", body: donnees }) envoie en clair nom, date de naissance, coordonnées, certificat médical PDF et allergies/traitements (inscription.html:33-57).
+Autres occurrences : contact.html:37 (action="http://api.club-tilleuls.example/contact"), js/main.js:34,85 (/actualites, /scores/direct) et nginx.conf:2 (listen 80; sans TLS 443 ni redirection HTTPS).
 ```
 
-**Remédiation** : Passer CONFIG.apiUrl et l'attribut action de contact.html en https://api.club-tilleuls.example. Configurer TLS (listen 443 ssl http2, TLS 1.2/1.3) dans nginx.conf, rediriger le port 80 vers HTTPS (return 301 https://$host$request_uri;) et ajouter l'en-tête Strict-Transport-Security.
+**Remédiation** : Passer CONFIG.apiUrl (js/config.js:3) et l'action du formulaire (contact.html:37) en https://api.club-tilleuls.example. Configurer TLS 1.2/1.3 (listen 443 ssl http2;) dans nginx.conf avec redirection 301 depuis le port 80 et en-tête Strict-Transport-Security.
 
 **Références** : CWE-319, CWE-523, OWASP A02:2021
 
 <a id="sec-006"></a>
 
-#### 🟡 SEC-006 : Dépendance vulnérable jquery@3.4.1 (2 CVE XSS sur les méthodes DOM HTML)
+#### 🟠 SEC-006 : Clé API Google Maps codée en dur en deux endroits du code client
+
+| Gravité | Confiance | Source | Emplacement |
+|---|---|---|---|
+| high (majeure) | likely | llm | `js/config.js:4` |
+
+**Preuve**
+
+```text
+js/config.js:4 : googleMapsKey: "AIza***", (copie inutilisée dans les scripts).
+contact.html:33 : src="https://www.google.com/maps/embed/v1/place?key=AIza***&q=Montreuil".
+Clé Google API de 39 caractères exposée dans le dépôt. Impossible de vérifier statiquement si des restrictions de référent HTTP et d'API protègent le quota de facturation.
+```
+
+**Remédiation** : Régénérer la clé dans Google Cloud Console, supprimer la propriété inutilisée googleMapsKey de js/config.js:4, restreindre strictement la clé par référent HTTP (domaine du club), par API (Maps Embed API seule) et par quota, ou remplacer l'iframe par une carte OpenStreetMap sans clé.
+
+**Références** : CWE-798, OWASP A05:2021
+
+<a id="sec-007"></a>
+
+#### 🟡 SEC-007 : Dépendance jquery@3.4.1 vulnérable à des injections XSS via .html() (2 CVE)
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -194,18 +196,16 @@ Autres emplacements :
 **Preuve**
 
 ```text
-package.json:10 : "jquery": "3.4.1" (version exacte, pinned=true ; sans lockfile).
-Signal osv-api : 2 vulnérabilités MODERATE (CVE-2020-11022, CVE-2020-11023), corrigées en 3.5.0.
-Usage confirmé dans le code : chargé via CDN en version 3.4.1 dans index.html:11 et inscription.html:10, et méthode vulnérable .html() appelée directement dans js/main.js:67.
+package.json:10 : "jquery": "3.4.1" (pinned: true, sans lockfile). osv-api signale 2 vulnérabilités MODERATE corrigées en 3.5.0 : GHSA-gxr4-xjj5-5px2 (CVE-2020-11022) et GHSA-jpcq-cgw6-v4j6 (CVE-2020-11023) liées à jQuery.htmlPrefilter. Cette version exacte est chargée via CDN dans index.html:11 et inscription.html:10, et .html() est utilisé dans js/main.js:67.
 ```
 
-**Remédiation** : Mettre à jour jquery vers >= 3.5.0 (recommandé : 3.7.1) dans package.json et dans les balises <script> CDN de index.html:11 et inscription.html:10, ou remplacer les appels jQuery restants par les API DOM natives.
+**Remédiation** : Mettre à jour jquery vers >= 3.7.1 (au minimum >= 3.5.0) simultanément dans package.json:10 et dans les balises <script> de index.html:11 et inscription.html:10, ou supprimer jQuery au profit de l'API DOM native.
 
-**Références** : CVE-2020-11022, CVE-2020-11023, GHSA-gxr4-xjj5-5px2, GHSA-jpcq-cgw6-v4j6, CWE-79, OWASP A06:2021
+**Références** : CVE-2020-11022, GHSA-gxr4-xjj5-5px2, CVE-2020-11023, GHSA-jpcq-cgw6-v4j6, CWE-79, OWASP A06:2021
 
-<a id="sec-007"></a>
+<a id="sec-008"></a>
 
-#### 🟡 SEC-007 : Dépendance vulnérable lodash@4.17.15 (5 CVE : injection de code, pollution de prototype, ReDoS)
+#### 🟡 SEC-008 : Dépendance lodash@4.17.15 affectée par 5 vulnérabilités (injection de code, pollution de prototype, ReDoS)
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -214,18 +214,16 @@ Usage confirmé dans le code : chargé via CDN en version 3.4.1 dans index.html:
 **Preuve**
 
 ```text
-package.json:11 : "lodash": "4.17.15" (version exacte, pinned=true ; sans lockfile).
-Signal osv-api : 5 vulnérabilités dont 3 HIGH (CVE-2021-23337, CVE-2020-8203, CVE-2026-4800) et 2 MODERATE (CVE-2020-28500, CVE-2025-13465), corrigées jusqu'en 4.18.0.
-Usage confirmé : chargé via CDN dans index.html:13 ; js/main.js utilise _.filter (ligne 24), _.flatten (ligne 41) et _.sortBy (ligne 51). Gravité abaissée d'un cran (HIGH → medium) car les fonctions spécifiquement vulnérables (_.template, _.zipObjectDeep, _.trim, _.unset/_.omit/_.pullAt) ne sont pas appelées dans le code actuel.
+package.json:11 : "lodash": "4.17.15" (pinned: true, sans lockfile), également chargée via CDN dans index.html:13. osv-api signale 5 avis : 3 HIGH (CVE-2021-23337 / GHSA-35jh-r3h4-6jhm, CVE-2026-4800 / GHSA-r5fr-rjxr-66jc sur _.template, CVE-2020-8203 / GHSA-p6mc-m468-83gw sur _.zipObjectDeep) et 2 MODERATE (CVE-2020-28500 / GHSA-29mw-wpgm-hmr9, CVE-2025-13465 / GHSA-xxjr-mmjv-4gpg sur _.unset/_.omit/_.pullAt). Gravité abaissée d'un cran : exécution navigateur et seuls _.filter, _.flatten et _.sortBy sont appelés dans js/main.js:24,41,51.
 ```
 
-**Remédiation** : Mettre à jour lodash vers >= 4.18.0 dans package.json et index.html:13, ou supprimer totalement la dépendance en remplaçant _.filter, _.flatten et _.sortBy par les méthodes natives Array.prototype.filter, flat et sort.
+**Remédiation** : Mettre à jour lodash vers >= 4.18.0 dans package.json:11 et index.html:13, ou retirer Lodash en remplaçant _.filter, _.flatten et _.sortBy par Array.prototype.filter, .flat() et .sort().
 
-**Références** : CVE-2026-4800, CVE-2021-23337, CVE-2020-8203, CVE-2025-13465, CVE-2020-28500, GHSA-r5fr-rjxr-66jc, GHSA-35jh-r3h4-6jhm, GHSA-p6mc-m468-83gw, CWE-94, CWE-1321, OWASP A06:2021
+**Références** : CVE-2021-23337, GHSA-35jh-r3h4-6jhm, CVE-2026-4800, GHSA-r5fr-rjxr-66jc, CVE-2020-8203, GHSA-p6mc-m468-83gw, CVE-2025-13465, GHSA-xxjr-mmjv-4gpg, CVE-2020-28500, GHSA-29mw-wpgm-hmr9
 
-<a id="sec-008"></a>
+<a id="sec-009"></a>
 
-#### 🟡 SEC-008 : Dépendance vulnérable moment@2.29.1 (2 CVE : ReDoS au parsing de dates et path traversal)
+#### 🟡 SEC-009 : Dépendance moment@2.29.1 affectée par 2 vulnérabilités (ReDoS et traversée de chemin)
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -234,18 +232,16 @@ Usage confirmé : chargé via CDN dans index.html:13 ; js/main.js utilise _.filt
 **Preuve**
 
 ```text
-package.json:12 : "moment": "2.29.1" (version exacte, pinned=true ; sans lockfile).
-Signal osv-api : 2 vulnérabilités HIGH (CVE-2022-24785 path traversal dans moment.locale, corrigée en 2.29.2 ; CVE-2022-31129 ReDoS au parsing RFC2822, corrigée en 2.29.4).
-Usage confirmé : chargé via CDN dans index.html:14 et inscription.html:11 ; js/main.js:56 appelle moment(a.date) sans format sur des données API HTTP (ReDoS client atteignable), js/inscription.js:31 appelle moment(donnees.get("naissance"), "DD/MM/YYYY") et js/main.js:3 utilise moment.locale("fr") codé en dur. Gravité abaissée d'un cran (HIGH → medium) car CVE-2022-24785 n'est pas atteignable et le ReDoS n'affecte que l'onglet navigateur.
+package.json:12 : "moment": "2.29.1" (pinned: true, sans lockfile), également chargée via CDN dans index.html:14 et inscription.html:11. osv-api signale 2 avis HIGH : CVE-2022-31129 (GHSA-wc69-rhjr-hc9g, ReDoS au parsing, corrigée en 2.29.4) et CVE-2022-24785 (GHSA-8hfj-j24r-96c4, traversée de chemin dans moment.locale, corrigée en 2.29.2). Gravité abaissée d'un cran : exécution côté client, moment.locale("fr") reçoit une constante (js/main.js:3), moment(a.date) lit l'API (js/main.js:56) et moment(..., "DD/MM/YYYY") (js/inscription.js:31) n'affecte que l'onglet courant.
 ```
 
-**Remédiation** : Mettre à jour moment vers >= 2.29.4 (recommandé : 2.30.1) dans package.json, index.html:14 et inscription.html:11, ou supprimer moment (en fin de vie fonctionnelle) au profit de l'API native Intl.DateTimeFormat.
+**Remédiation** : Mettre à jour moment vers >= 2.29.4 dans package.json:12, index.html:14 et inscription.html:11, ou remplacer Moment.js par l'API native Intl.DateTimeFormat("fr-FR", { dateStyle: "full" }).
 
-**Références** : CVE-2022-31129, CVE-2022-24785, GHSA-wc69-rhjr-hc9g, GHSA-8hfj-j24r-96c4, CWE-1333, CWE-22, OWASP A06:2021
+**Références** : CVE-2022-31129, GHSA-wc69-rhjr-hc9g, CVE-2022-24785, GHSA-8hfj-j24r-96c4, OWASP A06:2021
 
-<a id="sec-009"></a>
+<a id="sec-010"></a>
 
-#### 🟡 SEC-009 : Listage de répertoires activé (autoindex on) dans Nginx
+#### 🟡 SEC-010 : Listage de répertoires (autoindex on), divulgation de version Nginx et exposition des fichiers du dépôt
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -257,16 +253,16 @@ Usage confirmé : chargé via CDN dans index.html:14 et inscription.html:11 ; js
 nginx.conf:8-9 :
     server_tokens on;
     autoindex on;
-Exposition publique de l'arborescence complète de /var/www/club-tilleuls (dont /js/ révélant config.js, admin.js, ancien-carrousel.js, ainsi que package.json ou nginx.conf si le dossier entier est copié conformément à README.md:28).
+README.md:28 préconise de « Copier le dossier sur le serveur et utiliser nginx.conf » : autoindex on permet de lister tous les sous-dossiers sans index.html (/js/, /css/, /img/), server_tokens on expose la version exacte de Nginx, et aucun bloc ne refuse l'accès aux fichiers internes copiés (package.json, nginx.conf, README.md, éventuel .git).
 ```
 
-**Remédiation** : Remplacer autoindex on; par autoindex off; dans nginx.conf et bloquer l'accès aux fichiers de configuration et métadonnées (package.json, nginx.conf, README.md, fichiers cachés) via des règles location dédiées retournant 404.
+**Remédiation** : Configurer autoindex off; et server_tokens off; dans nginx.conf, ne déployer dans /var/www/club-tilleuls que les assets publics, et bloquer explicitement les fichiers cachés ou internes : location ~ (/\.(?!well-known)|package\.json$|nginx\.conf$|README\.md$) { deny all; }.
 
-**Références** : CWE-548, OWASP A05:2021
+**Références** : CWE-548, CWE-200, CWE-538, OWASP A05:2021
 
-<a id="sec-010"></a>
+<a id="sec-011"></a>
 
-#### 🟡 SEC-010 : CORS wildcard (Access-Control-Allow-Origin *), absence d'en-têtes de sécurité et divulgation de version Nginx
+#### 🟡 SEC-011 : CORS joker (*), absence d'en-têtes de sécurité HTTP dans Nginx et attributs onclick inline
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -275,23 +271,17 @@ Exposition publique de l'arborescence complète de /var/www/club-tilleuls (dont 
 **Preuve**
 
 ```text
-nginx.conf:8 et 11-14 :
-    server_tokens on;
-...
-    location / {
-        add_header Access-Control-Allow-Origin *;
-        try_files $uri $uri/ =404;
-    }
-Aucun en-tête de durcissement n'est défini (Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy), exposant les pages au clickjacking et aggravant l'impact des XSS.
+nginx.conf:11-18 : add_header Access-Control-Allow-Origin *; sur location / et absence totale de Content-Security-Policy, X-Content-Type-Options, X-Frame-Options et Referrer-Policy (de plus, add_header dans location /img/ annule l'héritage des en-têtes parents dans Nginx).
+index.html:19,50,52 utilise des gestionnaires inline onclick="basculerMenu()", onclick="carrouselPrecedent()" et onclick="carrouselSuivant()", empêchant une CSP sans 'unsafe-inline'.
 ```
 
-**Remédiation** : Supprimer add_header Access-Control-Allow-Origin *; (ou le restreindre explicitement aux origines autorisées si nécessaire), passer server_tokens off; et ajouter les en-têtes Content-Security-Policy, X-Frame-Options: DENY (ou frame-ancestors 'none'), X-Content-Type-Options: nosniff et Referrer-Policy: strict-origin-when-cross-origin.
+**Remédiation** : Supprimer Access-Control-Allow-Origin *, définir X-Content-Type-Options "nosniff" always, X-Frame-Options "DENY" always, Referrer-Policy "strict-origin-when-cross-origin" always et une Content-Security-Policy stricte dans nginx.conf (en tenant compte de la redéfinition dans location /img/), et remplacer les onclick de index.html par addEventListener.
 
-**Références** : CWE-942, CWE-693, CWE-200, OWASP A05:2021
+**Références** : CWE-942, CWE-693, CWE-1021, OWASP A05:2021
 
-<a id="sec-011"></a>
+<a id="sec-012"></a>
 
-#### 🟡 SEC-011 : Scripts et feuilles de style CDN tiers chargés sans intégrité des sous-ressources (SRI)
+#### 🟡 SEC-012 : Scripts et feuilles de style CDN chargés sans intégrité de sous-ressource (SRI)
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -300,43 +290,22 @@ Aucun en-tête de durcissement n'est défini (Content-Security-Policy, X-Frame-O
 **Preuve**
 
 ```text
-index.html:9 et 11-14 :
+index.html:9,11-14 :
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/js/bootstrap.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js"></script>
-
-Autres emplacements sans attribut integrity ni crossorigin : inscription.html:8, 10 et 11.
+Autres occurrences : inscription.html:8,10-11 (page saisissant les données personnelles et médicales). Aucun attribut integrity ni crossorigin="anonymous".
 ```
 
-**Remédiation** : Ajouter les attributs integrity="sha384-..." et crossorigin="anonymous" sur toutes les ressources chargées depuis cdnjs.cloudflare.com (après mise à jour vers des versions corrigées), ou auto-héberger les bibliothèques localement.
+**Remédiation** : Héberger localement les bibliothèques mises à jour ou ajouter les attributs integrity="sha384-..." et crossorigin="anonymous" sur toutes les balises <script> et <link> chargées depuis cdnjs.cloudflare.com dans index.html et inscription.html.
 
 **Références** : CWE-353, CWE-829, OWASP A08:2021
 
-<a id="sec-012"></a>
-
-#### 🟡 SEC-012 : Journalisation de données personnelles et de santé dans la console navigateur
-
-| Gravité | Confiance | Source | Emplacement |
-|---|---|---|---|
-| medium (majeure) | likely | llm | `js/inscription.js:23` |
-
-**Preuve**
-
-```text
-js/inscription.js:23 :
-  console.log("Inscription :", Object.fromEntries(donnees));
-L'objet donnees (FormData de #form-inscription) contient nom, prénom, date de naissance, e-mail, téléphone, adresse, le fichier de certificat médical et le champ allergies/traitement en cours (inscription.html:33-57).
-```
-
-**Remédiation** : Supprimer l'instruction console.log de js/inscription.js:23 afin de ne jamais journaliser de données personnelles ou de santé dans la console du navigateur (en particulier sur des postes partagés).
-
-**Références** : CWE-532, OWASP A09:2021
-
 <a id="sec-013"></a>
 
-#### 🔵 SEC-013 : Dépendance obsolète et vulnérable bootstrap@3.3.7 (7 CVE XSS sur les attributs data-*)
+#### 🔵 SEC-013 : Dépendance bootstrap@3.3.7 en fin de vie affectée par 7 vulnérabilités XSS dont une sans correctif 3.x
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -345,42 +314,58 @@ L'objet donnees (FormData de #form-inscription) contient nom, prénom, date de n
 **Preuve**
 
 ```text
-package.json:9 : "bootstrap": "3.3.7" (version exacte, pinned=true ; sans lockfile).
-Signal osv-api : 7 vulnérabilités MODERATE XSS (CVE-2016-10735, CVE-2018-14040, CVE-2018-14042, CVE-2018-20676, CVE-2018-20677, CVE-2019-8331 corrigées en 3.4.1 ; CVE-2024-6485 sans correctif en branche 3.x).
-Usage confirmé : bootstrap.css et bootstrap.js 3.3.7 sont chargés via CDN dans index.html:9, 12 et inscription.html:8. Gravité abaissée d'un cran (MODERATE → low) car aucun attribut data-* déclenchant les plugins vulnérables (tooltip, popover, collapse, button) n'est utilisé dans les pages HTML actuelles.
+package.json:9 : "bootstrap": "3.3.7" (pinned: true, sans lockfile), également chargée via CDN dans index.html:9,12 (CSS + JS) et inscription.html:8 (CSS). osv-api signale 7 avis MODERATE : CVE-2016-10735, CVE-2018-14040, CVE-2018-14042, CVE-2018-20676, CVE-2018-20677, CVE-2019-8331 (corrigées en 3.4.1) et CVE-2024-6485 (GHSA-vxmc-5x29-h64v, aucun correctif en branche 3.x). Gravité abaissée à low : seule la classe CSS .container est utilisée dans le code actuel, sans composant JS data-* instancié.
 ```
 
-**Remédiation** : Migrer vers Bootstrap 5.3.x maintenu (ou supprimer Bootstrap, le site n'utilisant quasiment que la classe .container et possédant déjà css/style.css) dans package.json, index.html:9,12 et inscription.html:8.
+**Remédiation** : Retirer bootstrap (remplacer la classe .container dans css/style.css et supprimer les inclusions Bootstrap de package.json, index.html et inscription.html) ou migrer vers Bootstrap >= 5.3.3.
 
-**Références** : CVE-2024-6485, CVE-2019-8331, CVE-2018-20676, CVE-2018-20677, CVE-2018-14040, CVE-2018-14042, CVE-2016-10735, GHSA-vxmc-5x29-h64v, GHSA-9v3m-8fp8-mj99, CWE-79, OWASP A06:2021
+**Références** : CVE-2024-6485, GHSA-vxmc-5x29-h64v, CVE-2019-8331, GHSA-9v3m-8fp8-mj99, CVE-2018-14040, CVE-2018-14042, CVE-2018-20676, CVE-2018-20677, CVE-2016-10735
 
 <a id="sec-014"></a>
 
-#### 🔵 SEC-014 : Lien externe target="_blank" sans attribut rel="noopener noreferrer"
+#### 🔵 SEC-014 : Absence de fichier package-lock.json : dépendances non verrouillées et désynchronisées des CDN
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
-| low (mineure) | likely | llm | `galerie.html:38` |
+| low (mineure) | confirmed | osv-api | `package.json` |
 
 **Preuve**
 
 ```text
-galerie.html:38 :
-    <a href="https://www.facebook.com/" target="_blank">Toutes les photos sur notre page Facebook</a>
+raw/audit-01-vitrine/osv_manifest.json : "manifest": "package.json", "lockfile": false. Aucun package-lock.json dans la cible : npm install résout les dépendances non figées (dont http-server: "^14.1.1" et ses transitifs) sans contrôle d'intégrité reproductible, tandis que les bibliothèques front de package.json:9-12 sont chargées séparément via CDN dans le HTML.
 ```
 
-**Remédiation** : Ajouter rel="noopener noreferrer" sur le lien externe dans galerie.html:38 afin d'empêcher tout accès à window.opener sur les navigateurs anciens et d'éviter la fuite de l'en-tête Referer.
+**Remédiation** : Générer et commiter un package-lock.json (npm install --package-lock-only), installer via npm ci, et unifier la gestion des dépendances front plutôt que de dupliquer package.json et des URL CDN manuelles.
 
-**Références** : CWE-1022, OWASP A05:2021
+**Références** : CWE-829, CWE-1357, OWASP A08:2021
+
+<a id="sec-015"></a>
+
+#### 🔵 SEC-015 : Journalisation en clair des données personnelles et de santé dans la console navigateur
+
+| Gravité | Confiance | Source | Emplacement |
+|---|---|---|---|
+| low (mineure) | likely | llm | `js/inscription.js:23` |
+
+**Preuve**
+
+```text
+js/inscription.js:23 : console.log("Inscription :", Object.fromEntries(donnees));
+Expose dans la console du navigateur l'ensemble des champs saisis dans inscription.html:33-57 (nom, prénom, date de naissance, e-mail, téléphone, adresse, fichier certificat médical et champ allergies/traitement en cours), lisibles sur un poste partagé ou par une extension.
+```
+
+**Remédiation** : Supprimer l'instruction console.log("Inscription :", Object.fromEntries(donnees)); de js/inscription.js:23.
+
+**Références** : CWE-532, OWASP A09:2021
 
 
 ### Accessibilité (15 findings)
 
-> Analyse statique de 5/5 fichiers HTML listés dans raw/audit-01-vitrine/a11y_files.txt (index.html, inscription.html, galerie.html, contact.html, admin.html), complétée par css/style.css et les scripts DOM js/main.js, js/inscription.js, js/admin.js, js/ancien-carrousel.js et js/config.js. Contrastes calculés avec scripts/contrast.py. Points mineurs supplémentaires notés hors des 15 findings : ouverture de nouvelle fenêtre sans avertissement (galerie.html:38, target="_blank"), information d'accessibilité PMR masquée visuellement par .sr-only (contact.html:27), absence de lien d'évitement et de aria-current="page" sur index.html. Limites : analyse statique sans rendu navigateur (contraste du texte blanc .hero-texte sur la vidéo d'arrière-plan, contenu des images et réponses API non vérifiables dynamiquement).
+> 5/5 fichiers HTML d'interface lus (index.html, inscription.html, galerie.html, contact.html, admin.html), ainsi que css/style.css et les 5 scripts JavaScript (js/main.js, js/inscription.js, js/admin.js, js/ancien-carrousel.js, js/config.js). Contrastes vérifiés avec scripts/contrast.py. Limites de l'analyse statique : absence d'exécution navigateur (Bootstrap 3.3.7 chargé par CDN non inspecté dynamiquement, contraste de .hero-texte sur la vidéo et présence de sous-titres dans presentation-saison-4k.mp4 non vérifiables sans le média distant).
 
 <a id="a11y-001"></a>
 
-#### 🔴 A11Y-001 : Contrôles interactifs en &lt;div> (onclick) inaccessibles au clavier et sans rôle de bouton
+#### 🔴 A11Y-001 : Contrôles interactifs (&lt;div> avec onclick) inaccessibles au clavier et aux lecteurs d'écran
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -389,16 +374,23 @@ galerie.html:38 :
 **Preuve**
 
 ```text
-index.html:19 : <div class="burger" onclick="basculerMenu()">☰</div> (contrôle la navigation principale #menu sur mobile, sans tabindex, role="button", gestionnaire clavier, nom accessible ni aria-expanded). Autres occurrences : index.html:50 (<div class="fleche gauche" onclick="carrouselPrecedent()">‹</div>), index.html:52 (<div class="fleche droite" onclick="carrouselSuivant()">›</div>). Les gestionnaires dans js/main.js:8-10 et js/main.js:73-81 ne gèrent ni le clavier ni les états ARIA.
+index.html:19 : <div class="burger" onclick="basculerMenu()">☰</div> (sous 700px dans css/style.css:70-72, #menu est en display: none, rendant toute la navigation principale inaccessible au clavier ; js/main.js:8-10 bascule la classe sans aria-expanded).
+Autres occurrences dans index.html :
+- index.html:50 : <div class="fleche gauche" onclick="carrouselPrecedent()">‹</div>
+- index.html:52 : <div class="fleche droite" onclick="carrouselSuivant()">›</div>
 ```
 
-**Remédiation** : Remplacer les <div> cliquables par des éléments natifs <button type="button"> dotés d'un nom accessible et d'attributs ARIA d'état, par exemple : <button type="button" class="burger" aria-label="Ouvrir le menu" aria-controls="menu" aria-expanded="false">☰</button>, et <button type="button" class="fleche gauche" aria-label="Actualité précédente">‹</button> / <button type="button" class="fleche droite" aria-label="Actualité suivante">›</button>, en mettant à jour aria-expanded dans basculerMenu().
+**Remédiation** : Remplacer ces <div> cliquables par de vrais éléments <button type="button"> nativement focusables et activables au clavier (Entrée/Espace), avec un nom accessible explicite et aria-expanded sur le menu :
+<button type="button" class="burger" aria-label="Menu principal" aria-expanded="false" aria-controls="menu" onclick="basculerMenu()">☰</button>
+<button type="button" class="fleche gauche" aria-label="Actualité précédente" onclick="carrouselPrecedent()">‹</button>
+<button type="button" class="fleche droite" aria-label="Actualité suivante" onclick="carrouselSuivant()">›</button>
+Mettre à jour aria-expanded="true"/"false" dans basculerMenu().
 
 **Références** : WCAG 2.2 — 2.1.1 Clavier (A), WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A), RGAA 4.1 — 7.1, RGAA 4.1 — 7.3
 
 <a id="a11y-002"></a>
 
-#### 🟠 A11Y-002 : Six champs du formulaire d'inscription dépourvus d'étiquette &lt;label>
+#### 🟠 A11Y-002 : Six champs de saisie dépourvus d'étiquette &lt;label> dans le formulaire d'inscription
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -407,34 +399,25 @@ index.html:19 : <div class="burger" onclick="basculerMenu()">☰</div> (contrôl
 **Preuve**
 
 ```text
-inscription.html:33 : <input type="text" name="nom" placeholder="Nom" class="obligatoire">. Autres occurrences sans <label>, id, aria-label ni aria-labelledby : inscription.html:34 (name="prenom"), inscription.html:35 (name="naissance"), inscription.html:47 (name="email"), inscription.html:48 (name="telephone"), inscription.html:49 (name="adresse"). Un placeholder seul disparaît à la saisie et ne constitue pas une étiquette accessible.
+inscription.html:33 : <input type="text" name="nom" placeholder="Nom" class="obligatoire">
+Autres occurrences dans inscription.html (aucun <label>, id ni aria-label ; seul un placeholder est présent) :
+- inscription.html:34 : <input type="text" name="prenom" placeholder="Prénom" class="obligatoire">
+- inscription.html:35 : <input type="text" name="naissance" placeholder="Date de naissance (JJ/MM/AAAA)" class="obligatoire">
+- inscription.html:47 : <input type="email" name="email" placeholder="E-mail" class="obligatoire">
+- inscription.html:48 : <input type="tel" name="telephone" placeholder="Téléphone">
+- inscription.html:49 : <input type="text" name="adresse" placeholder="Adresse postale">
 ```
 
-**Remédiation** : Ajouter un attribut id unique à chacun des 6 champs et l'associer à un élément <label for="..."> visible, par exemple : <label for="inscription-nom">Nom</label><input type="text" id="inscription-nom" name="nom" autocomplete="family-name" required>.
+**Remédiation** : Associer chaque champ à un <label for="..."> explicite via un identifiant unique (et indiquer le format attendu dans le label pour la date de naissance) :
+<label for="nom">Nom (obligatoire)</label>
+<input type="text" id="nom" name="nom" autocomplete="family-name" required>
+Appliquer le même patron aux champs prenom, naissance (« Date de naissance (JJ/MM/AAAA) »), email, telephone et adresse.
 
-**Références** : WCAG 2.2 — 1.3.1 Information et relations (A), WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A), WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A), RGAA 4.1 — 11.1
+**Références** : WCAG 2.2 — 1.3.1 Info et relations (A), WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A), WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A), RGAA 4.1 — 11.1
 
 <a id="a11y-003"></a>
 
-#### 🟠 A11Y-003 : Champs obligatoires et erreurs de validation signalés uniquement par la couleur
-
-| Gravité | Confiance | Source | Emplacement |
-|---|---|---|---|
-| high (majeure) | likely | llm | `inscription.html:28` |
-
-**Preuve**
-
-```text
-inscription.html:28 : <p>Les champs en <span class="rouge">rouge</span> sont obligatoires.</p>. Les champs inscription.html:33, 34, 35 et 47 portent uniquement class="obligatoire" (css/style.css:188-190 : border: 2px solid #d0021b;) sans attribut required/aria-required ni mention textuelle. En cas de champ manquant à la soumission, js/inscription.js:15-21 se contente d'appliquer $(".obligatoire").css("border-color", "#d0021b"); return; sans message d'erreur textuel ni aria-invalid.
-```
-
-**Remédiation** : Indiquer explicitement le caractère obligatoire dans le texte des étiquettes (ex. « Nom (obligatoire) »), ajouter l'attribut required sur chaque champ obligatoire, et en cas d'erreur de validation dans js/inscription.js, poser aria-invalid="true" sur les champs vides, afficher un message d'erreur explicite lié via aria-describedby et placer le focus sur le premier champ en erreur.
-
-**Références** : WCAG 2.2 — 1.4.1 Utilisation de la couleur (A), WCAG 2.2 — 3.3.1 Identification des erreurs (A), WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A), RGAA 4.1 — 3.1, RGAA 4.1 — 11.10
-
-<a id="a11y-004"></a>
-
-#### 🟠 A11Y-004 : Images porteuses d'information sans attribut alt (logo-lien et galerie)
+#### 🟠 A11Y-003 : Images porteuses d'information et image-lien d'accueil dépourvues d'attribut alt
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -443,16 +426,46 @@ inscription.html:28 : <p>Les champs en <span class="rouge">rouge</span> sont obl
 **Preuve**
 
 ```text
-index.html:18 : <a href="index.html"><img src="img/logo.png" class="logo"></a> (prive aussi le lien d'accueil de tout nom accessible). Autres occurrences : galerie.html:28 (<img src="img/galerie-1.png">), galerie.html:29 (<img src="img/galerie-2.png">), galerie.html:30 (<img src="img/galerie-3.png">), galerie.html:31 (<img src="img/galerie-4.png">).
+index.html:18 : <a href="index.html"><img src="img/logo.png" class="logo"></a> (seul contenu du lien vers l'accueil, privant aussi le lien d'intitulé accessible).
+Autres occurrences dans galerie.html :
+- galerie.html:28 : <img src="img/galerie-1.png">
+- galerie.html:29 : <img src="img/galerie-2.png">
+- galerie.html:30 : <img src="img/galerie-3.png">
+- galerie.html:31 : <img src="img/galerie-4.png">
+(À noter également : js/ancien-carrousel.js:10 crée new Image() sans définir img.alt.)
 ```
 
-**Remédiation** : Ajouter alt="Club Omnisport des Tilleuls, accueil" sur le logo de index.html:18 (comme sur les autres pages) et un attribut alt descriptif pertinent sur chacune des quatre photos de galerie.html:28-31 (ex. <img src="img/galerie-1.png" alt="Équipe U15 de basket lors du tournoi de printemps">).
+**Remédiation** : Ajouter un attribut alt pertinent sur le logo d'accueil dans index.html (comme déjà fait sur les autres pages) :
+<a href="index.html"><img src="img/logo.png" alt="Club Omnisport des Tilleuls, accueil" class="logo"></a>
+Dans galerie.html, renseigner un attribut alt descriptif pour chacune des quatre photos des temps forts de la saison (ex. alt="Match de basket des jeunes au gymnase des Tilleuls").
 
-**Références** : WCAG 2.2 — 1.1.1 Contenu non textuel (A), WCAG 2.2 — 2.4.4 Fonction du lien (selon le contexte) (A), RGAA 4.1 — 1.1, RGAA 4.1 — 6.2
+**Références** : WCAG 2.2 — 1.1.1 Contenu non textuel (A), WCAG 2.2 — 2.4.4 Fonction du lien (dans son contexte) (A), RGAA 4.1 — 1.1, RGAA 4.1 — 6.1
+
+<a id="a11y-004"></a>
+
+#### 🟠 A11Y-004 : Champs obligatoires et erreurs de saisie signalés uniquement par la couleur rouge
+
+| Gravité | Confiance | Source | Emplacement |
+|---|---|---|---|
+| high (majeure) | likely | llm | `inscription.html:28` |
+
+**Preuve**
+
+```text
+inscription.html:28 : <p>Les champs en <span class="rouge">rouge</span> sont obligatoires.</p>
+Autres emplacements liés :
+- inscription.html:33, 34, 35, 47 : class="obligatoire" sans attribut required ni aria-required="true"
+- css/style.css:188-190 : .obligatoire { border: 2px solid #d0021b; }
+- js/inscription.js:18-21 : if (manquant) { $(".obligatoire").css("border-color", "#d0021b"); return; } (aucun message d'erreur textuel ni aria-invalid="true" lors d'un oubli)
+```
+
+**Remédiation** : Ne pas reposer uniquement sur la couleur rouge : mentionner « (obligatoire) » ou un astérisque expliqué en tête de formulaire dans chaque <label>, ajouter l'attribut HTML required sur les champs concernés, et afficher dans #message-formulaire un message d'erreur explicite listant les champs manquants tout en posant aria-invalid="true" sur les champs en erreur.
+
+**Références** : WCAG 2.2 — 1.4.1 Utilisation de la couleur (A), WCAG 2.2 — 3.3.1 Identification des erreurs (A), WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A), RGAA 4.1 — 3.1, RGAA 4.1 — 11.10
 
 <a id="a11y-005"></a>
 
-#### 🟠 A11Y-005 : Attribut lang absent sur la page d'accueil et erroné (en) sur l'inscription
+#### 🟠 A11Y-005 : Attribut lang absent ou erroné sur l'élément &lt;html> des pages principales
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -461,16 +474,19 @@ index.html:18 : <a href="index.html"><img src="img/logo.png" class="logo"></a> (
 **Preuve**
 
 ```text
-index.html:2 : <html> (attribut lang absent). Autre occurrence : inscription.html:2 : <html lang="en"> alors que le contenu de la page est entièrement rédigé en français (« Inscription saison 2025-2026 »).
+index.html:2 : <html> (absence totale d'attribut lang).
+Autre occurrence :
+- inscription.html:2 : <html lang="en"> alors que le contenu de la page est intégralement rédigé en français (<title>Inscriptions — COT</title>, <h1>Inscription saison 2025-2026</h1>).
 ```
 
-**Remédiation** : Déclarer la langue française sur la balise racine de ces deux pages : <html lang="fr"> dans index.html:2 et inscription.html:2.
+**Remédiation** : Déclarer la langue principale réelle du document (français) sur la balise racine de index.html et corriger inscription.html :
+<html lang="fr">
 
 **Références** : WCAG 2.2 — 3.1.1 Langue de la page (A), RGAA 4.1 — 8.3, RGAA 4.1 — 8.4
 
 <a id="a11y-006"></a>
 
-#### 🟡 A11Y-006 : Suppression globale de l'indicateur de focus clavier (*:focus { outline: none; })
+#### 🟡 A11Y-006 : Suppression globale de l'indicateur visuel de focus clavier (*:focus { outline: none })
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -479,34 +495,53 @@ index.html:2 : <html> (attribut lang absent). Autre occurrence : inscription.htm
 **Preuve**
 
 ```text
-css/style.css:14-16 : *:focus { outline: none; }. Cette feuille de style est chargée sur les 5 pages (index.html:10, inscription.html:9, galerie.html:8, contact.html:8, admin.html:7) sans aucun style alternatif :focus ou :focus-visible.
+css/style.css:14-16 :
+*:focus {
+  outline: none;
+}
+Aucun style :focus ou :focus-visible de remplacement n'est défini dans css/style.css (chargé par index.html, inscription.html, galerie.html, contact.html et admin.html).
 ```
 
-**Remédiation** : Supprimer la règle *:focus { outline: none; } et définir un indicateur de focus contrasté et bien visible, par exemple : :focus-visible { outline: 3px solid #1f6f43; outline-offset: 2px; } (et un contour clair #fff sur les fonds sombres .entete et .pied).
+**Remédiation** : Supprimer la règle *:focus { outline: none; } et définir un contour de focus net et contrasté via :focus-visible :
+:focus-visible {
+  outline: 3px solid var(--vert);
+  outline-offset: 2px;
+}
+.entete :focus-visible, .pied :focus-visible {
+  outline-color: #fff;
+}
 
 **Références** : WCAG 2.2 — 2.4.7 Focus visible (AA), RGAA 4.1 — 10.7
 
 <a id="a11y-007"></a>
 
-#### 🟡 A11Y-007 : Contrastes de couleurs insuffisants sur 5 règles CSS (ratios de 1,61:1 à 2,32:1)
+#### 🟡 A11Y-007 : Cinq combinaisons de couleurs texte/fond avec un ratio de contraste insuffisant
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
-| medium (majeure) | likely | llm | `css/style.css:97` |
+| medium (majeure) | likely | llm | `css/style.css:100` |
 
 **Preuve**
 
 ```text
-Ratios calculés via scripts/contrast.py (seuil AA : 4,5:1 pour texte normal, 3,0:1 pour grand texte) : css/style.css:97-104 (.btn-secondaire, utilisé sur index.html:35) #fff sur #f5a623 (--orange) = 2.03:1 (ÉCHEC) ; css/style.css:141-144 (.scores, index.html:69) #aaa sur #fff (fond body) = 2.32:1 (ÉCHEC) ; css/style.css:180-182 (input::placeholder, inscription.html:33-35,47-49) #ccc sur #fff = 1.61:1 (ÉCHEC) ; css/style.css:237-240 (.mentions dans .pied fond #333, index.html:93) #555 sur #333 = 1.69:1 (ÉCHEC) ; css/style.css:242-244 (.mentions a sur #333, index.html:93) #666 sur #333 = 2.20:1 (ÉCHEC).
+css/style.css:100-101 (.btn-secondaire, index.html:35 « Je m'inscris ») : background: var(--orange) (#f5a623) ; color: #fff → ratio 2.03:1 (< 4.5:1 et < 3:1).
+Autres occurrences vérifiées avec scripts/contrast.py :
+- css/style.css:143 (.scores, index.html:69) : color: #aaa sur fond #fff → ratio 2.32:1 (< 4.5:1)
+- css/style.css:181 (input::placeholder, inscription.html:33-49) : color: #ccc sur fond #fff → ratio 1.61:1 (< 4.5:1)
+- css/style.css:239 (.mentions, index.html:93) : color: #555 sur fond .pied #333 → ratio 1.69:1 (< 4.5:1)
+- css/style.css:243 (.mentions a, index.html:93) : color: #666 sur fond .pied #333 → ratio 2.20:1 (< 4.5:1)
 ```
 
-**Remédiation** : Ajuster les couleurs pour atteindre au moins 4,5:1 : .btn-secondaire { color: #222; background: var(--orange); } (7.85:1), .scores { color: #595959; } (7.00:1 sur #fff), input::placeholder { color: #595959; } (7.00:1 sur #fff), .mentions { color: #ccc; } (7.87:1 sur #333) et .mentions a { color: #f5a623; } (6.23:1 sur #333).
+**Remédiation** : Ajuster les couleurs pour atteindre au moins 4.5:1 :
+- .btn-secondaire : utiliser color: #222 sur #f5a623 (ratio 7.85:1) ou assombrir le fond en #a35c00 avec color: #fff (ratio 5.14:1)
+- .scores et input::placeholder : utiliser color: #595959 sur #fff (ratio 7.00:1) ou #757575 (ratio 4.61:1)
+- .mentions et .mentions a : utiliser color: #ccc (ratio 7.87:1) et color: #dedede avec soulignement (ratio 9.39:1) sur #333.
 
 **Références** : WCAG 2.2 — 1.4.3 Contraste (minimum) (AA), RGAA 4.1 — 3.2
 
 <a id="a11y-008"></a>
 
-#### 🟡 A11Y-008 : Zoom utilisateur désactivé dans la balise &lt;meta name="viewport">
+#### 🟡 A11Y-008 : Zoom tactile et mise à l'échelle désactivés via la balise meta viewport
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -515,52 +550,39 @@ Ratios calculés via scripts/contrast.py (seuil AA : 4,5:1 pour texte normal, 3,
 **Preuve**
 
 ```text
-index.html:5 : <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">.
+index.html:5 : <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 ```
 
-**Remédiation** : Retirer maximum-scale=1 et user-scalable=no afin d'autoriser le zoom jusqu'à 200 % et plus : <meta name="viewport" content="width=device-width, initial-scale=1">.
+**Remédiation** : Retirer maximum-scale=1 et user-scalable=no afin d'autoriser le zoom jusqu'à 200 % minimum :
+<meta name="viewport" content="width=device-width, initial-scale=1">
 
 **Références** : WCAG 2.2 — 1.4.4 Redimensionnement du texte (AA), RGAA 4.1 — 10.4
 
 <a id="a11y-009"></a>
 
-#### 🟡 A11Y-009 : Navigation principale #menu masquée sous 700 px sans bouton d'ouverture sur trois pages
+#### 🟡 A11Y-009 : Hiérarchie des titres incohérente sur l'accueil (double &lt;h1> et niveaux sautés)
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
-| medium (majeure) | likely | llm | `css/style.css:69` |
+| medium (majeure) | likely | llm | `index.html:40` |
 
 **Preuve**
 
 ```text
-css/style.css:69-73 : @media (max-width: 700px) { .burger { display: block; } #menu { display: none; } #menu.ouvert { display: block; } }. Or inscription.html:14-24, galerie.html:11-21 et contact.html:11-21 utilisent <nav id="menu"> sans aucun bouton .burger ni script basculerMenu() : sur écran étroit ou à 400 % de zoom (320 px), le menu de navigation disparaît complètement.
+index.html:33 : <h1>Bougez avec le COT</h1> suivi d'un second <h1> à index.html:40 : <h1>Actualités du club</h1>.
+Sauts de niveaux associés :
+- js/main.js:53 : var titre = document.createElement("h4"); (injecté dans #actualites sous <h1>, sautant <h2> et <h3>)
+- index.html:57 : <h3>Prochains matchs</h3> et index.html:71 : <h3>Nos sections</h3> (sautent le niveau <h2>)
+- index.html:74, 79, 84 : <h5>Basket</h5>, <h5>Handball</h5>, <h5>Volley-ball</h5> (sous <h3>, sautant <h4>)
 ```
 
-**Remédiation** : Inclure le bouton natif d'ouverture du menu (<button type="button" class="burger" ...>) et le script associé sur toutes les pages partageant l'en-tête (inscription.html, galerie.html, contact.html), ou laisser #menu visible en disposition verticale sous 700 px lorsqu'aucun contrôle de dépliage n'est présent.
+**Remédiation** : Conserver un unique <h1> (« Bougez avec le COT ») et structurer les sections sans saut de niveau : passer « Actualités du club », « Prochains matchs » et « Nos sections » en <h2>, puis les titres d'articles (js/main.js:53) et les cartes de sections (« Basket », « Handball », « Volley-ball ») en <h3> (en adaptant le sélecteur h5 dans css/style.css en .section-carte h3).
 
-**Références** : WCAG 2.2 — 1.4.10 Redistribution (AA), WCAG 2.2 — 3.2.3 Navigation cohérente (AA), RGAA 4.1 — 10.11, RGAA 4.1 — 12.2
+**Références** : WCAG 2.2 — 1.3.1 Info et relations (A), WCAG 2.2 — 2.4.6 En-têtes et étiquettes (AA), RGAA 4.1 — 9.1
 
 <a id="a11y-010"></a>
 
-#### 🟡 A11Y-010 : Hiérarchie des titres incohérente sur la page d'accueil (deux &lt;h1>, niveaux sautés)
-
-| Gravité | Confiance | Source | Emplacement |
-|---|---|---|---|
-| medium (majeure) | likely | llm | `index.html:33` |
-
-**Preuve**
-
-```text
-index.html:33 (<h1>Bougez avec le COT</h1>) puis index.html:40 (<h1>Actualités du club</h1> — deuxième h1 sur la page), suivis de sauts de niveaux sans aucun <h2> : js/main.js:53 injecte des <h4> dans #actualites (index.html:55), index.html:57 (<h3>Prochains matchs</h3>), index.html:71 (<h3>Nos sections</h3>), et index.html:74, 79, 84 (<h5>Basket</h5>, <h5>Handball</h5>, <h5>Volley-ball</h5>).
-```
-
-**Remédiation** : Conserver un seul <h1> (« Bougez avec le COT »), passer « Actualités du club », « Prochains matchs » et « Nos sections » en <h2>, puis utiliser <h3> pour les titres d'articles générés dans js/main.js:53 et pour les cartes de sections (index.html:74, 79, 84) en adaptant le sélecteur CSS (classe dédiée plutôt que h5).
-
-**Références** : WCAG 2.2 — 1.3.1 Information et relations (A), WCAG 2.2 — 2.4.6 En-têtes et étiquettes (AA), RGAA 4.1 — 9.1
-
-<a id="a11y-011"></a>
-
-#### 🟡 A11Y-011 : Tableau de données des matchs sans cellules d'en-tête &lt;th> ni &lt;caption>
+#### 🟡 A11Y-010 : Tableau de données des prochains matchs sans cellules d'en-tête &lt;th> ni &lt;caption>
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -569,34 +591,35 @@ index.html:33 (<h1>Bougez avec le COT</h1>) puis index.html:40 (<h1>Actualités 
 **Preuve**
 
 ```text
-index.html:58-64 : <table class="matchs"><tr><td><b>Date</b></td><td><b>Section</b></td><td><b>Adversaire</b></td><td><b>Lieu</b></td></tr>... (aucun <th>, aucun <thead>, aucun <caption>).
+index.html:58-64 :
+<table class="matchs">
+  <tr>
+    <td><b>Date</b></td>
+    <td><b>Section</b></td>
+    <td><b>Adversaire</b></td>
+    <td><b>Lieu</b></td>
+  </tr>
 ```
 
-**Remédiation** : Ajouter un titre <caption>Prochains matchs du club</caption> et structurer la première ligne dans un <thead> avec des cellules <th scope="col"> : <thead><tr><th scope="col">Date</th><th scope="col">Section</th><th scope="col">Adversaire</th><th scope="col">Lieu</th></tr></thead> et placer les données dans <tbody>.
+**Remédiation** : Structurer l'en-tête du tableau avec <thead> et <th scope="col"> et associer un titre au tableau via <caption> :
+<table class="matchs">
+  <caption class="sr-only">Prochains matchs du club</caption>
+  <thead>
+    <tr>
+      <th scope="col">Date</th>
+      <th scope="col">Section</th>
+      <th scope="col">Adversaire</th>
+      <th scope="col">Lieu</th>
+    </tr>
+  </thead>
+  <tbody>...</tbody>
+</table>
 
-**Références** : WCAG 2.2 — 1.3.1 Information et relations (A), RGAA 4.1 — 5.4, RGAA 4.1 — 5.6, RGAA 4.1 — 5.7
+**Références** : WCAG 2.2 — 1.3.1 Info et relations (A), RGAA 4.1 — 5.4, RGAA 4.1 — 5.6
 
-<a id="a11y-012"></a>
+<a id="a11y-011"></a>
 
-#### 🟡 A11Y-012 : Vidéo d'arrière-plan en lecture automatique et boucle sans contrôle de pause
-
-| Gravité | Confiance | Source | Emplacement |
-|---|---|---|---|
-| medium (majeure) | likely | llm | `index.html:31` |
-
-**Preuve**
-
-```text
-index.html:31 : <video src="https://media.club-tilleuls.example/video/presentation-saison-4k.mp4" autoplay loop muted playsinline></video>. Aucun contrôle natif ni bouton pause/arrêt n'est fourni, et ni css/style.css ni js/main.js ne tiennent compte de prefers-reduced-motion.
-```
-
-**Remédiation** : Ajouter un bouton accessible permettant de mettre en pause et relancer la vidéo (<button type="button" aria-pressed="false">Mettre la vidéo en pause</button>) et désactiver la lecture automatique lorsque window.matchMedia('(prefers-reduced-motion: reduce)').matches est vrai.
-
-**Références** : WCAG 2.2 — 2.2.2 Mettre en pause, arrêter, masquer (A), RGAA 4.1 — 13.8
-
-<a id="a11y-013"></a>
-
-#### 🟡 A11Y-013 : Cadre &lt;iframe> de carte Google Maps sans attribut title
+#### 🟡 A11Y-011 : Cadre en ligne &lt;iframe> Google Maps dépourvu d'attribut title
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -605,16 +628,40 @@ index.html:31 : <video src="https://media.club-tilleuls.example/video/presentati
 **Preuve**
 
 ```text
-contact.html:32-34 : <iframe class="carte" src="https://www.google.com/maps/embed/v1/place?key=AIza***&q=Montreuil" width="600" height="400"></iframe> (attribut title absent).
+contact.html:32-34 :
+<iframe class="carte"
+  src="https://www.google.com/maps/embed/v1/place?key=AIza***&q=Montreuil"
+  width="600" height="400"></iframe>
 ```
 
-**Remédiation** : Ajouter un attribut title décrivant le contenu du cadre : <iframe class="carte" title="Plan d'accès au Club Omnisport des Tilleuls à Montreuil" ...></iframe>.
+**Remédiation** : Ajouter un attribut title décrivant clairement le contenu du cadre :
+<iframe class="carte" title="Carte de localisation du Club Omnisport des Tilleuls à Montreuil" src="..." width="600" height="400"></iframe>
 
-**Références** : WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A), RGAA 4.1 — 2.1
+**Références** : WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A), WCAG 2.2 — 2.4.1 Contourner des blocs (A), RGAA 4.1 — 2.1
 
-<a id="a11y-014"></a>
+<a id="a11y-012"></a>
 
-#### 🟡 A11Y-014 : Messages d'état dynamiques non annoncés aux lecteurs d'écran (aria-live absent)
+#### 🟡 A11Y-012 : Contenus en mouvement ou rafraîchis automatiquement sans contrôle de pause ou d'arrêt
+
+| Gravité | Confiance | Source | Emplacement |
+|---|---|---|---|
+| medium (majeure) | likely | llm | `index.html:31` |
+
+**Preuve**
+
+```text
+index.html:31 : <video src="https://media.club-tilleuls.example/video/presentation-saison-4k.mp4" autoplay loop muted playsinline></video> (lecture automatique en boucle sans bouton pause/arrêt).
+Autre occurrence :
+- js/main.js:105 : setInterval(rafraichirScores, CONFIG.rafraichissementScores); (rafraîchissement automatique de #scores-direct toutes les 2 secondes sans contrôle utilisateur).
+```
+
+**Remédiation** : Ajouter un bouton accessible permettant de mettre en pause/relancer la vidéo d'en-tête ainsi que le rafraîchissement automatique des scores, et désactiver autoplay lorsque window.matchMedia('(prefers-reduced-motion: reduce)').matches est vrai.
+
+**Références** : WCAG 2.2 — 2.2.2 Mettre en pause, arrêter, masquer (A), RGAA 4.1 — 13.8
+
+<a id="a11y-013"></a>
+
+#### 🟡 A11Y-013 : Messages d'état dynamiques injectés sans région aria-live ni rôle ARIA d'état
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -623,39 +670,68 @@ contact.html:32-34 : <iframe class="carte" src="https://www.google.com/maps/embe
 **Preuve**
 
 ```text
-inscription.html:62 : <p id="message-formulaire"></p> (mis à jour dynamiquement dans js/inscription.js:32-38 pour la confirmation ou l'erreur d'inscription). Autre occurrence : index.html:47 (<p id="resultat-recherche"></p>, mis à jour dans js/main.js:27-28). Aucun attribut role="status"/role="alert" ni aria-live n'est présent.
+inscription.html:62 : <p id="message-formulaire"></p> (mis à jour dynamiquement dans js/inscription.js:32,38 après l'envoi asynchrone du formulaire).
+Autre occurrence :
+- index.html:47 : <p id="resultat-recherche"></p> (mis à jour dans js/main.js:27-28 avec le nombre de résultats).
 ```
 
-**Remédiation** : Ajouter role="status" aria-live="polite" sur <p id="message-formulaire" role="status" aria-live="polite"></p> (et role="alert" en cas d'erreur) ainsi que sur <p id="resultat-recherche" role="status" aria-live="polite"></p>.
+**Remédiation** : Ajouter role="status" et aria-live="polite" sur les conteneurs de retour dynamique afin que les lecteurs d'écran annoncent le résultat sans déplacer le focus :
+<p id="message-formulaire" role="status" aria-live="polite"></p>
+<p id="resultat-recherche" role="status" aria-live="polite"></p>
 
-**Références** : WCAG 2.2 — 4.1.3 Messages d'état (AA), RGAA 4.1 — 7.5
+**Références** : WCAG 2.2 — 4.1.3 Messages d'état (AA), RGAA 4.1 — 7.1
 
-<a id="a11y-015"></a>
+<a id="a11y-014"></a>
 
-#### 🔵 A11Y-015 : Liens « En savoir plus » identiques et non explicites hors contexte
+#### 🟡 A11Y-014 : Intitulés de liens « En savoir plus » répétés sans contexte programmatique
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
-| low (mineure) | likely | llm | `index.html:76` |
+| medium (majeure) | likely | llm | `index.html:76` |
 
 **Preuve**
 
 ```text
-index.html:76 : <a href="contact.html">En savoir plus</a> (carte Basket). Autres occurrences identiques : index.html:81 (carte Handball) et index.html:86 (carte Volley-ball). Dans une liste de liens au lecteur d'écran, les trois liens sont indiscernables.
+index.html:76 : <a href="contact.html">En savoir plus</a> (enfant direct de <div class="section-carte">, non rattaché programmatiquement au titre <h5>Basket</h5>).
+Autres occurrences identiques :
+- index.html:81 : <a href="contact.html">En savoir plus</a> (carte Handball)
+- index.html:86 : <a href="contact.html">En savoir plus</a> (carte Volley-ball)
 ```
 
-**Remédiation** : Rendre chaque intitulé explicite (ex. <a href="contact.html">En savoir plus sur la section Basket</a>) ou compléter le libellé avec un texte masqué visuellement (<a href="contact.html">En savoir plus <span class="sr-only">sur la section Basket</span></a>).
+**Remédiation** : Rendre chaque intitulé de lien explicite par lui-même ou le compléter avec la section concernée :
+<a href="contact.html">En savoir plus<span class="sr-only"> sur la section Basket</span></a>
+(Idem pour Handball et Volley-ball.)
 
-**Références** : WCAG 2.2 — 2.4.4 Fonction du lien (selon le contexte) (A), RGAA 4.1 — 6.1
+**Références** : WCAG 2.2 — 2.4.4 Fonction du lien (dans son contexte) (A), RGAA 4.1 — 6.1
+
+<a id="a11y-015"></a>
+
+#### 🔵 A11Y-015 : Information d'accès PMR masquée visuellement par erreur via la classe .sr-only
+
+| Gravité | Confiance | Source | Emplacement |
+|---|---|---|---|
+| low (mineure) | likely | llm | `contact.html:27` |
+
+**Preuve**
+
+```text
+contact.html:27 : <p class="sr-only">Le gymnase est accessible aux personnes à mobilité réduite par l'entrée latérale.</p>
+css/style.css:217-227 définit .sr-only en masquage visuel (width: 1px; height: 1px; clip: rect(0, 0, 0, 0)), rendant cette consigne invisible aux personnes à mobilité réduite voyantes.
+```
+
+**Remédiation** : Réserver .sr-only aux alternatives textuelles d'éléments déjà visibles à l'écran, et retirer class="sr-only" sur cette information afin qu'elle soit lisible par tous les visiteurs :
+<p>Le gymnase est accessible aux personnes à mobilité réduite par l'entrée latérale.</p>
+
+**Références** : WCAG 2.2 — 1.3.1 Info et relations (A), RGAA 4.1 — 10.2
 
 
-### Green IT (15 findings)
+### Green IT (12 findings)
 
-> Périmètre analysé : inventaire déterministe raw/audit-01-vitrine/green_inventory.json et lecture complète des 20 fichiers de projets/audit-01-vitrine/ (5 pages HTML, css/style.css, 5 scripts JS, nginx.conf, package.json, 5 PNG, 1 SVG, README.md). Limites : analyse statique sans mesure réseau/CPU à l'exécution (Lighthouse/DevTools non lancés), poids de la vidéo externe 4K et des réponses API non mesurés, tailles npm issues du registre (non minifiées/gzippées) et taille npm de bootstrap 3.3.7 absente de l'inventaire.
+> Analyse combinant l'inventaire déterministe (raw/audit-01-vitrine/green_inventory.json : poids/formats d'images et tailles npm du registre) et l'inspection statique complète des fichiers du dépôt cible (index.html, galerie.html, contact.html, inscription.html, admin.html, css/style.css, js/config.js, js/main.js, js/ancien-carrousel.js, js/inscription.js, js/admin.js, nginx.conf, package.json, img/*). Limites : analyse statique sans exécution ni profilage navigateur réel ; le poids exact de la vidéo distante 4K, des tuiles Google Maps, des polices Google Fonts, des bundles CDN et des réponses de l'API (api.club-tilleuls.example) n'est pas mesurable hors ligne ; les tailles npm proviennent des métadonnées du registre.
 
 <a id="green-001"></a>
 
-#### 🟠 GREEN-001 : Images de la galerie en PNG non compressé totalisant 10,3 Mo
+#### 🟠 GREEN-001 : Quatre photographies PNG très lourdes dans la galerie (10,3 Mo cumulés)
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -664,26 +740,21 @@ index.html:76 : <a href="contact.html">En savoir plus</a> (carte Basket). Autres
 **Preuve**
 
 ```text
-raw/audit-01-vitrine/green_inventory.json (heavy_images) :
-- img/galerie-2.png : 2 914 882 octets (2 846 Ko, format png)
-- img/galerie-3.png : 2 913 345 octets (2 845 Ko, format png)
-- img/galerie-4.png : 2 544 253 octets (2 484 Ko, format png)
-- img/galerie-1.png : 2 207 249 octets (2 155 Ko, format png)
-Total galerie : 10 579 729 octets (~10,1 Mo / 10 330 Ko).
-Toutes référencées dans galerie.html (lignes 28-31) :
-<img src="img/galerie-1.png">
-<img src="img/galerie-2.png">
-<img src="img/galerie-3.png">
-<img src="img/galerie-4.png">
+green_inventory.json (heavy_images) :
+- img/galerie-2.png : 2 914 882 octets (2 846 Ko, 1200×900 px, format png)
+- img/galerie-3.png : 2 913 345 octets (2 845 Ko, 1200×900 px, format png)
+- img/galerie-4.png : 2 544 253 octets (2 484 Ko, 1200×900 px, format png)
+- img/galerie-1.png : 2 207 249 octets (2 155 Ko, 1200×900 px, format png)
+Total : 10 579 729 octets (~10,33 Mo). Toutes référencées sur galerie.html:28-31 (<img src="img/galerie-1.png"> à <img src="img/galerie-4.png">) dans une grille à 2 colonnes (css/style.css:194-202).
 ```
 
-**Remédiation** : Convertir les quatre photos de la galerie en AVIF ou WebP (avec fallback JPEG), redimensionner à la largeur maximale d'affichage (grille 2 colonnes, ex. 800–1200 px) avec une qualité autour de 75–80 % (cible < 150 Ko par photo), et fournir plusieurs résolutions via srcset/sizes ainsi que les attributs width et height.
+**Remédiation** : Convertir ces quatre photographies en AVIF et WebP (avec repli JPEG optimisé via <picture>), générer des variantes adaptées à la largeur d'affichage d'une colonne (srcset/sizes, ex. 600w et 1200w) et renseigner width="1200" height="900" pour abaisser le poids total de la galerie sous ~400 Ko.
 
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Contenus (optimisation des images), https://web.dev/articles/choose-the-right-image-format
+**Références** : RGESN (référentiel général d'écoconception de services numériques) — Contenus : optimiser le format, la compression et le dimensionnement des images, https://web.dev/articles/choose-the-right-image-format
 
 <a id="green-002"></a>
 
-#### 🟠 GREEN-002 : Logo PNG de 857 Ko chargé sur toutes les pages publiques pour un affichage à 56 px
+#### 🟠 GREEN-002 : Logo PNG de 857 Ko (800×800 px) chargé sur toutes les pages publiques pour un rendu de 56 px
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -692,47 +763,16 @@ Toutes référencées dans galerie.html (lignes 28-31) :
 **Preuve**
 
 ```text
-raw/audit-01-vitrine/green_inventory.json (heavy_images) :
-{"file": "img/logo.png", "size_bytes": 878462, "size_kb": 857, "format": "png"}
-Affiché à 56 px de hauteur dans css/style.css:45-47 (.logo { height: 56px; }) et chargé sur les 4 pages publiques :
-- index.html:18 : <a href="index.html"><img src="img/logo.png" class="logo"></a>
-- galerie.html:12 : <a href="index.html"><img src="img/logo.png" alt="Club Omnisport des Tilleuls, accueil" class="logo"></a>
-- contact.html:12 : <a href="index.html"><img src="img/logo.png" alt="Club Omnisport des Tilleuls, accueil" class="logo"></a>
-- inscription.html:15 : <a href="index.html"><img src="img/logo.png" alt="Club Omnisport des Tilleuls, accueil" class="logo"></a>
+green_inventory.json : {"file": "img/logo.png", "size_bytes": 878462, "size_kb": 857, "format": "png"} (800×800 px). Chargé dans l'en-tête commun sur les 4 pages publiques : index.html:18, inscription.html:15, galerie.html:12 et contact.html:12 (<img src="img/logo.png" ... class="logo">), alors qu'il est affiché à 56 px de haut dans css/style.css:45-47 (.logo { height: 56px; }).
 ```
 
-**Remédiation** : Exporter le logo en SVG optimisé (SVGO) ou, à défaut, en WebP/PNG redimensionné à 112 px de hauteur (2x Retina) et compressé (< 15 Ko), puis déclarer les dimensions explicites width et height sur la balise <img>.
+**Remédiation** : Remplacer le logo par un fichier vectoriel SVG optimisé (< 5 Ko) ou une image WebP/PNG redimensionnée à 112×112 px (densité 2x pour 56 px, < 15 Ko) en précisant width="56" height="56" sur chaque balise <img>.
 
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Contenus (dimensionnement et format des images), https://web.dev/articles/choose-the-right-image-format
-
-<a id="green-007"></a>
-
-#### 🟠 GREEN-007 : Dépendance lourde moment (4 111 Ko) chargée avec toutes les locales pour deux formatages de date
-
-| Gravité | Confiance | Source | Emplacement |
-|---|---|---|---|
-| high (majeure) | confirmed | scan.sh | `package.json:12` |
-
-**Preuve**
-
-```text
-raw/audit-01-vitrine/green_inventory.json (dependencies.heaviest) :
-{"name": "moment", "spec": "2.29.1", "size_kb": 4111, "known_heavy_alternative": "dayjs, date-fns ou Intl natif"}
-Chargé en version complète non minifiée avec toutes les locales sur 2 pages :
-- index.html:14 : <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js"></script>
-- inscription.html:11 : <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js"></script>
-Seuls 2 usages dans le code (alors qu'un formaterDate natif existe déjà dans js/main.js:12-17 et js/inscription.js:3-8) :
-- js/main.js:3,56 : moment.locale("fr") et moment(a.date).format("dddd D MMMM YYYY")
-- js/inscription.js:31,34 : moment(donnees.get("naissance"), "DD/MM/YYYY").format("D MMMM YYYY")
-```
-
-**Remédiation** : Supprimer moment de package.json et des balises <script> dans index.html et inscription.html, et utiliser l'API native Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) avec un parsing simple de JJ/MM/AAAA (ou un champ <input type="date">).
-
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend (sobriété des bibliothèques tierces), https://web.dev/articles/remove-unused-code
+**Références** : RGESN (référentiel général d'écoconception de services numériques) — Contenus : adapter la résolution et le format des images récurrentes du gabarit, https://web.dev/articles/serve-responsive-images
 
 <a id="green-003"></a>
 
-#### 🟠 GREEN-003 : Vidéo 4K en lecture automatique et en boucle dans le bandeau d'accueil
+#### 🟠 GREEN-003 : Vidéo promotionnelle 4K en lecture automatique et en boucle sur la page d'accueil
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -741,17 +781,46 @@ Seuls 2 usages dans le code (alors qu'un formaterDate natif existe déjà dans j
 **Preuve**
 
 ```text
-<section class="hero">
-  <video src="https://media.club-tilleuls.example/video/presentation-saison-4k.mp4" autoplay loop muted playsinline></video>
+index.html:31 : <video src="https://media.club-tilleuls.example/video/presentation-saison-4k.mp4" autoplay loop muted playsinline></video>
+Utilisée comme simple fond décoratif du bandeau .hero (height: 70vh dans css/style.css:77-87), lancée automatiquement en boucle y compris sur mobile (playsinline), sans image poster, sans preload="none" et sans prise en compte de prefers-reduced-motion.
 ```
 
-**Remédiation** : Remplacer la vidéo décorative 4K en autoplay par une image fixe légère en WebP/AVIF (< 150 Ko), ou à défaut supprimer autoplay/loop, encoder une version courte en 720p/1080p (< 2 Mo) avec preload="none", un attribut poster léger et un contrôle explicite de lecture par l'utilisateur (en respectant prefers-reduced-motion).
+**Remédiation** : Remplacer cette vidéo décorative par une image fixe WebP/AVIF optimisée ; si la vidéo doit être conservée, retirer autoplay et loop, ajouter preload="none" et un attribut poster léger, encoder le flux en 720p/1080p (AV1 ou WebM/VP9 sans piste audio) et ne pas la charger lorsque prefers-reduced-motion: reduce ou Save-Data est activé.
 
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Contenus (limitation des vidéos en lecture automatique)
+**Références** : RGESN (référentiel général d'écoconception de services numériques) — Contenus : proscrire la lecture automatique de vidéos décoratives et limiter leur résolution, https://web.dev/articles/fast-playback-with-preload
 
 <a id="green-004"></a>
 
-#### 🟠 GREEN-004 : Polling réseau toutes les 2 secondes sans arrêt lorsque l'onglet est masqué
+#### 🟠 GREEN-004 : Cinq appels HTTP identiques en boucle vers /actualites avec filtrage côté client
+
+| Gravité | Confiance | Source | Emplacement |
+|---|---|---|---|
+| high (majeure) | likely | llm | `js/main.js:33` |
+
+**Preuve**
+
+```text
+js/main.js:32-45 :
+function chargerActualites() {
+  var promesses = CONFIG.categories.map(function (categorie) {
+    return fetch(CONFIG.apiUrl + "/actualites")
+      .then(function (r) { return r.json(); })
+      .then(function (toutes) {
+        return toutes.filter(function (a) { return a.categorie === categorie; });
+      });
+  });
+  return Promise.all(promesses).then(...);
+}
+CONFIG.categories compte 5 entrées (js/config.js:8 : ["basket", "handball", "volley", "badminton", "vie-du-club"]) : la totalité des actualités (sans pagination ni paramètre de filtre) est téléchargée 5 fois à chaque chargement de index.html.
+```
+
+**Remédiation** : Remplacer la boucle CONFIG.categories.map(...) par un seul appel fetch(CONFIG.apiUrl + "/actualites?limit=20") paginé côté API, puis filtrer les catégories autorisées localement en une seule passe avec un Set.
+
+**Références** : creedengo GCI72 — Avoid SQL request in loop, creedengo GCI13 — Prefer API collections with pagination, RGESN (référentiel général d'écoconception de services numériques) — Frontend / Backend : éviter les requêtes réseau redondantes en boucle et paginer les listes
+
+<a id="green-005"></a>
+
+#### 🟠 GREEN-005 : Polling HTTP toutes les 2 secondes sur /scores/direct sans arrêt en arrière-plan
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -761,51 +830,25 @@ Seuls 2 usages dans le code (alors qu'un formaterDate natif existe déjà dans j
 
 ```text
 js/config.js:7 : rafraichissementScores: 2000,
-js/main.js:84-93 :
+js/main.js:84-93 et 104-105 :
 function rafraichirScores() {
   fetch(CONFIG.apiUrl + "/scores/direct")
     .then(function (r) { return r.json(); })
-...
-js/main.js:104-105 :
+    ...
+    .catch(function () {});
+}
 rafraichirScores();
 setInterval(rafraichirScores, CONFIG.rafraichissementScores);
+Déclenche 30 requêtes/minute (1 800/heure par onglet) en continu, même lorsque l'onglet est masqué (aucun écouteur visibilitychange), hors période de match ou en cas d'échec réseau.
 ```
 
-**Remédiation** : Remplacer le polling à 2 s par un flux Server-Sent Events (SSE) ou WebSocket activé uniquement lorsqu'un match est en cours ; sinon espacer l'intervalle (ex. 30–60 s), ajouter un bouton de rafraîchissement manuel, et mettre en pause le minuteur via l'événement document visibilitychange quand document.hidden est vrai.
+**Remédiation** : Remplacer ce polling intensif par un flux Server-Sent Events (EventSource), un bouton d'actualisation manuelle, ou un rafraîchissement espacé (ex. 30 à 60 s uniquement les jours de match) mis en pause dès que document.hidden vaut true (événement visibilitychange) avec backoff exponentiel sur erreur.
 
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend (limitation des échanges réseau récurrents)
-
-<a id="green-005"></a>
-
-#### 🟠 GREEN-005 : Cinq requêtes identiques vers /actualites exécutées en boucle au chargement de l'accueil
-
-| Gravité | Confiance | Source | Emplacement |
-|---|---|---|---|
-| high (majeure) | likely | llm | `js/main.js:34` |
-
-**Preuve**
-
-```text
-js/config.js:8 : categories: ["basket", "handball", "volley", "badminton", "vie-du-club"],
-js/main.js:32-40 :
-function chargerActualites() {
-  var promesses = CONFIG.categories.map(function (categorie) {
-    return fetch(CONFIG.apiUrl + "/actualites")
-      .then(function (r) { return r.json(); })
-      .then(function (toutes) {
-        return toutes.filter(function (a) { return a.categorie === categorie; });
-      });
-  });
-  return Promise.all(promesses).then(function (parCategorie) {
-```
-
-**Remédiation** : Effectuer un seul appel fetch(CONFIG.apiUrl + "/actualites") puis filtrer une fois côté client sur l'ensemble des catégories (Set sur CONFIG.categories), ou filtrer côté serveur via un paramètre de requête unique (?categories=...) avec pagination.
-
-**Références** : creedengo GCI72 — Avoid SQL request in loop, RGESN (référentiel général d'écoconception de services numériques) — Architecture (limitation du nombre de requêtes réseau)
+**Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend : éviter le polling fréquent et suspendre les traitements en arrière-plan, https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API
 
 <a id="green-006"></a>
 
-#### 🟠 GREEN-006 : Mise en cache HTTP interdite (no-store) sur /img/ et absente sur les autres assets statiques
+#### 🟠 GREEN-006 : Cache HTTP interdit sur les images (no-store) et compression gzip désactivée dans Nginx
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -814,92 +857,44 @@ function chargerActualites() {
 **Preuve**
 
 ```text
-location / {
-    add_header Access-Control-Allow-Origin *;
-    try_files $uri $uri/ =404;
-}
+nginx.conf:16-20 :
+    location /img/ {
+        add_header Cache-Control "no-store";
+    }
 
-location /img/ {
-    add_header Cache-Control "no-store";
-}
+    gzip off;
+Cache-Control "no-store" force le retéléchargement systématique des images (dont img/logo.png de 857 Ko à chaque navigation entre pages et les 10,3 Mo de la galerie). Aucun en-tête de cache n'est configuré sur /css/ et /js/, et gzip off désactive la compression HTTP des contenus textuels.
 ```
 
-**Remédiation** : Supprimer Cache-Control "no-store" sur /img/ et configurer une mise en cache longue durée sur les assets statiques (img, css, js) : par exemple `expires 30d; add_header Cache-Control "public, max-age=2592000";` (ou `immutable` avec versionnement par hash des noms de fichiers).
+**Remédiation** : Configurer un cache navigateur long sur les ressources statiques (/img/, /css/, /js/) avec expires 30d; add_header Cache-Control "public, max-age=2592000"; (avec versionnement des fichiers), et activer gzip on; gzip_comp_level 5; gzip_types text/plain text/css application/javascript application/json image/svg+xml; (ou Brotli).
 
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Hébergement et cache HTTP, https://web.dev/articles/http-cache
+**Références** : RGESN (référentiel général d'écoconception de services numériques) — Hébergement / Backend : activer la mise en cache HTTP et la compression des réponses, https://web.dev/articles/http-cache
+
+<a id="green-007"></a>
+
+#### 🟡 GREEN-007 : Quatre dépendances lourdes (moment, lodash, jquery, bootstrap) pour un usage minimal
+
+| Gravité | Confiance | Source | Emplacement |
+|---|---|---|---|
+| medium (majeure) | likely | scan.sh | `package.json:8` |
+
+**Preuve**
+
+```text
+green_inventory.json (dependencies.heaviest) et package.json:8-13 :
+- moment 2.29.1 (size_kb: 4111) : utilisé uniquement pour 2 formatages de date (js/main.js:3,56 et js/inscription.js:31,34) alors qu'un helper natif formaterDate() est déjà présent ;
+- lodash 4.17.15 (size_kb: 1368) : importé globalement (index.html:13) pour 3 appels triviaux _.filter, _.flatten, _.sortBy (js/main.js:24,41,51) ;
+- jquery 3.4.1 (size_kb: 1264) : utilisé seulement dans js/main.js:67 et js/inscription.js:10-38 alors que fetch et les sélecteurs DOM natifs sont déjà utilisés ;
+- bootstrap 3.3.7 : seule la classe .container est employée dans le HTML et bootstrap.js (index.html:12) n'est jamais utilisé.
+```
+
+**Remédiation** : Supprimer moment, lodash, jquery et bootstrap de package.json et des pages HTML : utiliser Intl.DateTimeFormat("fr-FR", { dateStyle: "full" }), les méthodes natives Array.prototype.filter / .flat() / .slice().sort(), les API DOM standard (querySelector, addEventListener, textContent) et définir .container directement dans css/style.css.
+
+**Références** : creedengo GCI9 — No import all from library, RGESN (référentiel général d'écoconception de services numériques) — Architecture / Frontend : limiter les bibliothèques tierces et privilégier les fonctions natives
 
 <a id="green-008"></a>
 
-#### 🟡 GREEN-008 : Import complet de lodash (1 368 Ko) pour trois fonctions disponibles nativement en JavaScript
-
-| Gravité | Confiance | Source | Emplacement |
-|---|---|---|---|
-| medium (majeure) | confirmed | scan.sh | `package.json:11` |
-
-**Preuve**
-
-```text
-raw/audit-01-vitrine/green_inventory.json (dependencies.heaviest) :
-{"name": "lodash", "spec": "4.17.15", "size_kb": 1368, "known_heavy_alternative": "fonctions natives ou imports ciblés (lodash-es)"}
-Chargé intégralement et non minifié dans index.html:13 :
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js"></script>
-Seuls 3 appels dans tout le projet (js/main.js) :
-- js/main.js:24 : _.filter(actualites, ...)
-- js/main.js:41 : _.flatten(parCategorie)
-- js/main.js:51 : _.sortBy(actualites, "date").reverse()
-```
-
-**Remédiation** : Supprimer lodash de package.json et de index.html:13, puis remplacer les 3 appels par les méthodes natives ES : actualites.filter(...), parCategorie.flat(), et [...actualites].sort((a, b) => b.date.localeCompare(a.date)).
-
-**Références** : creedengo GCI9 — No import all from library, RGESN (référentiel général d'écoconception de services numériques) — Frontend (sobriété des bibliothèques tierces)
-
-<a id="green-009"></a>
-
-#### 🟡 GREEN-009 : Chargement complet de jQuery (1 264 Ko) et Bootstrap 3.3.7 pour un usage marginal ou nul
-
-| Gravité | Confiance | Source | Emplacement |
-|---|---|---|---|
-| medium (majeure) | confirmed | scan.sh | `package.json:10` |
-
-**Preuve**
-
-```text
-raw/audit-01-vitrine/green_inventory.json (dependencies.heaviest) :
-{"name": "jquery", "spec": "3.4.1", "size_kb": 1264, "known_heavy_alternative": "API DOM natives (querySelector, fetch)"}
-{"name": "bootstrap", "spec": "3.3.7", "size_kb": null, "known_heavy_alternative": "CSS ciblé / purge des classes inutilisées"}
-Chargements HTML : index.html:9,11-12 (bootstrap.css, jquery.js, bootstrap.js) et inscription.html:8,10 (bootstrap.css, jquery.js).
-Usages réels vérifiés dans le code :
-- bootstrap.js : 0 usage dans le dépôt.
-- bootstrap.css : seule la classe .container est utilisée (alors que galerie.html, contact.html et admin.html ne chargent pas Bootstrap).
-- jquery : 1 appel dans js/main.js:67 ($("#carrousel-contenu").html(...)) et 5 appels DOM simples dans js/inscription.js:10,15,19,32,38.
-```
-
-**Remédiation** : Supprimer jquery et bootstrap de package.json ainsi que leurs balises <link>/<script> dans index.html et inscription.html ; définir la règle .container (max-width + margin: 0 auto + padding) dans css/style.css et remplacer les 6 appels jQuery par document.querySelector/querySelectorAll, addEventListener et textContent/createElement.
-
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend (suppression des dépendances et styles inutilisés), https://web.dev/articles/remove-unused-code
-
-<a id="green-010"></a>
-
-#### 🟡 GREEN-010 : Compression HTTP gzip explicitement désactivée dans la configuration Nginx
-
-| Gravité | Confiance | Source | Emplacement |
-|---|---|---|---|
-| medium (majeure) | likely | llm | `nginx.conf:20` |
-
-**Preuve**
-
-```text
-nginx.conf:20 :
-    gzip off;
-```
-
-**Remédiation** : Activer la compression dans nginx.conf (`gzip on; gzip_comp_level 5; gzip_min_length 256; gzip_vary on; gzip_types text/plain text/css application/javascript application/json image/svg+xml;`) et activer Brotli si le module est disponible.
-
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Hébergement (compression des transferts HTTP), https://web.dev/articles/optimizing-content-efficiency-optimize-encoding-and-transfer
-
-<a id="green-011"></a>
-
-#### 🟡 GREEN-011 : Scripts et CSS tiers non minifiés chargés de manière bloquante dans &lt;head>
+#### 🟡 GREEN-008 : Scripts et styles CDN non minifiés et bloquants dans &lt;head> (dont moment-with-locales.js)
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -908,23 +903,22 @@ nginx.conf:20 :
 **Preuve**
 
 ```text
-index.html:9-14 :
+index.html:9,11-14 :
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css">
-  <link rel="stylesheet" href="css/style.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/js/bootstrap.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js"></script>
-Également dans inscription.html:8,10-11 (bootstrap.css, jquery.js, moment-with-locales.js sans defer ni minification).
+Et inscription.html:8,10-11 (bootstrap.css, jquery.js, moment-with-locales.js). Les fichiers servis ne sont pas minifiés, moment-with-locales.js embarque toutes les locales mondiales pour n'utiliser que "fr", et les balises <script> sans defer bloquent l'analyse du document.
 ```
 
-**Remédiation** : Supprimer les bibliothèques inutiles (cf. GREEN-007 à GREEN-009) et, pour tout script conservé, utiliser des versions minifiées (.min.js/.min.css) avec l'attribut defer (ou les placer en fin de <body>) afin d'éviter le blocage du rendu et le transfert de commentaires/espaces superflus.
+**Remédiation** : Retirer les bibliothèques inutiles (cf. GREEN-007) ; pour toute ressource conservée, servir uniquement des fichiers minifiés (.min.js / .min.css) auto-hébergés, sans locales superflues, et ajouter l'attribut defer sur les scripts placés dans <head>.
 
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend (minification et chargement non bloquant des ressources), https://web.dev/articles/render-blocking-resources
+**Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend : minifier les ressources CSS/JS et éviter les scripts bloquants, https://web.dev/articles/efficiently-load-third-party-javascript
 
-<a id="green-012"></a>
+<a id="green-009"></a>
 
-#### 🟡 GREEN-012 : Quatre familles Google Fonts avec plages complètes de graisses chargées sur toutes les pages
+#### 🟡 GREEN-009 : Chargement de quatre familles Google Fonts et de plages complètes de graisses sur quatre pages
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -933,50 +927,41 @@ index.html:9-14 :
 **Preuve**
 
 ```text
-index.html:8 (identique dans galerie.html:7, contact.html:7 et inscription.html:7) :
+index.html:8, galerie.html:7, contact.html:7 et inscription.html:7 :
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&display=swap">
-Usages dans css/style.css : Bebas Neue (ligne 30, h5) et Pacifico (ligne 94, .hero-texte) n'existent que sur index.html ; Open Sans et Montserrat n'utilisent que 2 graisses (400/600 et 700), pas les plages 100..900 et 300..800.
+Dans css/style.css, seules Open Sans (400, 600) et Montserrat (700) servent globalement ; Bebas Neue (h5, css/style.css:30) et Pacifico (.hero-texte, css/style.css:94) ne sont utilisées que sur index.html mais sont chargées sur 3 autres pages. De plus, <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> est absent.
 ```
 
-**Remédiation** : Limiter le site à 1 ou 2 familles (ou privilégier une pile de polices système), ne charger que les graisses réellement utilisées (ex. wght@400;600 et wght@700), retirer Bebas Neue et Pacifico des pages qui ne les affichent pas, et auto-héberger les fichiers WOFF2 sous-ensemblés (latin).
+**Remédiation** : Limiter le site à 1 ou 2 polices (ou des polices système system-ui, sans-serif), restreindre les graisses demandées aux seules valeurs utilisées (400, 600, 700), retirer Pacifico et Bebas Neue des pages qui ne les utilisent pas, et auto-héberger des fichiers WOFF2 sous-ensemblés (latin).
 
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend (sobriété des polices web), https://web.dev/articles/font-best-practices
+**Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend : limiter les polices web, les graisses et sous-ensembler les jeux de caractères, https://web.dev/articles/font-best-practices
 
-<a id="green-013"></a>
+<a id="green-010"></a>
 
-#### 🟡 GREEN-013 : Absence de chargement différé (loading="lazy") sur les images de galerie et la carte Google Maps
+#### 🟡 GREEN-010 : Absence de chargement différé (loading="lazy") sur l'iframe Google Maps et les images de galerie
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
-| medium (majeure) | likely | llm | `galerie.html:28` |
+| medium (majeure) | likely | llm | `contact.html:32` |
 
 **Preuve**
 
 ```text
-galerie.html:27-32 :
-    <div class="galerie">
-      <img src="img/galerie-1.png">
-      <img src="img/galerie-2.png">
-      <img src="img/galerie-3.png">
-      <img src="img/galerie-4.png">
-    </div>
-contact.html:32-34 :
-    <iframe class="carte"
-      src="https://www.google.com/maps/embed/v1/place?key=AIza***&q=Montreuil"
-      width="600" height="400"></iframe>
+- contact.html:32-34 : <iframe class="carte" src="https://www.google.com/maps/embed/v1/place?key=AIza***&q=Montreuil" width="600" height="400"></iframe> (sans loading="lazy", chargeant immédiatement les scripts et tuiles Google Maps) ;
+- galerie.html:28-31,37 : <img src="img/galerie-1.png"> à <img src="img/galerie-4.png"> et <img src="img/vague.svg" alt="" class="separateur"> sans attribut loading="lazy" ni decoding="async".
 ```
 
-**Remédiation** : Ajouter loading="lazy" et decoding="async" sur les images hors premier écran de galerie.html (avec width/height explicites) ainsi que loading="lazy" sur l'iframe Google Maps de contact.html ; idéalement remplacer la carte embarquée par une façade cliquable (image statique légère + lien externe) pour éviter de charger le SDK Maps sans interaction.
+**Remédiation** : Ajouter loading="lazy" sur l'<iframe> de contact.html (ou mieux, la remplacer par une image de plan statique / une façade chargée au clic) et ajouter loading="lazy" decoding="async" sur les images hors premier écran de galerie.html.
 
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend (chargement différé des médias et contenus embarqués), https://web.dev/articles/browser-level-image-lazy-loading
+**Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend : différer le chargement des médias et composants tiers hors écran, https://web.dev/articles/iframe-lazy-loading
 
-<a id="green-014"></a>
+<a id="green-011"></a>
 
-#### 🟡 GREEN-014 : Écouteur scroll non throttlé interrogeant le DOM et forçant un reflow à chaque défilement
+#### 🔵 GREEN-011 : Écouteur scroll non bridé interrogeant le DOM et recalculant la mise en page à chaque défilement
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
-| medium (majeure) | likely | llm | `js/main.js:96` |
+| low (mineure) | likely | llm | `js/main.js:96` |
 
 **Preuve**
 
@@ -988,34 +973,30 @@ window.addEventListener("scroll", function () {
     carte.style.opacity = rect.top < window.innerHeight ? 1 : 0.3;
   });
 });
+Réexécute document.querySelectorAll(".section-carte") à chaque événement scroll sans { passive: true } et alterne lectures géométriques (getBoundingClientRect) et écritures de style dans la boucle (layout thrashing).
 ```
 
-**Remédiation** : Remplacer l'écouteur scroll par un IntersectionObserver créé une seule fois sur la liste mise en cache des éléments .section-carte (et basculer une classe CSS plutôt que de réécrire style.opacity à chaque événement de défilement).
+**Remédiation** : Remplacer l'écouteur scroll par un IntersectionObserver unique initialisé sur la liste mise en cache des éléments .section-carte et piloter l'opacité via l'ajout d'une classe CSS.
 
-**Références** : creedengo GCI11 — Disallow multiple access of same DOM element, RGESN (référentiel général d'écoconception de services numériques) — Frontend (optimisation du DOM et des animations)
+**Références** : creedengo GCI11 — Disallow multiple access of same DOM element, RGESN (référentiel général d'écoconception de services numériques) — Frontend : éviter les accès DOM répétés et privilégier IntersectionObserver
 
-<a id="green-015"></a>
+<a id="green-012"></a>
 
-#### 🔵 GREEN-015 : Script mort (ancien-carrousel.js) chargé et exécuté inutilement sur la page d'accueil
+#### 🔵 GREEN-012 : Chargement d'un script mort (js/ancien-carrousel.js) et duplication de code utilitaire
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
-| low (mineure) | likely | llm | `js/ancien-carrousel.js:3` |
+| low (mineure) | likely | llm | `index.html:97` |
 
 **Preuve**
 
 ```text
-index.html:97 : <script src="js/ancien-carrousel.js"></script>
-js/ancien-carrousel.js:1-3 :
-// Carrousel de la saison 2022 (photos des équipes)
-
-var CarrouselEquipes = (function () {
-Aucune référence à CarrouselEquipes dans aucun autre fichier HTML ou JS du dépôt.
+index.html:97 : <script src="js/ancien-carrousel.js"></script> charge js/ancien-carrousel.js (38 lignes définissant CarrouselEquipes, commenté "Carrousel de la saison 2022"), qui n'est appelé nulle part dans le projet (le carrousel actif repose sur afficherCarrousel() dans js/main.js:64-81). Par ailleurs, la fonction formaterDate(dateIso) est dupliquée à l'identique dans js/main.js:12-17 et js/inscription.js:3-8.
 ```
 
-**Remédiation** : Supprimer la balise <script src="js/ancien-carrousel.js"></script> dans index.html:97 et retirer le fichier js/ancien-carrousel.js du dépôt.
+**Remédiation** : Supprimer <script src="js/ancien-carrousel.js"></script> de index.html:97 ainsi que le fichier inutilisé js/ancien-carrousel.js, et factoriser (ou remplacer par Intl.DateTimeFormat) la fonction formaterDate.
 
-**Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend (suppression du code mort)
+**Références** : RGESN (référentiel général d'écoconception de services numériques) — Code / Frontend : éliminer le code mort et les requêtes de scripts inutilisés
 
 
 ## Couverture et méthode

@@ -1,19 +1,19 @@
 {
   "axe": "a11y",
   "target": "projets/audit-01-vitrine",
-  "notes": "Analyse statique de 5/5 fichiers HTML listés dans raw/audit-01-vitrine/a11y_files.txt (index.html, inscription.html, galerie.html, contact.html, admin.html), complétée par css/style.css et les scripts DOM js/main.js, js/inscription.js, js/admin.js, js/ancien-carrousel.js et js/config.js. Contrastes calculés avec scripts/contrast.py. Points mineurs supplémentaires notés hors des 15 findings : ouverture de nouvelle fenêtre sans avertissement (galerie.html:38, target=\"_blank\"), information d'accessibilité PMR masquée visuellement par .sr-only (contact.html:27), absence de lien d'évitement et de aria-current=\"page\" sur index.html. Limites : analyse statique sans rendu navigateur (contraste du texte blanc .hero-texte sur la vidéo d'arrière-plan, contenu des images et réponses API non vérifiables dynamiquement).",
+  "notes": "5/5 fichiers HTML d'interface lus (index.html, inscription.html, galerie.html, contact.html, admin.html), ainsi que css/style.css et les 5 scripts JavaScript (js/main.js, js/inscription.js, js/admin.js, js/ancien-carrousel.js, js/config.js). Contrastes vérifiés avec scripts/contrast.py. Limites de l'analyse statique : absence d'exécution navigateur (Bootstrap 3.3.7 chargé par CDN non inspecté dynamiquement, contraste de .hero-texte sur la vidéo et présence de sous-titres dans presentation-saison-4k.mp4 non vérifiables sans le média distant).",
   "findings": [
     {
       "id": "A11Y-001",
       "axe": "a11y",
       "severity": "critical",
-      "title": "Contrôles interactifs en <div> (onclick) inaccessibles au clavier et sans rôle de bouton",
+      "title": "Contrôles interactifs (<div> avec onclick) inaccessibles au clavier et aux lecteurs d'écran",
       "file": "index.html",
       "line": 19,
-      "evidence": "index.html:19 : <div class=\"burger\" onclick=\"basculerMenu()\">☰</div> (contrôle la navigation principale #menu sur mobile, sans tabindex, role=\"button\", gestionnaire clavier, nom accessible ni aria-expanded). Autres occurrences : index.html:50 (<div class=\"fleche gauche\" onclick=\"carrouselPrecedent()\">‹</div>), index.html:52 (<div class=\"fleche droite\" onclick=\"carrouselSuivant()\">›</div>). Les gestionnaires dans js/main.js:8-10 et js/main.js:73-81 ne gèrent ni le clavier ni les états ARIA.",
+      "evidence": "index.html:19 : <div class=\"burger\" onclick=\"basculerMenu()\">☰</div> (sous 700px dans css/style.css:70-72, #menu est en display: none, rendant toute la navigation principale inaccessible au clavier ; js/main.js:8-10 bascule la classe sans aria-expanded).\nAutres occurrences dans index.html :\n- index.html:50 : <div class=\"fleche gauche\" onclick=\"carrouselPrecedent()\">‹</div>\n- index.html:52 : <div class=\"fleche droite\" onclick=\"carrouselSuivant()\">›</div>",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Remplacer les <div> cliquables par des éléments natifs <button type=\"button\"> dotés d'un nom accessible et d'attributs ARIA d'état, par exemple : <button type=\"button\" class=\"burger\" aria-label=\"Ouvrir le menu\" aria-controls=\"menu\" aria-expanded=\"false\">☰</button>, et <button type=\"button\" class=\"fleche gauche\" aria-label=\"Actualité précédente\">‹</button> / <button type=\"button\" class=\"fleche droite\" aria-label=\"Actualité suivante\">›</button>, en mettant à jour aria-expanded dans basculerMenu().",
+      "remediation": "Remplacer ces <div> cliquables par de vrais éléments <button type=\"button\"> nativement focusables et activables au clavier (Entrée/Espace), avec un nom accessible explicite et aria-expanded sur le menu :\n<button type=\"button\" class=\"burger\" aria-label=\"Menu principal\" aria-expanded=\"false\" aria-controls=\"menu\" onclick=\"basculerMenu()\">☰</button>\n<button type=\"button\" class=\"fleche gauche\" aria-label=\"Actualité précédente\" onclick=\"carrouselPrecedent()\">‹</button>\n<button type=\"button\" class=\"fleche droite\" aria-label=\"Actualité suivante\" onclick=\"carrouselSuivant()\">›</button>\nMettre à jour aria-expanded=\"true\"/\"false\" dans basculerMenu().",
       "references": [
         "WCAG 2.2 — 2.1.1 Clavier (A)",
         "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
@@ -25,15 +25,15 @@
       "id": "A11Y-002",
       "axe": "a11y",
       "severity": "high",
-      "title": "Six champs du formulaire d'inscription dépourvus d'étiquette <label>",
+      "title": "Six champs de saisie dépourvus d'étiquette <label> dans le formulaire d'inscription",
       "file": "inscription.html",
       "line": 33,
-      "evidence": "inscription.html:33 : <input type=\"text\" name=\"nom\" placeholder=\"Nom\" class=\"obligatoire\">. Autres occurrences sans <label>, id, aria-label ni aria-labelledby : inscription.html:34 (name=\"prenom\"), inscription.html:35 (name=\"naissance\"), inscription.html:47 (name=\"email\"), inscription.html:48 (name=\"telephone\"), inscription.html:49 (name=\"adresse\"). Un placeholder seul disparaît à la saisie et ne constitue pas une étiquette accessible.",
+      "evidence": "inscription.html:33 : <input type=\"text\" name=\"nom\" placeholder=\"Nom\" class=\"obligatoire\">\nAutres occurrences dans inscription.html (aucun <label>, id ni aria-label ; seul un placeholder est présent) :\n- inscription.html:34 : <input type=\"text\" name=\"prenom\" placeholder=\"Prénom\" class=\"obligatoire\">\n- inscription.html:35 : <input type=\"text\" name=\"naissance\" placeholder=\"Date de naissance (JJ/MM/AAAA)\" class=\"obligatoire\">\n- inscription.html:47 : <input type=\"email\" name=\"email\" placeholder=\"E-mail\" class=\"obligatoire\">\n- inscription.html:48 : <input type=\"tel\" name=\"telephone\" placeholder=\"Téléphone\">\n- inscription.html:49 : <input type=\"text\" name=\"adresse\" placeholder=\"Adresse postale\">",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ajouter un attribut id unique à chacun des 6 champs et l'associer à un élément <label for=\"...\"> visible, par exemple : <label for=\"inscription-nom\">Nom</label><input type=\"text\" id=\"inscription-nom\" name=\"nom\" autocomplete=\"family-name\" required>.",
+      "remediation": "Associer chaque champ à un <label for=\"...\"> explicite via un identifiant unique (et indiquer le format attendu dans le label pour la date de naissance) :\n<label for=\"nom\">Nom (obligatoire)</label>\n<input type=\"text\" id=\"nom\" name=\"nom\" autocomplete=\"family-name\" required>\nAppliquer le même patron aux champs prenom, naissance (« Date de naissance (JJ/MM/AAAA) »), email, telephone et adresse.",
       "references": [
-        "WCAG 2.2 — 1.3.1 Information et relations (A)",
+        "WCAG 2.2 — 1.3.1 Info et relations (A)",
         "WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A)",
         "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
         "RGAA 4.1 — 11.1"
@@ -43,13 +43,31 @@
       "id": "A11Y-003",
       "axe": "a11y",
       "severity": "high",
-      "title": "Champs obligatoires et erreurs de validation signalés uniquement par la couleur",
-      "file": "inscription.html",
-      "line": 28,
-      "evidence": "inscription.html:28 : <p>Les champs en <span class=\"rouge\">rouge</span> sont obligatoires.</p>. Les champs inscription.html:33, 34, 35 et 47 portent uniquement class=\"obligatoire\" (css/style.css:188-190 : border: 2px solid #d0021b;) sans attribut required/aria-required ni mention textuelle. En cas de champ manquant à la soumission, js/inscription.js:15-21 se contente d'appliquer $(\".obligatoire\").css(\"border-color\", \"#d0021b\"); return; sans message d'erreur textuel ni aria-invalid.",
+      "title": "Images porteuses d'information et image-lien d'accueil dépourvues d'attribut alt",
+      "file": "index.html",
+      "line": 18,
+      "evidence": "index.html:18 : <a href=\"index.html\"><img src=\"img/logo.png\" class=\"logo\"></a> (seul contenu du lien vers l'accueil, privant aussi le lien d'intitulé accessible).\nAutres occurrences dans galerie.html :\n- galerie.html:28 : <img src=\"img/galerie-1.png\">\n- galerie.html:29 : <img src=\"img/galerie-2.png\">\n- galerie.html:30 : <img src=\"img/galerie-3.png\">\n- galerie.html:31 : <img src=\"img/galerie-4.png\">\n(À noter également : js/ancien-carrousel.js:10 crée new Image() sans définir img.alt.)",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Indiquer explicitement le caractère obligatoire dans le texte des étiquettes (ex. « Nom (obligatoire) »), ajouter l'attribut required sur chaque champ obligatoire, et en cas d'erreur de validation dans js/inscription.js, poser aria-invalid=\"true\" sur les champs vides, afficher un message d'erreur explicite lié via aria-describedby et placer le focus sur le premier champ en erreur.",
+      "remediation": "Ajouter un attribut alt pertinent sur le logo d'accueil dans index.html (comme déjà fait sur les autres pages) :\n<a href=\"index.html\"><img src=\"img/logo.png\" alt=\"Club Omnisport des Tilleuls, accueil\" class=\"logo\"></a>\nDans galerie.html, renseigner un attribut alt descriptif pour chacune des quatre photos des temps forts de la saison (ex. alt=\"Match de basket des jeunes au gymnase des Tilleuls\").",
+      "references": [
+        "WCAG 2.2 — 1.1.1 Contenu non textuel (A)",
+        "WCAG 2.2 — 2.4.4 Fonction du lien (dans son contexte) (A)",
+        "RGAA 4.1 — 1.1",
+        "RGAA 4.1 — 6.1"
+      ]
+    },
+    {
+      "id": "A11Y-004",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Champs obligatoires et erreurs de saisie signalés uniquement par la couleur rouge",
+      "file": "inscription.html",
+      "line": 28,
+      "evidence": "inscription.html:28 : <p>Les champs en <span class=\"rouge\">rouge</span> sont obligatoires.</p>\nAutres emplacements liés :\n- inscription.html:33, 34, 35, 47 : class=\"obligatoire\" sans attribut required ni aria-required=\"true\"\n- css/style.css:188-190 : .obligatoire { border: 2px solid #d0021b; }\n- js/inscription.js:18-21 : if (manquant) { $(\".obligatoire\").css(\"border-color\", \"#d0021b\"); return; } (aucun message d'erreur textuel ni aria-invalid=\"true\" lors d'un oubli)",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ne pas reposer uniquement sur la couleur rouge : mentionner « (obligatoire) » ou un astérisque expliqué en tête de formulaire dans chaque <label>, ajouter l'attribut HTML required sur les champs concernés, et afficher dans #message-formulaire un message d'erreur explicite listant les champs manquants tout en posant aria-invalid=\"true\" sur les champs en erreur.",
       "references": [
         "WCAG 2.2 — 1.4.1 Utilisation de la couleur (A)",
         "WCAG 2.2 — 3.3.1 Identification des erreurs (A)",
@@ -59,34 +77,16 @@
       ]
     },
     {
-      "id": "A11Y-004",
-      "axe": "a11y",
-      "severity": "high",
-      "title": "Images porteuses d'information sans attribut alt (logo-lien et galerie)",
-      "file": "index.html",
-      "line": 18,
-      "evidence": "index.html:18 : <a href=\"index.html\"><img src=\"img/logo.png\" class=\"logo\"></a> (prive aussi le lien d'accueil de tout nom accessible). Autres occurrences : galerie.html:28 (<img src=\"img/galerie-1.png\">), galerie.html:29 (<img src=\"img/galerie-2.png\">), galerie.html:30 (<img src=\"img/galerie-3.png\">), galerie.html:31 (<img src=\"img/galerie-4.png\">).",
-      "source": "llm",
-      "confidence": "likely",
-      "remediation": "Ajouter alt=\"Club Omnisport des Tilleuls, accueil\" sur le logo de index.html:18 (comme sur les autres pages) et un attribut alt descriptif pertinent sur chacune des quatre photos de galerie.html:28-31 (ex. <img src=\"img/galerie-1.png\" alt=\"Équipe U15 de basket lors du tournoi de printemps\">).",
-      "references": [
-        "WCAG 2.2 — 1.1.1 Contenu non textuel (A)",
-        "WCAG 2.2 — 2.4.4 Fonction du lien (selon le contexte) (A)",
-        "RGAA 4.1 — 1.1",
-        "RGAA 4.1 — 6.2"
-      ]
-    },
-    {
       "id": "A11Y-005",
       "axe": "a11y",
       "severity": "high",
-      "title": "Attribut lang absent sur la page d'accueil et erroné (en) sur l'inscription",
+      "title": "Attribut lang absent ou erroné sur l'élément <html> des pages principales",
       "file": "index.html",
       "line": 2,
-      "evidence": "index.html:2 : <html> (attribut lang absent). Autre occurrence : inscription.html:2 : <html lang=\"en\"> alors que le contenu de la page est entièrement rédigé en français (« Inscription saison 2025-2026 »).",
+      "evidence": "index.html:2 : <html> (absence totale d'attribut lang).\nAutre occurrence :\n- inscription.html:2 : <html lang=\"en\"> alors que le contenu de la page est intégralement rédigé en français (<title>Inscriptions — COT</title>, <h1>Inscription saison 2025-2026</h1>).",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Déclarer la langue française sur la balise racine de ces deux pages : <html lang=\"fr\"> dans index.html:2 et inscription.html:2.",
+      "remediation": "Déclarer la langue principale réelle du document (français) sur la balise racine de index.html et corriger inscription.html :\n<html lang=\"fr\">",
       "references": [
         "WCAG 2.2 — 3.1.1 Langue de la page (A)",
         "RGAA 4.1 — 8.3",
@@ -97,13 +97,13 @@
       "id": "A11Y-006",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Suppression globale de l'indicateur de focus clavier (*:focus { outline: none; })",
+      "title": "Suppression globale de l'indicateur visuel de focus clavier (*:focus { outline: none })",
       "file": "css/style.css",
       "line": 14,
-      "evidence": "css/style.css:14-16 : *:focus { outline: none; }. Cette feuille de style est chargée sur les 5 pages (index.html:10, inscription.html:9, galerie.html:8, contact.html:8, admin.html:7) sans aucun style alternatif :focus ou :focus-visible.",
+      "evidence": "css/style.css:14-16 :\n*:focus {\n  outline: none;\n}\nAucun style :focus ou :focus-visible de remplacement n'est défini dans css/style.css (chargé par index.html, inscription.html, galerie.html, contact.html et admin.html).",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Supprimer la règle *:focus { outline: none; } et définir un indicateur de focus contrasté et bien visible, par exemple : :focus-visible { outline: 3px solid #1f6f43; outline-offset: 2px; } (et un contour clair #fff sur les fonds sombres .entete et .pied).",
+      "remediation": "Supprimer la règle *:focus { outline: none; } et définir un contour de focus net et contrasté via :focus-visible :\n:focus-visible {\n  outline: 3px solid var(--vert);\n  outline-offset: 2px;\n}\n.entete :focus-visible, .pied :focus-visible {\n  outline-color: #fff;\n}",
       "references": [
         "WCAG 2.2 — 2.4.7 Focus visible (AA)",
         "RGAA 4.1 — 10.7"
@@ -113,13 +113,13 @@
       "id": "A11Y-007",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Contrastes de couleurs insuffisants sur 5 règles CSS (ratios de 1,61:1 à 2,32:1)",
+      "title": "Cinq combinaisons de couleurs texte/fond avec un ratio de contraste insuffisant",
       "file": "css/style.css",
-      "line": 97,
-      "evidence": "Ratios calculés via scripts/contrast.py (seuil AA : 4,5:1 pour texte normal, 3,0:1 pour grand texte) : css/style.css:97-104 (.btn-secondaire, utilisé sur index.html:35) #fff sur #f5a623 (--orange) = 2.03:1 (ÉCHEC) ; css/style.css:141-144 (.scores, index.html:69) #aaa sur #fff (fond body) = 2.32:1 (ÉCHEC) ; css/style.css:180-182 (input::placeholder, inscription.html:33-35,47-49) #ccc sur #fff = 1.61:1 (ÉCHEC) ; css/style.css:237-240 (.mentions dans .pied fond #333, index.html:93) #555 sur #333 = 1.69:1 (ÉCHEC) ; css/style.css:242-244 (.mentions a sur #333, index.html:93) #666 sur #333 = 2.20:1 (ÉCHEC).",
+      "line": 100,
+      "evidence": "css/style.css:100-101 (.btn-secondaire, index.html:35 « Je m'inscris ») : background: var(--orange) (#f5a623) ; color: #fff → ratio 2.03:1 (< 4.5:1 et < 3:1).\nAutres occurrences vérifiées avec scripts/contrast.py :\n- css/style.css:143 (.scores, index.html:69) : color: #aaa sur fond #fff → ratio 2.32:1 (< 4.5:1)\n- css/style.css:181 (input::placeholder, inscription.html:33-49) : color: #ccc sur fond #fff → ratio 1.61:1 (< 4.5:1)\n- css/style.css:239 (.mentions, index.html:93) : color: #555 sur fond .pied #333 → ratio 1.69:1 (< 4.5:1)\n- css/style.css:243 (.mentions a, index.html:93) : color: #666 sur fond .pied #333 → ratio 2.20:1 (< 4.5:1)",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ajuster les couleurs pour atteindre au moins 4,5:1 : .btn-secondaire { color: #222; background: var(--orange); } (7.85:1), .scores { color: #595959; } (7.00:1 sur #fff), input::placeholder { color: #595959; } (7.00:1 sur #fff), .mentions { color: #ccc; } (7.87:1 sur #333) et .mentions a { color: #f5a623; } (6.23:1 sur #333).",
+      "remediation": "Ajuster les couleurs pour atteindre au moins 4.5:1 :\n- .btn-secondaire : utiliser color: #222 sur #f5a623 (ratio 7.85:1) ou assombrir le fond en #a35c00 avec color: #fff (ratio 5.14:1)\n- .scores et input::placeholder : utiliser color: #595959 sur #fff (ratio 7.00:1) ou #757575 (ratio 4.61:1)\n- .mentions et .mentions a : utiliser color: #ccc (ratio 7.87:1) et color: #dedede avec soulignement (ratio 9.39:1) sur #333.",
       "references": [
         "WCAG 2.2 — 1.4.3 Contraste (minimum) (AA)",
         "RGAA 4.1 — 3.2"
@@ -129,13 +129,13 @@
       "id": "A11Y-008",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Zoom utilisateur désactivé dans la balise <meta name=\"viewport\">",
+      "title": "Zoom tactile et mise à l'échelle désactivés via la balise meta viewport",
       "file": "index.html",
       "line": 5,
-      "evidence": "index.html:5 : <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no\">.",
+      "evidence": "index.html:5 : <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no\">",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Retirer maximum-scale=1 et user-scalable=no afin d'autoriser le zoom jusqu'à 200 % et plus : <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">.",
+      "remediation": "Retirer maximum-scale=1 et user-scalable=no afin d'autoriser le zoom jusqu'à 200 % minimum :\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
       "references": [
         "WCAG 2.2 — 1.4.4 Redimensionnement du texte (AA)",
         "RGAA 4.1 — 10.4"
@@ -145,66 +145,64 @@
       "id": "A11Y-009",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Navigation principale #menu masquée sous 700 px sans bouton d'ouverture sur trois pages",
-      "file": "css/style.css",
-      "line": 69,
-      "evidence": "css/style.css:69-73 : @media (max-width: 700px) { .burger { display: block; } #menu { display: none; } #menu.ouvert { display: block; } }. Or inscription.html:14-24, galerie.html:11-21 et contact.html:11-21 utilisent <nav id=\"menu\"> sans aucun bouton .burger ni script basculerMenu() : sur écran étroit ou à 400 % de zoom (320 px), le menu de navigation disparaît complètement.",
+      "title": "Hiérarchie des titres incohérente sur l'accueil (double <h1> et niveaux sautés)",
+      "file": "index.html",
+      "line": 40,
+      "evidence": "index.html:33 : <h1>Bougez avec le COT</h1> suivi d'un second <h1> à index.html:40 : <h1>Actualités du club</h1>.\nSauts de niveaux associés :\n- js/main.js:53 : var titre = document.createElement(\"h4\"); (injecté dans #actualites sous <h1>, sautant <h2> et <h3>)\n- index.html:57 : <h3>Prochains matchs</h3> et index.html:71 : <h3>Nos sections</h3> (sautent le niveau <h2>)\n- index.html:74, 79, 84 : <h5>Basket</h5>, <h5>Handball</h5>, <h5>Volley-ball</h5> (sous <h3>, sautant <h4>)",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Inclure le bouton natif d'ouverture du menu (<button type=\"button\" class=\"burger\" ...>) et le script associé sur toutes les pages partageant l'en-tête (inscription.html, galerie.html, contact.html), ou laisser #menu visible en disposition verticale sous 700 px lorsqu'aucun contrôle de dépliage n'est présent.",
+      "remediation": "Conserver un unique <h1> (« Bougez avec le COT ») et structurer les sections sans saut de niveau : passer « Actualités du club », « Prochains matchs » et « Nos sections » en <h2>, puis les titres d'articles (js/main.js:53) et les cartes de sections (« Basket », « Handball », « Volley-ball ») en <h3> (en adaptant le sélecteur h5 dans css/style.css en .section-carte h3).",
       "references": [
-        "WCAG 2.2 — 1.4.10 Redistribution (AA)",
-        "WCAG 2.2 — 3.2.3 Navigation cohérente (AA)",
-        "RGAA 4.1 — 10.11",
-        "RGAA 4.1 — 12.2"
+        "WCAG 2.2 — 1.3.1 Info et relations (A)",
+        "WCAG 2.2 — 2.4.6 En-têtes et étiquettes (AA)",
+        "RGAA 4.1 — 9.1"
       ]
     },
     {
       "id": "A11Y-010",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Hiérarchie des titres incohérente sur la page d'accueil (deux <h1>, niveaux sautés)",
+      "title": "Tableau de données des prochains matchs sans cellules d'en-tête <th> ni <caption>",
       "file": "index.html",
-      "line": 33,
-      "evidence": "index.html:33 (<h1>Bougez avec le COT</h1>) puis index.html:40 (<h1>Actualités du club</h1> — deuxième h1 sur la page), suivis de sauts de niveaux sans aucun <h2> : js/main.js:53 injecte des <h4> dans #actualites (index.html:55), index.html:57 (<h3>Prochains matchs</h3>), index.html:71 (<h3>Nos sections</h3>), et index.html:74, 79, 84 (<h5>Basket</h5>, <h5>Handball</h5>, <h5>Volley-ball</h5>).",
+      "line": 58,
+      "evidence": "index.html:58-64 :\n<table class=\"matchs\">\n  <tr>\n    <td><b>Date</b></td>\n    <td><b>Section</b></td>\n    <td><b>Adversaire</b></td>\n    <td><b>Lieu</b></td>\n  </tr>",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Conserver un seul <h1> (« Bougez avec le COT »), passer « Actualités du club », « Prochains matchs » et « Nos sections » en <h2>, puis utiliser <h3> pour les titres d'articles générés dans js/main.js:53 et pour les cartes de sections (index.html:74, 79, 84) en adaptant le sélecteur CSS (classe dédiée plutôt que h5).",
+      "remediation": "Structurer l'en-tête du tableau avec <thead> et <th scope=\"col\"> et associer un titre au tableau via <caption> :\n<table class=\"matchs\">\n  <caption class=\"sr-only\">Prochains matchs du club</caption>\n  <thead>\n    <tr>\n      <th scope=\"col\">Date</th>\n      <th scope=\"col\">Section</th>\n      <th scope=\"col\">Adversaire</th>\n      <th scope=\"col\">Lieu</th>\n    </tr>\n  </thead>\n  <tbody>...</tbody>\n</table>",
       "references": [
-        "WCAG 2.2 — 1.3.1 Information et relations (A)",
-        "WCAG 2.2 — 2.4.6 En-têtes et étiquettes (AA)",
-        "RGAA 4.1 — 9.1"
+        "WCAG 2.2 — 1.3.1 Info et relations (A)",
+        "RGAA 4.1 — 5.4",
+        "RGAA 4.1 — 5.6"
       ]
     },
     {
       "id": "A11Y-011",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Tableau de données des matchs sans cellules d'en-tête <th> ni <caption>",
-      "file": "index.html",
-      "line": 58,
-      "evidence": "index.html:58-64 : <table class=\"matchs\"><tr><td><b>Date</b></td><td><b>Section</b></td><td><b>Adversaire</b></td><td><b>Lieu</b></td></tr>... (aucun <th>, aucun <thead>, aucun <caption>).",
+      "title": "Cadre en ligne <iframe> Google Maps dépourvu d'attribut title",
+      "file": "contact.html",
+      "line": 32,
+      "evidence": "contact.html:32-34 :\n<iframe class=\"carte\"\n  src=\"https://www.google.com/maps/embed/v1/place?key=AIza***&q=Montreuil\"\n  width=\"600\" height=\"400\"></iframe>",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ajouter un titre <caption>Prochains matchs du club</caption> et structurer la première ligne dans un <thead> avec des cellules <th scope=\"col\"> : <thead><tr><th scope=\"col\">Date</th><th scope=\"col\">Section</th><th scope=\"col\">Adversaire</th><th scope=\"col\">Lieu</th></tr></thead> et placer les données dans <tbody>.",
+      "remediation": "Ajouter un attribut title décrivant clairement le contenu du cadre :\n<iframe class=\"carte\" title=\"Carte de localisation du Club Omnisport des Tilleuls à Montreuil\" src=\"...\" width=\"600\" height=\"400\"></iframe>",
       "references": [
-        "WCAG 2.2 — 1.3.1 Information et relations (A)",
-        "RGAA 4.1 — 5.4",
-        "RGAA 4.1 — 5.6",
-        "RGAA 4.1 — 5.7"
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "WCAG 2.2 — 2.4.1 Contourner des blocs (A)",
+        "RGAA 4.1 — 2.1"
       ]
     },
     {
       "id": "A11Y-012",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Vidéo d'arrière-plan en lecture automatique et boucle sans contrôle de pause",
+      "title": "Contenus en mouvement ou rafraîchis automatiquement sans contrôle de pause ou d'arrêt",
       "file": "index.html",
       "line": 31,
-      "evidence": "index.html:31 : <video src=\"https://media.club-tilleuls.example/video/presentation-saison-4k.mp4\" autoplay loop muted playsinline></video>. Aucun contrôle natif ni bouton pause/arrêt n'est fourni, et ni css/style.css ni js/main.js ne tiennent compte de prefers-reduced-motion.",
+      "evidence": "index.html:31 : <video src=\"https://media.club-tilleuls.example/video/presentation-saison-4k.mp4\" autoplay loop muted playsinline></video> (lecture automatique en boucle sans bouton pause/arrêt).\nAutre occurrence :\n- js/main.js:105 : setInterval(rafraichirScores, CONFIG.rafraichissementScores); (rafraîchissement automatique de #scores-direct toutes les 2 secondes sans contrôle utilisateur).",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ajouter un bouton accessible permettant de mettre en pause et relancer la vidéo (<button type=\"button\" aria-pressed=\"false\">Mettre la vidéo en pause</button>) et désactiver la lecture automatique lorsque window.matchMedia('(prefers-reduced-motion: reduce)').matches est vrai.",
+      "remediation": "Ajouter un bouton accessible permettant de mettre en pause/relancer la vidéo d'en-tête ainsi que le rafraîchissement automatique des scores, et désactiver autoplay lorsque window.matchMedia('(prefers-reduced-motion: reduce)').matches est vrai.",
       "references": [
         "WCAG 2.2 — 2.2.2 Mettre en pause, arrêter, masquer (A)",
         "RGAA 4.1 — 13.8"
@@ -214,48 +212,48 @@
       "id": "A11Y-013",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Cadre <iframe> de carte Google Maps sans attribut title",
-      "file": "contact.html",
-      "line": 32,
-      "evidence": "contact.html:32-34 : <iframe class=\"carte\" src=\"https://www.google.com/maps/embed/v1/place?key=AIza***&q=Montreuil\" width=\"600\" height=\"400\"></iframe> (attribut title absent).",
+      "title": "Messages d'état dynamiques injectés sans région aria-live ni rôle ARIA d'état",
+      "file": "inscription.html",
+      "line": 62,
+      "evidence": "inscription.html:62 : <p id=\"message-formulaire\"></p> (mis à jour dynamiquement dans js/inscription.js:32,38 après l'envoi asynchrone du formulaire).\nAutre occurrence :\n- index.html:47 : <p id=\"resultat-recherche\"></p> (mis à jour dans js/main.js:27-28 avec le nombre de résultats).",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ajouter un attribut title décrivant le contenu du cadre : <iframe class=\"carte\" title=\"Plan d'accès au Club Omnisport des Tilleuls à Montreuil\" ...></iframe>.",
+      "remediation": "Ajouter role=\"status\" et aria-live=\"polite\" sur les conteneurs de retour dynamique afin que les lecteurs d'écran annoncent le résultat sans déplacer le focus :\n<p id=\"message-formulaire\" role=\"status\" aria-live=\"polite\"></p>\n<p id=\"resultat-recherche\" role=\"status\" aria-live=\"polite\"></p>",
       "references": [
-        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
-        "RGAA 4.1 — 2.1"
+        "WCAG 2.2 — 4.1.3 Messages d'état (AA)",
+        "RGAA 4.1 — 7.1"
       ]
     },
     {
       "id": "A11Y-014",
       "axe": "a11y",
       "severity": "medium",
-      "title": "Messages d'état dynamiques non annoncés aux lecteurs d'écran (aria-live absent)",
-      "file": "inscription.html",
-      "line": 62,
-      "evidence": "inscription.html:62 : <p id=\"message-formulaire\"></p> (mis à jour dynamiquement dans js/inscription.js:32-38 pour la confirmation ou l'erreur d'inscription). Autre occurrence : index.html:47 (<p id=\"resultat-recherche\"></p>, mis à jour dans js/main.js:27-28). Aucun attribut role=\"status\"/role=\"alert\" ni aria-live n'est présent.",
+      "title": "Intitulés de liens « En savoir plus » répétés sans contexte programmatique",
+      "file": "index.html",
+      "line": 76,
+      "evidence": "index.html:76 : <a href=\"contact.html\">En savoir plus</a> (enfant direct de <div class=\"section-carte\">, non rattaché programmatiquement au titre <h5>Basket</h5>).\nAutres occurrences identiques :\n- index.html:81 : <a href=\"contact.html\">En savoir plus</a> (carte Handball)\n- index.html:86 : <a href=\"contact.html\">En savoir plus</a> (carte Volley-ball)",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Ajouter role=\"status\" aria-live=\"polite\" sur <p id=\"message-formulaire\" role=\"status\" aria-live=\"polite\"></p> (et role=\"alert\" en cas d'erreur) ainsi que sur <p id=\"resultat-recherche\" role=\"status\" aria-live=\"polite\"></p>.",
+      "remediation": "Rendre chaque intitulé de lien explicite par lui-même ou le compléter avec la section concernée :\n<a href=\"contact.html\">En savoir plus<span class=\"sr-only\"> sur la section Basket</span></a>\n(Idem pour Handball et Volley-ball.)",
       "references": [
-        "WCAG 2.2 — 4.1.3 Messages d'état (AA)",
-        "RGAA 4.1 — 7.5"
+        "WCAG 2.2 — 2.4.4 Fonction du lien (dans son contexte) (A)",
+        "RGAA 4.1 — 6.1"
       ]
     },
     {
       "id": "A11Y-015",
       "axe": "a11y",
       "severity": "low",
-      "title": "Liens « En savoir plus » identiques et non explicites hors contexte",
-      "file": "index.html",
-      "line": 76,
-      "evidence": "index.html:76 : <a href=\"contact.html\">En savoir plus</a> (carte Basket). Autres occurrences identiques : index.html:81 (carte Handball) et index.html:86 (carte Volley-ball). Dans une liste de liens au lecteur d'écran, les trois liens sont indiscernables.",
+      "title": "Information d'accès PMR masquée visuellement par erreur via la classe .sr-only",
+      "file": "contact.html",
+      "line": 27,
+      "evidence": "contact.html:27 : <p class=\"sr-only\">Le gymnase est accessible aux personnes à mobilité réduite par l'entrée latérale.</p>\ncss/style.css:217-227 définit .sr-only en masquage visuel (width: 1px; height: 1px; clip: rect(0, 0, 0, 0)), rendant cette consigne invisible aux personnes à mobilité réduite voyantes.",
       "source": "llm",
       "confidence": "likely",
-      "remediation": "Rendre chaque intitulé explicite (ex. <a href=\"contact.html\">En savoir plus sur la section Basket</a>) ou compléter le libellé avec un texte masqué visuellement (<a href=\"contact.html\">En savoir plus <span class=\"sr-only\">sur la section Basket</span></a>).",
+      "remediation": "Réserver .sr-only aux alternatives textuelles d'éléments déjà visibles à l'écran, et retirer class=\"sr-only\" sur cette information afin qu'elle soit lisible par tous les visiteurs :\n<p>Le gymnase est accessible aux personnes à mobilité réduite par l'entrée latérale.</p>",
       "references": [
-        "WCAG 2.2 — 2.4.4 Fonction du lien (selon le contexte) (A)",
-        "RGAA 4.1 — 6.1"
+        "WCAG 2.2 — 1.3.1 Info et relations (A)",
+        "RGAA 4.1 — 10.2"
       ]
     }
   ]

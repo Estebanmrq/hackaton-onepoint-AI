@@ -1,0 +1,28 @@
+{
+  "id": "20261204-103256-audit-01-vitrine",
+  "kind": "audit",
+  "project": "projets/audit-01-vitrine",
+  "audit": "audit-01-vitrine",
+  "model": "Antigravity (Gemini 4 Neon)",
+  "model_id": null,
+  "imported": true,
+  "started_at": "2026-12-04T10:32:56Z",
+  "ended_at": "2026-12-04T10:37:19Z",
+  "status": "done",
+  "exit_code": 0,
+  "cost_usd": null,
+  "permission_denials": 0,
+  "agents": {
+    "security": "completed",
+    "a11y": "completed",
+    "green": "completed"
+  },
+  "counts": {
+    "critical": 3,
+    "high": 14,
+    "medium": 23,
+    "low": 4,
+    "info": 0
+  },
+  "total": 44
+}
