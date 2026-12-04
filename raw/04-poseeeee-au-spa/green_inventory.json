@@ -1,0 +1,170 @@
+{
+  "target": "projets/04-poseeeee-au-spa",
+  "thresholds": {
+    "heavy_image_bytes": 204800,
+    "large_js_css_bytes": 102400
+  },
+  "repo": {
+    "total_files": 38,
+    "total_kb": 28193
+  },
+  "heavy_images": [
+    {
+      "file": "dist/img/bandeau-2.png",
+      "size_bytes": 4023623,
+      "size_kb": 3929,
+      "format": "png"
+    },
+    {
+      "file": "public/img/bandeau-2.png",
+      "size_bytes": 4023623,
+      "size_kb": 3929,
+      "format": "png"
+    },
+    {
+      "file": "dist/img/bandeau-3.png",
+      "size_bytes": 3990557,
+      "size_kb": 3897,
+      "format": "png"
+    },
+    {
+      "file": "public/img/bandeau-3.png",
+      "size_bytes": 3990557,
+      "size_kb": 3897,
+      "format": "png"
+    },
+    {
+      "file": "dist/img/bandeau-1.png",
+      "size_bytes": 3267783,
+      "size_kb": 3191,
+      "format": "png"
+    },
+    {
+      "file": "public/img/bandeau-1.png",
+      "size_bytes": 3267783,
+      "size_kb": 3191,
+      "format": "png"
+    }
+  ],
+  "images_summary": {
+    "count": 8,
+    "total_kb": 22035,
+    "by_format": {
+      "png": 6,
+      "svg": 2
+    }
+  },
+  "large_js_css": [
+    {
+      "file": "dist/assets/index-B_TXm7Th.js",
+      "size_kb": 949,
+      "lines": 252,
+      "avg_line_length": 3859,
+      "minified_guess": true,
+      "name_says_min": false
+    },
+    {
+      "file": "dist/assets/index-DgmLivYl.css",
+      "size_kb": 335,
+      "lines": 9,
+      "avg_line_length": 38125,
+      "minified_guess": true,
+      "name_says_min": false
+    }
+  ],
+  "dependencies": {
+    "ecosystem": "npm",
+    "size_source": "npm-registry",
+    "production_count": 10,
+    "dev_count": 2,
+    "heaviest": [
+      {
+        "name": "@fortawesome/fontawesome-free",
+        "spec": "6.5.1",
+        "version": "6.5.1",
+        "size_kb": 17665,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "bootstrap",
+        "spec": "5.3.2",
+        "version": "5.3.2",
+        "size_kb": 9433,
+        "known_heavy_alternative": "CSS ciblé / purge des classes inutilisées"
+      },
+      {
+        "name": "chart.js",
+        "spec": "4.4.0",
+        "version": "4.4.0",
+        "size_kb": 4807,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "react-dom",
+        "spec": "18.2.0",
+        "version": "18.2.0",
+        "size_kb": 4396,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "moment",
+        "spec": "2.29.1",
+        "version": "2.29.1",
+        "size_kb": 4111,
+        "known_heavy_alternative": "dayjs, date-fns ou Intl natif"
+      },
+      {
+        "name": "lodash",
+        "spec": "4.17.20",
+        "version": "4.17.20",
+        "size_kb": 1373,
+        "known_heavy_alternative": "fonctions natives ou imports ciblés (lodash-es)"
+      },
+      {
+        "name": "jquery",
+        "spec": "3.6.0",
+        "version": "3.6.0",
+        "size_kb": 1287,
+        "known_heavy_alternative": "API DOM natives (querySelector, fetch)"
+      },
+      {
+        "name": "axios",
+        "spec": "0.21.1",
+        "version": "0.21.1",
+        "size_kb": 362,
+        "known_heavy_alternative": "fetch natif"
+      },
+      {
+        "name": "react",
+        "spec": "18.2.0",
+        "version": "18.2.0",
+        "size_kb": 308,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "react-chartjs-2",
+        "spec": "5.2.0",
+        "version": "5.2.0",
+        "size_kb": 55,
+        "known_heavy_alternative": null
+      }
+    ],
+    "note": "Tailles npm uniquement (dependencies de production). Autres écosystèmes listés sans taille."
+  },
+  "other_manifests": [],
+  "files_by_extension": {
+    "jsx": 9,
+    "png": 6,
+    "js": 4,
+    "woff2": 4,
+    "ttf": 4,
+    "html": 2,
+    "css": 2,
+    "svg": 2,
+    "(sans extension)": 1,
+    "json": 1,
+    "md": 1,
+    "yml": 1,
+    "map": 1
+  }
+}

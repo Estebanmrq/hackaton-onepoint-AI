@@ -6,9 +6,11 @@ Un dossier par dépôt audité. Les rapports **obligatoires** sont `audit-finale
 |---|---|---|---:|---:|---:|---:|---:|---:|
 | [audit-finale](audit-finale/REPORT.md) | `projets/audit-finale` | 2026-12-04T09:36:38Z | 3 | 14 | 17 | 8 | 0 | **42** |
 | [audit-05-piscine](audit-05-piscine/REPORT.md) | `projets/audit-05-piscine` | 2026-12-04T09:37:34Z | 0 | 2 | 4 | 9 | 4 | **19** |
-| [NodeGoat](NodeGoat/REPORT.md) | `target/NodeGoat` | 2026-12-04T09:23:19Z | 1 | 13 | 20 | 10 | 0 | **44** |
+| [04-poseeeee-au-spa](04-poseeeee-au-spa/REPORT.md) | `projets/04-poseeeee-au-spa` | 2026-12-04T13:08:02Z | 3 | 12 | 16 | 9 | 0 | **40** |
 | [audit-00-echauffement](audit-00-echauffement/REPORT.md) | `projets/audit-00-echauffement` | 2026-12-04T10:03:11Z | 0 | 7 | 9 | 1 | 0 | **17** |
 | [audit-01-vitrine](audit-01-vitrine/REPORT.md) | `projets/audit-01-vitrine` | 2026-12-04T10:32:56Z | 3 | 14 | 23 | 4 | 0 | **44** |
+| [audit-02-api-node](audit-02-api-node/REPORT.md) | `projets/audit-02-api-node` | 2026-12-04T13:07:55Z | 5 | 11 | 13 | 5 | 0 | **34** |
+| [NodeGoat](NodeGoat/REPORT.md) | `target/NodeGoat` | 2026-12-04T09:23:19Z | 1 | 13 | 20 | 10 | 0 | **44** |
 
 _Comptes avant validation. Les chiffres qui font foi sont dans chaque REPORT.md (findings validés)._
 

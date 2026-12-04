@@ -1,0 +1,134 @@
+{
+  "target": "projets/audit-02-api-node",
+  "thresholds": {
+    "heavy_image_bytes": 204800,
+    "large_js_css_bytes": 102400
+  },
+  "repo": {
+    "total_files": 19,
+    "total_kb": 17
+  },
+  "heavy_images": [],
+  "images_summary": {
+    "count": 0,
+    "total_kb": 0,
+    "by_format": {}
+  },
+  "large_js_css": [],
+  "dependencies": {
+    "ecosystem": "npm",
+    "size_source": "npm-registry",
+    "production_count": 14,
+    "dev_count": 0,
+    "heaviest": [
+      {
+        "name": "sqlite3",
+        "spec": "4.0.6",
+        "version": "4.0.6",
+        "size_kb": 2822,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "moment",
+        "spec": "2.24.0",
+        "version": "2.24.0",
+        "size_kb": 2726,
+        "known_heavy_alternative": "dayjs, date-fns ou Intl natif"
+      },
+      {
+        "name": "lodash",
+        "spec": "4.17.11",
+        "version": "4.17.11",
+        "size_kb": 1366,
+        "known_heavy_alternative": "fonctions natives ou imports ciblés (lodash-es)"
+      },
+      {
+        "name": "nodemailer",
+        "spec": "6.4.2",
+        "version": "6.4.2",
+        "size_kb": 449,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "request",
+        "spec": "2.88.0",
+        "version": "2.88.0",
+        "size_kb": 202,
+        "known_heavy_alternative": "fetch natif (Node 18+)"
+      },
+      {
+        "name": "nodemon",
+        "spec": "2.0.2",
+        "version": "2.0.2",
+        "size_kb": 103,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "jsonwebtoken",
+        "spec": "8.5.0",
+        "version": "8.5.0",
+        "size_kb": 71,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "body-parser",
+        "spec": "1.18.2",
+        "version": "1.18.2",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "cookie-parser",
+        "spec": "1.4.3",
+        "version": "1.4.3",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "cors",
+        "spec": "2.8.4",
+        "version": "2.8.4",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "express",
+        "spec": "4.16.0",
+        "version": "4.16.0",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "morgan",
+        "spec": "1.9.0",
+        "version": "1.9.0",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "node-serialize",
+        "spec": "0.0.4",
+        "version": "0.0.4",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "serve-index",
+        "spec": "1.9.1",
+        "version": "1.9.1",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      }
+    ],
+    "note": "Tailles npm uniquement (dependencies de production). Autres écosystèmes listés sans taille."
+  },
+  "other_manifests": [],
+  "files_by_extension": {
+    "js": 10,
+    "(sans extension)": 5,
+    "example": 1,
+    "json": 1,
+    "md": 1,
+    "html": 1
+  }
+}

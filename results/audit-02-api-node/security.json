@@ -1,0 +1,272 @@
+{
+  "axe": "security",
+  "target": "projets/audit-02-api-node",
+  "notes": "Outils absents sur ce poste Windows : trivy, semgrep, osv-scanner (status: missing), compensés par une revue manuelle complète de tous les fichiers de projets/audit-02-api-node/ (.env, .env.example, Dockerfile, package.json, src/**). Outil utilisé : osv-api (osv_manifest.json, sans lockfile, toutes les versions sont pinned). Les paquets secondaires (express@4.16.0 non exposé via res.redirect, request@2.88.0 non importé, morgan@1.9.0 en format prédéfini \"dev\") ont été regroupés pour rester sous 15 findings. Points de durcissement supplémentaires notés hors quota : Dockerfile (node:latest, exécution root avec nodemon), énumération de comptes et absence de rate-limiting sur /api/auth/login, cookie prefs sans flags httpOnly/secure/sameSite.",
+  "findings": [
+    {
+      "id": "SEC-001",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Désérialisation non sécurisée via node-serialize@0.0.4 permettant l'exécution de code à distance",
+      "file": "package.json",
+      "line": 20,
+      "evidence": "\"node-serialize\": \"0.0.4\" (pinned: true). CVE-2017-5941 (CRITICAL, aucun correctif). Appelé sur chaque requête via app.use(preferences.lire) (src/server.js:26) et serialize.unserialize(brut) sur le cookie req.cookies.prefs décodé en base64 (src/utils/preferences.js:8).",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Supprimer node-serialize (aucune version corrigée disponible) et remplacer serialize.unserialize/serialize dans src/utils/preferences.js par JSON.parse et JSON.stringify avec validation stricte du schéma.",
+      "references": [
+        "CVE-2017-5941",
+        "GHSA-q4v7-4rhw-9hqm",
+        "CWE-502",
+        "OWASP A08:2021"
+      ]
+    },
+    {
+      "id": "SEC-002",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Contournement total de l'authentification JWT par utilisation de jwt.decode() sans vérification de signature",
+      "file": "src/middleware/authentification.js",
+      "line": 8,
+      "evidence": "const charge = jwt.decode(jeton);\nif (!charge) return res.status(401).json({ erreur: \"Jeton invalide\" });\nreq.utilisateur = charge;",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer jwt.decode(jeton) par jwt.verify(jeton, SECRET, { algorithms: [\"HS256\"] }) dans un bloc try/catch en utilisant la même variable d'environnement JWT_SECRET sans valeur de repli faible.",
+      "references": [
+        "CWE-347",
+        "CWE-287",
+        "OWASP A07:2021"
+      ]
+    },
+    {
+      "id": "SEC-003",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Injection de commandes OS dans l'export d'archive via exec() et le paramètre req.query.nom",
+      "file": "src/routes/export.js",
+      "line": 24,
+      "evidence": "const nom = req.query.nom || \"reservations\";\n...\nexec(\"cd \" + DOSSIER + \" && zip \" + nom + \".zip \" + nom + \".csv\", function (err2) {",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Valider strictement req.query.nom avec une liste blanche alphanumérique (/^[a-zA-Z0-9_-]+$/) et remplacer exec() par execFile(\"zip\", [nom + \".zip\", nom + \".csv\"], { cwd: DOSSIER }) ou une bibliothèque JavaScript pure (archiver).",
+      "references": [
+        "CWE-78",
+        "OWASP A03:2021"
+      ]
+    },
+    {
+      "id": "SEC-004",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Injections SQL sur la route de connexion et la recherche de salles par concaténation de chaînes",
+      "file": "src/routes/auth.js",
+      "line": 29,
+      "evidence": "const sql = \"SELECT * FROM utilisateurs WHERE email = '\" + email + \"' AND mot_de_passe = '\" + hacher(motDePasse) + \"'\";\nAutre occurrence : src/routes/salles.js:25 (\"SELECT * FROM salles WHERE nom LIKE '%\" + q + \"%'\").",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Utiliser exclusivement des requêtes paramétrées SQLite : db.get(\"SELECT * FROM utilisateurs WHERE email = ? AND mot_de_passe = ?\", [email, hacher(motDePasse)], ...) et db.all(\"SELECT * FROM salles WHERE nom LIKE ?\", [\"%\" + q + \"%\"], ...).",
+      "references": [
+        "CWE-89",
+        "OWASP A03:2021"
+      ]
+    },
+    {
+      "id": "SEC-005",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Dépendance nodemailer@6.4.2 vulnérable à une injection de commandes (CVE-2020-7769) et 23 autres failles",
+      "file": "package.json",
+      "line": 21,
+      "evidence": "\"nodemailer\": \"6.4.2\" (pinned: true). 24 vulnérabilités signalées par osv-api (max CRITICAL: CVE-2020-7769, HIGH: CVE-2026-82659, CVE-2026-82662, CVE-2025-14874, CVE-2026-92596, CVE-2026-100700). Utilisé dans src/utils/mail.js:5-15 (transport.sendMail avec des adresses utilisateurs).",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Mettre à jour nodemailer vers la dernière version corrigée (>= 10.1.4 ou a minima >= 6.4.16 pour CVE-2020-7769) et valider les adresses e-mail avant envoi.",
+      "references": [
+        "CVE-2020-7769",
+        "GHSA-48ww-j4fc-435p",
+        "CVE-2026-82659",
+        "CVE-2026-82662",
+        "CVE-2025-14874"
+      ]
+    },
+    {
+      "id": "SEC-006",
+      "axe": "security",
+      "severity": "high",
+      "title": "Secrets réels commités dans .env et secrets de repli codés en dur dans le code source",
+      "file": ".env",
+      "line": 3,
+      "evidence": "JWT_SECRET=vB9!*** (.env:3) et SMTP_PASSWORD=Mair*** (.env:6).\nAutres occurrences : src/routes/auth.js:8 (const SECRET = process.env.JWT_SECRET || \"rese***\") et src/utils/mail.js:10 (pass: process.env.SMTP_PASSWORD || \"Mair***\").",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Retirer .env du dépôt Git, révoquer et régénérer JWT_SECRET et SMTP_PASSWORD, supprimer les valeurs de repli en dur dans auth.js et mail.js, et exiger ces variables au démarrage.",
+      "references": [
+        "CWE-798",
+        "CWE-312",
+        "OWASP A07:2021"
+      ]
+    },
+    {
+      "id": "SEC-007",
+      "axe": "security",
+      "severity": "high",
+      "title": "Traversée de répertoire (Path Traversal) dans la lecture et l'écriture de fichiers d'export",
+      "file": "src/routes/export.js",
+      "line": 32,
+      "evidence": "const fichier = path.join(DOSSIER, req.query.nom);\nconst contenu = fs.readFileSync(fichier);\nAutre occurrence : src/routes/export.js:23 (fs.writeFileSync(path.join(DOSSIER, nom + \".csv\"), csv)).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Extraire path.basename(String(req.query.nom || \"\")), rejeter tout caractère hors [a-zA-Z0-9._-] et vérifier que path.resolve(DOSSIER, nom) commence par path.resolve(DOSSIER) + path.sep.",
+      "references": [
+        "CWE-22",
+        "OWASP A01:2021"
+      ]
+    },
+    {
+      "id": "SEC-008",
+      "axe": "security",
+      "severity": "high",
+      "title": "IDOR et assignation de masse sur les réservations permettant lecture, modification et suppression arbitraires",
+      "file": "src/routes/reservations.js",
+      "line": 40,
+      "evidence": "const maj = Object.assign(resa, req.body);\ndb.run(\"UPDATE reservations SET salle_id = ?, debut = ?, fin = ?, motif = ?, statut = ?, tarif = ?, utilisateur_id = ? WHERE id = ?\", ...)\nAutres occurrences sans contrôle de propriété : GET /:id (ligne 12) et DELETE /:id (ligne 53).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Vérifier que resa.utilisateur_id === req.utilisateur.id (ou role === \"admin\") sur GET, PUT et DELETE /:id, et restreindre les champs modifiables par l'utilisateur (exclure statut, tarif, utilisateur_id).",
+      "references": [
+        "CWE-639",
+        "CWE-915",
+        "OWASP A01:2021"
+      ]
+    },
+    {
+      "id": "SEC-009",
+      "axe": "security",
+      "severity": "high",
+      "title": "Hachage de mots de passe par MD5 sans sel et journalisation du mot de passe en clair à l'inscription",
+      "file": "src/routes/auth.js",
+      "line": 11,
+      "evidence": "return crypto.createHash(\"md5\").update(motDePasse).digest(\"hex\");\nAutre occurrence : src/routes/auth.js:21 passe motDePasse en clair à mail.bienvenue(...), qui le journalise dans src/utils/mail.js:20 (console.log(\"Nouveau compte :\", JSON.stringify(utilisateur));).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer MD5 par bcrypt ou argon2 avec sel unique par utilisateur, et supprimer motDePasse de l'objet transmis à mail.bienvenue() et des logs.",
+      "references": [
+        "CWE-916",
+        "CWE-328",
+        "CWE-532",
+        "OWASP A02:2021"
+      ]
+    },
+    {
+      "id": "SEC-010",
+      "axe": "security",
+      "severity": "high",
+      "title": "Dépendance jsonwebtoken@8.5.0 vulnérable au contournement de validation et à l'usage de clés faibles",
+      "file": "package.json",
+      "line": 16,
+      "evidence": "\"jsonwebtoken\": \"8.5.0\" (pinned: true). 3 vulnérabilités signalées par osv-api (HIGH: CVE-2022-23539, MODERATE: CVE-2022-23540, CVE-2022-23541). Utilisé dans src/routes/auth.js:38 et src/middleware/authentification.js:8.",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Mettre à jour jsonwebtoken vers >= 9.0.0 et utiliser jwt.verify() avec algorithmes explicitement restreints.",
+      "references": [
+        "CVE-2022-23539",
+        "GHSA-8cf7-32gw-wr33",
+        "CVE-2022-23540",
+        "CVE-2022-23541"
+      ]
+    },
+    {
+      "id": "SEC-011",
+      "axe": "security",
+      "severity": "high",
+      "title": "Dépendance lodash@4.17.11 exposée à la pollution de prototype, injection de commande et ReDoS",
+      "file": "package.json",
+      "line": 17,
+      "evidence": "\"lodash\": \"4.17.11\" (pinned: true). 6 vulnérabilités (CRITICAL CVE-2019-10744, HIGH CVE-2021-23337, CVE-2020-8203, CVE-2026-4800). Gravité ramenée à high car seul _.sortBy(salles, \"nom\") est appelé dans src/routes/salles.js:17.",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Mettre à jour lodash vers >= 4.18.0 (ou >= 4.17.23) ou remplacer _.sortBy par Array.prototype.sort() natif.",
+      "references": [
+        "CVE-2019-10744",
+        "GHSA-jf85-cpcp-j695",
+        "CVE-2021-23337",
+        "CVE-2020-8203",
+        "CVE-2026-4800"
+      ]
+    },
+    {
+      "id": "SEC-012",
+      "axe": "security",
+      "severity": "high",
+      "title": "Dépendance moment@2.24.0 vulnérable à un ReDoS directement atteignable via req.body",
+      "file": "package.json",
+      "line": 18,
+      "evidence": "\"moment\": \"2.24.0\" (pinned: true). 2 vulnérabilités HIGH (CVE-2022-31129 ReDoS, CVE-2022-24785 Path Traversal). Utilisé directement sur des entrées utilisateur dans src/routes/reservations.js:20-21 (moment(req.body.debut), moment(req.body.fin)).",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Mettre à jour moment vers >= 2.29.4 ou migrer vers une alternative maintenue (luxon, date-fns ou Date/Temporal natif) avec validation préalable du format ISO-8601.",
+      "references": [
+        "CVE-2022-31129",
+        "GHSA-wc69-rhjr-hc9g",
+        "CVE-2022-24785",
+        "GHSA-8hfj-j24r-96c4"
+      ]
+    },
+    {
+      "id": "SEC-013",
+      "axe": "security",
+      "severity": "high",
+      "title": "Dépendance body-parser@1.18.2 vulnérable à plusieurs dénis de service (extended: true et limite 50mb)",
+      "file": "package.json",
+      "line": 12,
+      "evidence": "\"body-parser\": \"1.18.2\" (pinned: true). 2 vulnérabilités HIGH (CVE-2026-111181, CVE-2024-45590 sur urlencoded) et 1 LOW (CVE-2026-12590). Configuré avec extended: true et limit: \"50mb\" dans src/server.js:23-24.",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Mettre à jour body-parser vers >= 1.20.9 (ou >= 2.4.0) ou utiliser express.json()/express.urlencoded() d'Express à jour avec une limite raisonnable (ex. 100kb).",
+      "references": [
+        "CVE-2024-45590",
+        "GHSA-qwcr-r2fm-qrc7",
+        "CVE-2026-111181",
+        "GHSA-27r3-jxmh-p828",
+        "CVE-2026-12590"
+      ]
+    },
+    {
+      "id": "SEC-014",
+      "axe": "security",
+      "severity": "medium",
+      "title": "CORS permissif avec credentials, exposition publique de /exports via serveIndex et traces d'erreurs",
+      "file": "src/server.js",
+      "line": 21,
+      "evidence": "app.use(cors({ origin: \"*\", credentials: true }));\nAutres occurrences dans src/server.js : ligne 28 (app.use(\"/exports\", ..., serveIndex(...)) sans authentification) et ligne 41 (res.status(500).json({ erreur: err.message, pile: err.stack })).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Restreindre cors() aux origines autorisées, protéger /exports par authentifier + exigerAdmin sans serveIndex, ajouter helmet(), et ne pas renvoyer err.stack en production.",
+      "references": [
+        "CWE-942",
+        "CWE-548",
+        "CWE-209",
+        "OWASP A05:2021"
+      ]
+    },
+    {
+      "id": "SEC-015",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Dépendances secondaires vulnérables (morgan@1.9.0, express@4.16.0, request@2.88.0)",
+      "file": "package.json",
+      "line": 19,
+      "evidence": "morgan@1.9.0 (ligne 19, CVE-2019-5413 CRITICAL mais utilisé uniquement avec le format prédéfini \"dev\" dans src/server.js:22 + 3 log forging MODERATE) ; express@4.16.0 (ligne 15, CVE-2024-29041 MODERATE, CVE-2024-43796 LOW, res.redirect non utilisé) ; request@2.88.0 (ligne 23, CVE-2023-28155 MODERATE, non importé dans src/).",
+      "source": "osv-api",
+      "confidence": "confirmed",
+      "remediation": "Mettre à jour morgan >= 1.12.1, express >= 4.20.0 (ou >= 5.0.0) et supprimer la dépendance inutilisée request.",
+      "references": [
+        "CVE-2019-5413",
+        "GHSA-gwg9-rgvj-4h5j",
+        "CVE-2024-29041",
+        "CVE-2024-43796",
+        "CVE-2023-28155"
+      ]
+    }
+  ]
+}

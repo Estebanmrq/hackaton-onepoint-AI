@@ -1,0 +1,174 @@
+{
+  "axe": "green",
+  "target": "projets/audit-02-api-node",
+  "notes": "Inventaire déterministe green_inventory.json (tailles npm du registre) et lecture complète des 10 fichiers JS, du package.json, du Dockerfile et du template HTML. Limites : aucune exécution ni mesure dynamique (CPU, RAM, bande passante) effectuée.",
+  "findings": [
+    {
+      "id": "GREEN-001",
+      "axe": "green",
+      "severity": "high",
+      "title": "Requêtes SQL en boucle (N+1) sur /api/salles et le job de rappels",
+      "file": "src/routes/salles.js",
+      "line": 14,
+      "evidence": "src/routes/salles.js:13-18 : salles.forEach(function (salle) { db.all(\"SELECT * FROM reservations WHERE salle_id = \" + salle.id, ...); });\nAutre occurrence : src/jobs/rappels.js:9-10 : resas.forEach(function (resa) { db.get(\"SELECT * FROM utilisateurs WHERE id = ?\", [resa.utilisateur_id], ...); });",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer les requêtes en boucle par une jointure SQL (LEFT JOIN) ou une requête groupée avec WHERE ... IN (...), puis regrouper les résultats en mémoire.",
+      "references": [
+        "creedengo GCI72 — Avoid SQL request in loop"
+      ]
+    },
+    {
+      "id": "GREEN-002",
+      "axe": "green",
+      "severity": "high",
+      "title": "Polling toutes les 10 secondes déclenchant un scan complet de la table reservations",
+      "file": "src/jobs/rappels.js",
+      "line": 23,
+      "evidence": "src/jobs/rappels.js:22-24 : function demarrer() { setInterval(verifier, 10 * 1000); }\nsrc/jobs/rappels.js:7 : db.all(\"SELECT * FROM reservations\", function (err, resas) {",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Espacer la fréquence d'exécution (ex. toutes les 15 à 60 minutes) pour des rappels envoyés 24 h à l'avance, et filtrer directement en SQL (WHERE rappel_envoye = 0 AND debut BETWEEN ...).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Hébergement et backend / Traitement asynchrone et polling"
+      ]
+    },
+    {
+      "id": "GREEN-003",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Dépendance lourde moment (2 726 Ko) pour de simples calculs de durée",
+      "file": "package.json",
+      "line": 18,
+      "evidence": "green_inventory.json : { \"name\": \"moment\", \"version\": \"2.24.0\", \"size_kb\": 2726, \"known_heavy_alternative\": \"dayjs, date-fns ou Intl natif\" }\nUsages : src/jobs/rappels.js:12 (moment(resa.debut).diff(moment(), \"hours\")) et src/routes/reservations.js:20-27 (diff en heures et toISOString()).",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Remplacer moment par l'API native Date de JavaScript (ou dayjs ~2 Ko) pour calculer les écarts en heures et formater en ISO 8601, puis désinstaller moment.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Architecture / Choix des dépendances"
+      ]
+    },
+    {
+      "id": "GREEN-004",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Import global de lodash (1 366 Ko) utilisé uniquement pour sortBy",
+      "file": "src/routes/salles.js",
+      "line": 2,
+      "evidence": "green_inventory.json : { \"name\": \"lodash\", \"version\": \"4.17.11\", \"size_kb\": 1366, \"known_heavy_alternative\": \"fonctions natives ou imports ciblés (lodash-es)\" }\nsrc/routes/salles.js:2 : const _ = require(\"lodash\");\nsrc/routes/salles.js:17 : if (restantes === 0) res.json(_.sortBy(salles, \"nom\"));",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Remplacer _.sortBy(salles, \"nom\") par salles.sort((a, b) => a.nom.localeCompare(b.nom)) et supprimer la dépendance lodash de package.json.",
+      "references": [
+        "creedengo GCI9 — No import all from library",
+        "RGESN (référentiel général d'écoconception de services numériques) — Architecture / Choix des dépendances"
+      ]
+    },
+    {
+      "id": "GREEN-005",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Requêtes SQL SELECT * récupérant des colonnes inutiles",
+      "file": "src/routes/salles.js",
+      "line": 9,
+      "evidence": "src/routes/salles.js:9 : db.all(\"SELECT * FROM salles\", ...)\nAutres occurrences : src/routes/salles.js:14,25,32 ; src/routes/reservations.js:12,37 ; src/routes/auth.js:29 (SELECT * FROM utilisateurs inclut mot_de_passe) ; src/routes/export.js:16 ; src/jobs/rappels.js:7,10.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Lister explicitement les colonnes nécessaires dans chaque requête SELECT (en excluant notamment mot_de_passe sur utilisateurs).",
+      "references": [
+        "creedengo GCI74 — Avoid SELECT * FROM"
+      ]
+    },
+    {
+      "id": "GREEN-006",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Absence de pagination et de limite sur les endpoints de listes",
+      "file": "src/routes/salles.js",
+      "line": 9,
+      "evidence": "src/routes/salles.js:9 : db.all(\"SELECT * FROM salles\", ...)\nsrc/routes/salles.js:25 : db.all(\"SELECT * FROM salles WHERE nom LIKE '%\" + q + \"%'\", ...)\nAutre occurrence : src/routes/export.js:16 : db.all(\"SELECT * FROM reservations\", ...).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter des paramètres de pagination (limit, offset) bornés côté serveur sur les routes de consultation et utiliser LIMIT/OFFSET dans les requêtes SQL.",
+      "references": [
+        "creedengo GCI13 — Prefer API collections with pagination",
+        "creedengo GCI24 — Limit the number of returns for a SQL query"
+      ]
+    },
+    {
+      "id": "GREEN-007",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Absence de compression HTTP et de cache sur les fichiers statiques",
+      "file": "src/server.js",
+      "line": 28,
+      "evidence": "src/server.js:28 : app.use(\"/exports\", express.static(path.join(__dirname, \"../exports\")), serveIndex(path.join(__dirname, \"../exports\")));\nAucun middleware compression (gzip/brotli) ni option maxAge/Cache-Control configuré dans src/server.js.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Activer le middleware compression sur Express (ou au niveau du reverse proxy) et configurer maxAge sur express.static (ex. { maxAge: \"1d\" }).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Hébergement et backend / Compression et mise en cache"
+      ]
+    },
+    {
+      "id": "GREEN-008",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Utilisation de nodemon en production dans le Dockerfile",
+      "file": "Dockerfile",
+      "line": 8,
+      "evidence": "Dockerfile:8 : CMD [\"npm\", \"run\", \"dev\"]\npackage.json:8 : \"dev\": \"nodemon src/server.js\"\ngreen_inventory.json : \"nodemon\" (103 Ko) présent dans dependencies de production.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Utiliser CMD [\"npm\", \"start\"] (node src/server.js) dans le Dockerfile et déplacer nodemon dans devDependencies.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Hébergement et backend / Sobriété de l'environnement d'exécution"
+      ]
+    },
+    {
+      "id": "GREEN-009",
+      "axe": "green",
+      "severity": "low",
+      "title": "Dépendance request (202 Ko) déclarée en production mais inutilisée",
+      "file": "package.json",
+      "line": 23,
+      "evidence": "green_inventory.json : { \"name\": \"request\", \"version\": \"2.88.0\", \"size_kb\": 202, \"known_heavy_alternative\": \"fetch natif (Node 18+)\" }\nAucune occurrence de require(\"request\") dans src/.",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Supprimer la dépendance inutilisée request de package.json.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Architecture / Suppression du code et des dépendances inutilisées"
+      ]
+    },
+    {
+      "id": "GREEN-010",
+      "axe": "green",
+      "severity": "low",
+      "title": "Lecture disque synchrone du template HTML à chaque e-mail de confirmation",
+      "file": "src/utils/mail.js",
+      "line": 26,
+      "evidence": "src/utils/mail.js:25-26 : function confirmation(email, idReservation) { const modele = fs.readFileSync(path.join(__dirname, \"../templates/confirmation.html\"), \"utf8\");",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Charger le template confirmation.html une seule fois au démarrage du module plutôt qu'à chaque appel à confirmation().",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Hébergement et backend / Mise en cache des ressources"
+      ]
+    },
+    {
+      "id": "GREEN-011",
+      "axe": "green",
+      "severity": "low",
+      "title": "Image Docker de base node:latest non allégée",
+      "file": "Dockerfile",
+      "line": 1,
+      "evidence": "Dockerfile:1 : FROM node:latest",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Utiliser une image de base épinglée et allégée telle que node:20-alpine ou node:20-slim, et ajouter un fichier .dockerignore.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Hébergement et backend / Conteneurisation sobre"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,637 @@
+{
+  "source": "api.osv.dev",
+  "note": "package.json sans lockfile : version_queried = version exacte si pinned, sinon version MINIMALE du range. Sans lockfile, npm install prend la plus récente du range : si fixed est dans le range, seule une installation existante est exposée.",
+  "manifests": [
+    {
+      "manifest": "package.json",
+      "lockfile": false,
+      "packages": [
+        {
+          "name": "body-parser",
+          "spec": "1.18.2",
+          "version_queried": "1.18.2",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-27r3-jxmh-p828",
+              "aliases": [
+                "CVE-2026-111181"
+              ],
+              "summary": "body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "1.20.9",
+                "2.4.0"
+              ]
+            },
+            {
+              "id": "GHSA-qwcr-r2fm-qrc7",
+              "aliases": [
+                "CVE-2024-45590"
+              ],
+              "summary": "body-parser vulnerable to denial of service when url encoding is enabled",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "1.20.3"
+              ]
+            },
+            {
+              "id": "GHSA-v422-hmwv-36x6",
+              "aliases": [
+                "CVE-2026-12590"
+              ],
+              "summary": "body-parser vulnerable to denial of service when invalid limit value silently disables size enforcement",
+              "severity": "LOW",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L",
+              "fixed": [
+                "1.20.6",
+                "2.3.0"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "express",
+          "spec": "4.16.0",
+          "version_queried": "4.16.0",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-qw6h-vgh9-j6wx",
+              "aliases": [
+                "CVE-2024-43796"
+              ],
+              "summary": "express vulnerable to XSS via response.redirect()",
+              "severity": "LOW",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:L/A:L",
+              "fixed": [
+                "4.20.0",
+                "5.0.0"
+              ]
+            },
+            {
+              "id": "GHSA-rv95-896h-c2vc",
+              "aliases": [
+                "CVE-2024-29041"
+              ],
+              "summary": "Express.js Open Redirect in malformed URLs",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+              "fixed": [
+                "4.19.2",
+                "5.0.0-beta.3"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "jsonwebtoken",
+          "spec": "8.5.0",
+          "version_queried": "8.5.0",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-8cf7-32gw-wr33",
+              "aliases": [
+                "CVE-2022-23539"
+              ],
+              "summary": "jsonwebtoken unrestricted key type could lead to legacy keys usage ",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+              "fixed": [
+                "9.0.0"
+              ]
+            },
+            {
+              "id": "GHSA-hjrf-2m68-5959",
+              "aliases": [
+                "CVE-2022-23541"
+              ],
+              "summary": "jsonwebtoken's insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:L",
+              "fixed": [
+                "9.0.0"
+              ]
+            },
+            {
+              "id": "GHSA-qwph-4952-7xr6",
+              "aliases": [
+                "CVE-2022-23540"
+              ],
+              "summary": "jsonwebtoken vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify()",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:H/A:L",
+              "fixed": [
+                "9.0.0"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "lodash",
+          "spec": "4.17.11",
+          "version_queried": "4.17.11",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-29mw-wpgm-hmr9",
+              "aliases": [
+                "CVE-2020-28500"
+              ],
+              "summary": "Regular Expression Denial of Service (ReDoS) in lodash",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+              "fixed": [
+                "4.17.21"
+              ]
+            },
+            {
+              "id": "GHSA-35jh-r3h4-6jhm",
+              "aliases": [
+                "CVE-2021-23337"
+              ],
+              "summary": "Command Injection in lodash",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+              "fixed": [
+                "4.17.21"
+              ]
+            },
+            {
+              "id": "GHSA-jf85-cpcp-j695",
+              "aliases": [
+                "CVE-2019-10744",
+                "SNYK-JS-LODASH-450202"
+              ],
+              "summary": "Prototype Pollution in lodash",
+              "severity": "CRITICAL",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H",
+              "fixed": [
+                "4.17.12"
+              ]
+            },
+            {
+              "id": "GHSA-p6mc-m468-83gw",
+              "aliases": [
+                "CVE-2020-8203"
+              ],
+              "summary": "Prototype Pollution in lodash",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:H",
+              "fixed": [
+                "4.17.19"
+              ]
+            },
+            {
+              "id": "GHSA-r5fr-rjxr-66jc",
+              "aliases": [
+                "CVE-2026-4800"
+              ],
+              "summary": "lodash vulnerable to Code Injection via `_.template` imports key names",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "fixed": [
+                "4.18.0"
+              ]
+            },
+            {
+              "id": "GHSA-xxjr-mmjv-4gpg",
+              "aliases": [
+                "CVE-2025-13465"
+              ],
+              "summary": "Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L",
+              "fixed": [
+                "4.17.23"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "moment",
+          "spec": "2.24.0",
+          "version_queried": "2.24.0",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-8hfj-j24r-96c4",
+              "aliases": [
+                "CVE-2022-24785"
+              ],
+              "summary": "Path Traversal: 'dir/../../filename' in moment.locale",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+              "fixed": [
+                "2.29.2"
+              ]
+            },
+            {
+              "id": "GHSA-wc69-rhjr-hc9g",
+              "aliases": [
+                "CVE-2022-31129"
+              ],
+              "summary": "Moment.js vulnerable to Inefficient Regular Expression Complexity",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "2.29.4"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "morgan",
+          "spec": "1.9.0",
+          "version_queried": "1.9.0",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-4vj7-5mj6-jm8m",
+              "aliases": [
+                "CVE-2026-5078"
+              ],
+              "summary": "morgan vulnerable to Log Forging via unneutralized control characters in :remote-user",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
+              "fixed": [
+                "1.11.0"
+              ]
+            },
+            {
+              "id": "GHSA-9f6g-j8ch-79g4",
+              "aliases": [
+                "CVE-2026-87859"
+              ],
+              "summary": "morgan vulnerable to Log Injection via unescaped double quote in quoted log fields",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
+              "fixed": [
+                "1.12.1"
+              ]
+            },
+            {
+              "id": "GHSA-gwg9-rgvj-4h5j",
+              "aliases": [
+                "CVE-2019-5413"
+              ],
+              "summary": "Code Injection in morgan",
+              "severity": "CRITICAL",
+              "cvss_vector": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "fixed": [
+                "1.9.1"
+              ]
+            },
+            {
+              "id": "GHSA-jxfw-x594-9x9m",
+              "aliases": [
+                "CVE-2026-15603"
+              ],
+              "summary": "morgan vulnerable to Log Forging via unescaped Unicode line separators",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
+              "fixed": [
+                "1.12.0"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "node-serialize",
+          "spec": "0.0.4",
+          "version_queried": "0.0.4",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-q4v7-4rhw-9hqm",
+              "aliases": [
+                "CVE-2017-5941"
+              ],
+              "summary": "Code Execution through IIFE in node-serialize",
+              "severity": "CRITICAL",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "fixed": []
+            }
+          ]
+        },
+        {
+          "name": "nodemailer",
+          "spec": "6.4.2",
+          "version_queried": "6.4.2",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-268h-hp4c-crq3",
+              "aliases": [
+                "CVE-2026-82661"
+              ],
+              "summary": "Nodemailer: CRLF injection in Nodemailer List-* header comments allows arbitrary message header injection",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N",
+              "fixed": [
+                "8.0.9"
+              ]
+            },
+            {
+              "id": "GHSA-2x7j-588g-ccc2",
+              "aliases": [
+                "CVE-2026-92596"
+              ],
+              "summary": "Nodemailer: Quadratic (O(n²)) time complexity in addressparser allows remote denial of service via a crafted address list",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "9.1.0"
+              ]
+            },
+            {
+              "id": "GHSA-39m8-27wv-hr27",
+              "aliases": [
+                "CVE-2026-110871"
+              ],
+              "summary": "Nodemailer: Quadratic (O(n^2)) DKIM header unfolding lets a large folded header cause remote denial of service during signing",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "10.0.10"
+              ]
+            },
+            {
+              "id": "GHSA-48ww-j4fc-435p",
+              "aliases": [
+                "CVE-2020-7769"
+              ],
+              "summary": "Command injection in nodemailer",
+              "severity": "CRITICAL",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+              "fixed": [
+                "6.4.16"
+              ]
+            },
+            {
+              "id": "GHSA-4ffr-jq9g-5ffx",
+              "aliases": [
+                "CVE-2026-110869"
+              ],
+              "summary": "Nodemailer: Quadratic backtracking in SMTP AUTH mechanism detection regexes allows pre-auth remote denial of service",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "10.0.13"
+              ]
+            },
+            {
+              "id": "GHSA-4g23-2xm8-66gc",
+              "aliases": [
+                "CVE-2026-110872"
+              ],
+              "summary": "Nodemailer: Quadratic (O(n^2)) SMTP client reply parsing lets a malicious server or MITM cause a pre-auth remote denial of service",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "10.0.10"
+              ]
+            },
+            {
+              "id": "GHSA-6vj9-mwq6-2f5v",
+              "aliases": [
+                "CVE-2026-100701"
+              ],
+              "summary": "Nodemailer: Process-global DNS cache reuses TLS `servername` across transports, enabling cross-tenant SMTP credential disclosure",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:L/A:N",
+              "fixed": [
+                "10.0.2"
+              ]
+            },
+            {
+              "id": "GHSA-85x2-q946-cp5h",
+              "aliases": [
+                "CVE-2026-121426"
+              ],
+              "summary": "Nodemailer: A \">\" inside a quoted local part ends an angle-addr early in addressparser, delivering to a domain the header does not name",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:N",
+              "fixed": [
+                "10.1.4"
+              ]
+            },
+            {
+              "id": "GHSA-8c8m-p3m8-cjg8",
+              "aliases": [
+                "CVE-2026-121424"
+              ],
+              "summary": "Nodemailer: A nested comment ends early in addressparser, releasing the rest of the comment as a recipient",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:N",
+              "fixed": [
+                "10.1.4"
+              ]
+            },
+            {
+              "id": "GHSA-8m3c-c648-2xjj",
+              "aliases": [
+                "CVE-2026-92595"
+              ],
+              "summary": "Nodemailer: resolveContent() on a MailMessage bypasses disableFileAccess/disableUrlAccess when called with the legacy signature",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:L/A:N",
+              "fixed": [
+                "9.1.1"
+              ]
+            },
+            {
+              "id": "GHSA-8vvx-rff5-p5rq",
+              "aliases": [
+                "CVE-2026-100702"
+              ],
+              "summary": "Nodemailer: Nested structured recipient arrays bypass the parser depth limit and cause stack exhaustion DoS",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "10.0.2"
+              ]
+            },
+            {
+              "id": "GHSA-9h6g-pr28-7cqp",
+              "aliases": [
+                "CVE-2024-58379"
+              ],
+              "summary": "nodemailer ReDoS when trying to send a specially crafted email",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+              "fixed": [
+                "6.9.9"
+              ]
+            },
+            {
+              "id": "GHSA-c7w3-x93f-qmm8",
+              "aliases": [
+                "CVE-2026-82854"
+              ],
+              "summary": "Nodemailer has SMTP command injection due to unsanitized `envelope.size` parameter",
+              "severity": "LOW",
+              "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N",
+              "fixed": [
+                "8.0.4"
+              ]
+            },
+            {
+              "id": "GHSA-g73g-hqqh-jr95",
+              "aliases": [
+                "CVE-2026-110870"
+              ],
+              "summary": "Nodemailer: RFC 5322 comment inside an angle-bracket address is never stripped",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
+              "fixed": [
+                "10.0.13"
+              ]
+            },
+            {
+              "id": "GHSA-hwqf-gcqm-7353",
+              "aliases": [
+                "CVE-2021-23400"
+              ],
+              "summary": "Header injection in nodemailer",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:L",
+              "fixed": [
+                "6.6.1"
+              ]
+            },
+            {
+              "id": "GHSA-m943-m63m-w62w",
+              "aliases": [
+                "CVE-2026-121425"
+              ],
+              "summary": "Nodemailer: A \";\" inside a quoted string or comment ends an address group early in addressparser, turning display text into a recipient",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:N",
+              "fixed": [
+                "10.1.4"
+              ]
+            },
+            {
+              "id": "GHSA-mm7p-fcc7-pg87",
+              "aliases": [
+                "CVE-2025-13033"
+              ],
+              "summary": "Nodemailer: Email to an unintended domain can occur due to Interpretation Conflict",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N/E:P",
+              "fixed": [
+                "7.0.7"
+              ]
+            },
+            {
+              "id": "GHSA-p6gq-j5cr-w38f",
+              "aliases": [
+                "CVE-2026-82659"
+              ],
+              "summary": "Nodemailer: Message-level raw option bypasses disableFileAccess/disableUrlAccess, enabling arbitrary file read and full-response SSRF in the delivered message",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N",
+              "fixed": [
+                "9.0.1"
+              ]
+            },
+            {
+              "id": "GHSA-r7g4-qg5f-qqm2",
+              "aliases": [
+                "CVE-2026-82662"
+              ],
+              "summary": "Nodemailer: Improper TLS Certificate Validation in OAuth2 Token Fetch Enables Credential Interception",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:N",
+              "fixed": [
+                "8.0.8"
+              ]
+            },
+            {
+              "id": "GHSA-rcmh-qjqh-p98v",
+              "aliases": [
+                "CVE-2025-14874"
+              ],
+              "summary": "Nodemailer’s addressparser is vulnerable to DoS caused by recursive calls",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "7.0.11"
+              ]
+            },
+            {
+              "id": "GHSA-v53p-9fqp-m79j",
+              "aliases": [
+                "CVE-2026-100700"
+              ],
+              "summary": "Nodemailer: Quadratic backtracking in the addressparser free-text fallback allows remote denial of service",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "10.0.6"
+              ]
+            },
+            {
+              "id": "GHSA-vvjj-xcjg-gr5g",
+              "aliases": [
+                "CVE-2026-82853"
+              ],
+              "summary": "Nodemailer Vulnerable to SMTP Command Injection via CRLF in Transport name Option (EHLO/HELO) ",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:N/I:H/A:N",
+              "fixed": [
+                "8.0.5"
+              ]
+            },
+            {
+              "id": "GHSA-wmmp-3585-3rmp",
+              "aliases": [
+                "CVE-2026-92598"
+              ],
+              "summary": "Nodemailer: IDN/Punycode domain allow-list bypass leads to email delivery to an attacker-controlled domain",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:N",
+              "fixed": [
+                "9.1.0"
+              ]
+            },
+            {
+              "id": "GHSA-wqvq-jvpq-h66f",
+              "aliases": [
+                "CVE-2026-82660"
+              ],
+              "summary": "Nodemailer jsonTransport bypasses disableFileAccess and disableUrlAccess during message normalization",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N",
+              "fixed": [
+                "8.0.9"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "request",
+          "spec": "2.88.0",
+          "version_queried": "2.88.0",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-p8p7-x288-28g6",
+              "aliases": [
+                "CVE-2023-28155"
+              ],
+              "summary": "Server-Side Request Forgery in Request",
+              "severity": "MODERATE",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+              "fixed": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

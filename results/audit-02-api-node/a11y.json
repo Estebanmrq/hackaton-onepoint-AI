@@ -1,0 +1,138 @@
+{
+  "axe": "a11y",
+  "target": "projets/audit-02-api-node",
+  "notes": "1/1 fichier d'interface listé dans a11y_files.txt lu (src/templates/confirmation.html), ainsi que src/utils/mail.js qui le charge et l'injecte. Le dépôt est une API Node.js sans autre vue HTML/CSS/JS front-end. Limites : analyse statique uniquement, sans rendu dans un client de messagerie ni test avec lecteur d'écran ; le rendu final dépend des clients mail (support CSS, mode sombre, affichage des images distantes).",
+  "findings": [
+    {
+      "id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Image du logo sans attribut alt dans le gabarit d'e-mail",
+      "file": "src/templates/confirmation.html",
+      "line": 10,
+      "evidence": "<img src=\"https://reservsalles.villebrune.example/img/logo-mairie.png\" width=\"180\">",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter un attribut alt décrivant le logo de la mairie : <img src=\"https://reservsalles.villebrune.example/img/logo-mairie.png\" width=\"180\" alt=\"Mairie de Villebrune\">",
+      "references": [
+        "WCAG 2.2 — 1.1.1 Contenu non textuel (A)",
+        "RGAA 4.1 — 1.1"
+      ]
+    },
+    {
+      "id": "A11Y-002",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Balise <html> sans attribut lang",
+      "file": "src/templates/confirmation.html",
+      "line": 2,
+      "evidence": "<html>",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Déclarer la langue principale du document sur la balise html : <html lang=\"fr\">",
+      "references": [
+        "WCAG 2.2 — 3.1.1 Langue de la page (A)",
+        "RGAA 4.1 — 8.3"
+      ]
+    },
+    {
+      "id": "A11Y-003",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Contraste insuffisant du texte de pied de page (#bbbbbb sur #ffffff)",
+      "file": "src/templates/confirmation.html",
+      "line": 25,
+      "evidence": "<td style=\"padding:16px 24px;color:#bbbbbb;font-size:10px;\"> (dans <table ... style=\"background:#ffffff;\">, ligne 7) — ratio calculé par scripts/contrast.py : 1.92:1 (< 4.5:1)",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Assombrir la couleur du texte pour atteindre au moins 4.5:1 sur fond blanc, par exemple #595959 (ratio 7.0:1) : <td style=\"padding:16px 24px;color:#595959;font-size:12px;\">",
+      "references": [
+        "WCAG 2.2 — 1.4.3 Contraste minimum (AA)",
+        "RGAA 4.1 — 3.2"
+      ]
+    },
+    {
+      "id": "A11Y-004",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Indicateur de statut véhiculé uniquement par la couleur et au contraste insuffisant",
+      "file": "src/templates/confirmation.html",
+      "line": 18,
+      "evidence": "<span style=\"display:inline-block;width:12px;height:12px;background:#f39c12;\"></span>\n          Statut de la demande (fond #ffffff, ratio #f39c12/#ffffff calculé par scripts/contrast.py : 2.19:1 < 3:1)",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Exprimer explicitement le statut en texte (comme dans la version texte de src/utils/mail.js) et utiliser une couleur d'indicateur contrastée à au moins 3:1 sur #ffffff (ex. #b45309) avec aria-hidden=\"true\" sur la pastille décorative : <span aria-hidden=\"true\" style=\"display:inline-block;width:12px;height:12px;background:#b45309;\"></span> Statut : en attente de validation",
+      "references": [
+        "WCAG 2.2 — 1.4.1 Utilisation de la couleur (A)",
+        "WCAG 2.2 — 1.4.11 Contraste du contenu non textuel (AA)",
+        "RGAA 4.1 — 3.1",
+        "RGAA 4.1 — 3.3"
+      ]
+    },
+    {
+      "id": "A11Y-005",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Intitulé de lien non explicite (« cliquez ici »)",
+      "file": "src/templates/confirmation.html",
+      "line": 21,
+      "evidence": "<p>Pour suivre ou annuler votre demande, <a href=\"https://reservsalles.villebrune.example/mes-reservations\">cliquez ici</a>.</p>",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Donner au lien un intitulé explicite décrivant sa destination : <p><a href=\"https://reservsalles.villebrune.example/mes-reservations\">Suivre ou annuler votre demande</a>.</p>",
+      "references": [
+        "WCAG 2.2 — 2.4.4 Fonction du lien (selon le contexte) (A)",
+        "RGAA 4.1 — 6.1"
+      ]
+    },
+    {
+      "id": "A11Y-006",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Titre principal balisé avec <p> au lieu d'un élément <h1>",
+      "file": "src/templates/confirmation.html",
+      "line": 15,
+      "evidence": "<p style=\"font-size:20px;font-weight:bold;\">Réservation n°{{numero}}</p>",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer le paragraphe stylé par un véritable titre de niveau 1 : <h1 style=\"margin:0 0 16px;font-size:20px;font-weight:bold;\">Réservation n°{{numero}}</h1>",
+      "references": [
+        "WCAG 2.2 — 1.3.1 Information et relations (A)",
+        "WCAG 2.2 — 2.4.6 En-têtes et étiquettes (AA)",
+        "RGAA 4.1 — 9.1"
+      ]
+    },
+    {
+      "id": "A11Y-007",
+      "axe": "a11y",
+      "severity": "low",
+      "title": "Balise <title> absente dans l'en-tête du document HTML",
+      "file": "src/templates/confirmation.html",
+      "line": 3,
+      "evidence": "<head>\n  <meta charset=\"utf-8\">\n</head>",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter une balise <title> descriptive dans <head> : <title>Confirmation de réservation — ReservSalles</title>",
+      "references": [
+        "WCAG 2.2 — 2.4.2 Titre de page (A)",
+        "RGAA 4.1 — 8.5"
+      ]
+    },
+    {
+      "id": "A11Y-008",
+      "axe": "a11y",
+      "severity": "low",
+      "title": "Tableau de mise en page sans role=\"presentation\"",
+      "file": "src/templates/confirmation.html",
+      "line": 7,
+      "evidence": "<table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" align=\"center\" style=\"background:#ffffff;\">",
+      "source": "llm",
+      "confidence": "possible",
+      "remediation": "Ajouter role=\"presentation\" sur le tableau utilisé uniquement pour la mise en page : <table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" align=\"center\" style=\"background:#ffffff;\">",
+      "references": [
+        "WCAG 2.2 — 1.3.1 Information et relations (A)",
+        "RGAA 4.1 — 5.8"
+      ]
+    }
+  ]
+}
