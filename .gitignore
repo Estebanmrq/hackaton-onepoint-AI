@@ -16,3 +16,6 @@ __pycache__/
 # Interface : journaux complets des audits (volumineux, locaux) ; meta.json et résultats sont commités
 history/*/events.jsonl
 history/*/stderr.log
+
+# Copies de travail de /fix (dépôts git jetables) ; les diffs sont dans results/<audit>/fixes/
+.fixes/

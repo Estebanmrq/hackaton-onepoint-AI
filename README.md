@@ -37,6 +37,19 @@ claude -p "/audit target/NodeGoat"
 
 La cible doit se trouver sous le dossier du projet pour que les agents puissent la lire sans demander de permission.
 
+## Correctifs proposés (`/fix`)
+
+```bash
+claude -p "/fix projets/audit-finale"   # après /audit, ou bouton « Proposer des correctifs » dans l'interface
+```
+
+- **Basé sur l'audit** : l'agent `fixer` reprend les findings les plus graves (6 au maximum, au moins un par axe) et écrit pour chacun un correctif minimal.
+- **Le code du projet n'est jamais modifié.** Le travail se fait sur une copie jetable, `.fixes/<dépôt>/` : un dépôt git local avec une branche `audit` (état audité) et une branche `fix/<dépôt>` (un commit par finding). Écrire dans `projets/` et `target/` est interdit dans `.claude/settings.json`, et `scripts/fix.sh` refuse de commiter si le vrai projet a changé.
+- **Chaque correctif est vérifié par un outil quand c'est possible** : Semgrep relancé sur le fichier corrigé (la règle d'origine ne doit plus sortir), ou API OSV pour une nouvelle version de dépendance. Sinon, il est marqué « non vérifié, à relire ».
+- Sorties dans `results/<dépôt>/fixes/` : `FIXES.md`, un `.diff` par finding, `all.patch` et `fixes.json`. Le `REPORT.md` gagne une section « Correctifs proposés ».
+  Pour appliquer : `git apply --directory=projets/audit-finale results/audit-finale/fixes/all.patch`.
+- Relancer `/audit` efface les correctifs, car ils dépendent des findings.
+
 ## Interface web
 
 ```bash
@@ -44,27 +57,33 @@ uv run ui/server.py     # → http://127.0.0.1:8765 (local uniquement)
 ```
 
 - Liste les dépôts de `projets/` (et de `target/`), avec leur dernier audit : résumé exécutif, compteurs, findings validés filtrables par axe et par gravité.
-- **Lancer l'audit** : choix du modèle (Sonnet, économe, ou Opus), puis `claude -p "/audit <dépôt>"` en arrière-plan. Un seul audit à la fois, avec un bouton d'arrêt.
+- **Lancer l'audit** : choix du modèle (Sonnet, économe, ou Opus), puis `claude -p "/audit <dépôt>"` en arrière-plan. Un seul run à la fois, avec un bouton d'arrêt.
+- **Proposer des correctifs** : lance `/fix` sur un projet audité. Les commits de la branche `fix/<dépôt>` s'affichent avec leur diff et leur vérification, et chaque finding corrigé renvoie à son correctif.
 - **Suivi en direct** : étapes (scanners → sous-agents → validation → résumé), activité de chaque sous-agent (actions, tokens, dernière action) et journal horodaté, lus dans le flux `stream-json` de Claude Code.
 - **Historique** dans [`history/`](history/) : un dossier par audit, avec `meta.json` (modèle, durée, coût estimé, compteurs) et une copie des résultats. Le journal complet `events.jsonl` reste local.
-- Test sans consommer de quota : `AUDIT_UI_REPLAY=<journal.jsonl> uv run ui/server.py` rejoue un audit enregistré au lieu d'appeler claude.
+- Test sans consommer de quota : `AUDIT_UI_REPLAY=<journal.jsonl>` (et `AUDIT_UI_REPLAY_FIX` pour `/fix`) rejoue un journal enregistré au lieu d'appeler claude.
 
 ## Architecture
 
 ```
-                 ┌──────────────────────── 1. déterministe ────────────────────────┐
+                 ┌──────────────────────── 1. déterministe ─────────────────────────┐
  <dépôt>       ─►│ scripts/scan.sh : Trivy (deps + secrets) · Semgrep · OSV-Scanner │─► raw/<dépôt>/
                  │   API OSV (package.json sans lockfile) · inventaires a11y, green │
                  └──────────────────────────────────────────────────────────────────┘
                                                   │  /audit lance 3 sous-agents en parallèle
-                 ┌──────────────────────── 2. LLM : tri + revue ciblée ────────────┐
+                 ┌──────────────────────── 2. LLM : tri + revue ciblée ─────────────┐
                  │ security : trie CVE et SAST, vérifie l'exploitabilité, revue code │─► results/<dépôt>/security.json
                  │ a11y     : WCAG/RGAA sur les gabarits (alt, labels, contrastes…)  │─► results/<dépôt>/a11y.json
                  │ green    : images, N+1, polling, deps lourdes, cache (creedengo)  │─► results/<dépôt>/green.json
                  └──────────────────────────────────────────────────────────────────┘
                                                   │
-                 ┌──────────────────────── 3. déterministe ────────────────────────┐
+                 ┌──────────────────────── 3. déterministe ─────────────────────────┐
                  │ scripts/report.py : validation + fusion                          │─► results/<dépôt>/REPORT.md
+                 └──────────────────────────────────────────────────────────────────┘
+                                                  │  /fix (optionnel, après l'audit)
+                 ┌──────────────────────── 4. LLM + vérification par outil ─────────┐
+                 │ fixer : un correctif par finding, sur une COPIE du dépôt         │─► results/<dépôt>/fixes/
+                 │ fix.sh : un commit par finding, Semgrep relancé / API OSV        │
                  └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -90,10 +109,12 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 | `scripts/scan.sh` | Scanners déterministes → `raw/<dépôt>/` |
 | `scripts/report.py` | Validation et fusion → `results/<dépôt>/REPORT.md` et l'index `results/README.md` |
 | `scripts/contrast.py` | Ratio de contraste WCAG (utilisé par l'agent a11y) |
+| `scripts/fix.sh` | Copie jetable du dépôt, un commit par correctif, vérification (Semgrep, API OSV) → `results/<dépôt>/fixes/` |
 | `.claude/agents/{security,a11y,green}.md` | Sous-agents LLM |
 | `.claude/commands/audit.md` | Orchestrateur `/audit` |
+| `.claude/agents/fixer.md`, `.claude/commands/fix.md` | Agent et orchestrateur `/fix` (correctifs proposés) |
 | `.claude/settings.json` | Permissions pour un `claude -p` sans confirmation |
-| `ui/server.py`, `ui/index.html` | Interface web : projets, lancement, suivi en direct, historique |
+| `ui/server.py`, `ui/index.html` | Interface web : projets, audit, correctifs et diffs, suivi en direct, historique |
 | `history/` | Historique des audits (meta + copie des résultats) |
 
 ## Répartition par personne
@@ -110,4 +131,5 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 - Analyse **statique** : le site n'est pas lancé, donc pas d'axe-core/Lighthouse ni de mesure réelle de poids de page.
 - Tailles de dépendances mesurées pour npm seulement (registre npm, ou `node_modules` s'il est présent).
 - Sans lockfile, l'API OSV est interrogée avec la version écrite dans `package.json` (la version minimale si c'est un range).
+- Les correctifs ne sont pas exécutés (pas de tests lancés sur la cible) : seuls Semgrep et l'API OSV les vérifient, les autres sont à relire.
 - Un audit Opus avec 3 sous-agents prend environ 8 minutes. Pour un test plus rapide : `claude -p --model sonnet "/audit …"`.

@@ -4,7 +4,7 @@
 |---|---|
 | Cible | `projets/audit-finale` (https://github.com/Estebanmrq/hackaton-onepoint-AI.git @ 92f7b41) |
 | Scan | 2026-12-04T09:36:38Z |
-| Rapport généré | 2026-12-04T09:52:10Z |
+| Rapport généré | 2026-12-04T10:30:33Z |
 | Findings retenus | **42** |
 
 ## Résumé exécutif
@@ -577,7 +577,7 @@ scripts/contrast.py : #ffffff sur #8bc34a : ratio 2.10:1 | AA texte normal (4.5)
 
 <a id="a11y-008"></a>
 
-#### 🟡 A11Y-008 : Langue de la page non déclarée : <html> sans attribut lang sur toutes les pages
+#### 🟡 A11Y-008 : Langue de la page non déclarée : &lt;html> sans attribut lang sur toutes les pages
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|

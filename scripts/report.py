@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -156,6 +157,51 @@ def validate_results(axe: str, data, tdir: Path | None, check_schema) -> tuple[l
     return valid, rejected, struct, notes
 
 
+# --------------------------------------------------------------------------- correctifs proposés (scripts/fix.sh)
+
+VERIF = {"verified": "✅ vérifié", "not_fixed": "❌ toujours signalé", "untested": "⚪ non vérifié (à relire)"}
+
+
+def load_fixes(audit: str) -> dict | None:
+    data, err = load_json(RESULTS / audit / "fixes" / "fixes.json")
+    return data if not err and isinstance(data, dict) and data.get("fixes") else None
+
+
+def render_fixes_table(fixes: dict, link_prefix: str) -> list[str]:
+    fx = fixes["fixes"]
+    count = {k: sum(1 for f in fx if f.get("verification", {}).get("status") == k) for k in VERIF}
+    out = [f"**{len(fx)} correctifs proposés** : {count['verified']} vérifiés par un outil, {count['not_fixed']} toujours signalés, "
+           f"{count['untested']} non vérifiés automatiquement.",
+           f"Ils ont été écrits par l'agent `fixer` sur une **copie** du projet (`{fixes.get('workdir')}`, branche `{fixes.get('branch')}`, "
+           f"un commit par finding). **Le code de `{fixes.get('project')}` n'est pas modifié.**",
+           f"Pour appliquer un correctif : `git apply --directory={fixes.get('project')} results/{fixes.get('audit')}/fixes/<ID>.diff` "
+           f"(ou `all.patch` pour tous).", "",
+           "| Finding | Gravité | Correctif | Vérification | Fichiers | Diff |", "|---|---|---|---|---|---|"]
+    for f in fx:
+        v = f.get("verification", {})
+        files = ", ".join(f"`{x['file']}` (+{x['added']}/−{x['removed']})" for x in f.get("files", []))
+        out.append(f"| {f['finding_id']} | {f.get('severity', '')} | {cell(f.get('message', ''))} (`{f.get('commit', '')}`) "
+                   f"| {VERIF.get(v.get('status'), v.get('status'))} : {cell(v.get('detail', ''))} | {files} | [{f['diff']}]({link_prefix}{f['diff']}) |")
+    return out
+
+
+def write_fixes_md(audit: str, fixes: dict) -> None:
+    out = [f"# Correctifs proposés : `{fixes.get('project')}`", "",
+           f"Générés à partir de l'audit [`REPORT.md`](../REPORT.md) par `/fix` (agent `fixer`) le {fixes.get('finalized_at') or fixes.get('created_at')}.", ""]
+    out += render_fixes_table(fixes, "")
+    for f in fixes["fixes"]:
+        diff_path = RESULTS / audit / "fixes" / f["diff"]
+        diff = diff_path.read_text(encoding="utf-8", errors="replace") if diff_path.exists() else ""
+        fence = "```"
+        while fence in diff:
+            fence += "`"
+        out += ["", f"## {f['finding_id']} : {cell(f.get('title', ''))}", "",
+                f"**Correctif** : {f.get('message', '')} · commit `{f.get('commit', '')}` · "
+                f"{VERIF.get(f.get('verification', {}).get('status'), '')} : {f.get('verification', {}).get('detail', '')}", "",
+                f"{fence}diff", diff.rstrip("\n"), fence]
+    (RESULTS / audit / "fixes" / "FIXES.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
 # --------------------------------------------------------------------------- rendu markdown
 
 def sort_key(f: dict):
@@ -163,7 +209,8 @@ def sort_key(f: dict):
 
 
 def cell(s) -> str:
-    return str(s).replace("|", "\\|").replace("\n", " ").strip()
+    # « <html> » brut serait pris pour une balise (et supprimé) par GitHub
+    return re.sub(r"<(?=[A-Za-z/!])", "&lt;", str(s)).replace("|", "\\|").replace("\n", " ").strip()
 
 
 def location(f: dict) -> str:
@@ -239,6 +286,11 @@ def render(audit: str, meta: dict, per_axe: dict, validator_name: str) -> str:
     else:
         out.append("Aucun finding retenu sur les trois axes : le top 10 est vide.")
 
+    fixes = load_fixes(audit)
+    fixed = {f["finding_id"]: f for f in fixes["fixes"]} if fixes else {}
+    if fixes:
+        out += ["", "## Correctifs proposés", ""] + render_fixes_table(fixes, "fixes/") + ["", "Détail et diffs : [`fixes/FIXES.md`](fixes/FIXES.md)."]
+
     # Détail
     out += ["", "## Détail par axe"]
     for axe, (label, _) in AXES.items():
@@ -264,6 +316,10 @@ def render(audit: str, meta: dict, per_axe: dict, validator_name: str) -> str:
                     f"**Remédiation** : {f['remediation'].strip()}", ""]
             if f["references"]:
                 out += ["**Références** : " + ", ".join(f["references"]), ""]
+            if f["id"] in fixed:
+                fx = fixed[f["id"]]
+                out += [f"**Correctif proposé** : {fx.get('message', '')} · [diff](fixes/{fx['diff']}) · "
+                        f"{VERIF.get(fx.get('verification', {}).get('status'), '')}", ""]
 
     # Couverture & méthode
     out += ["", "## Couverture et méthode", "",
@@ -384,6 +440,9 @@ def main() -> int:
 
     (RESULTS / audit).mkdir(parents=True, exist_ok=True)
     (RESULTS / audit / "REPORT.md").write_text(render(audit, meta, per_axe, validator_name), encoding="utf-8")
+    fixes = load_fixes(audit)
+    if fixes:
+        write_fixes_md(audit, fixes)
     write_index()
     for axe, a in per_axe.items():
         detail = f"{len(a['valid'])} retenus, {len(a['rejected'])} rejetés" if a["status"] == "ok" else a["status"]

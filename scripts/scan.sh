@@ -43,6 +43,8 @@ RAW="$ROOT/raw/$AUDIT_NAME"
 RESULTS="$ROOT/results/$AUDIT_NAME"
 mkdir -p "$RAW" "$RESULTS"
 rm -f "$RAW"/*.json "$RAW"/*.txt "$RAW"/*.log "$RESULTS"/*.json "$RESULTS"/*.md
+# Les correctifs proposés dépendent des findings : un nouvel audit les invalide
+rm -rf "$RESULTS/fixes" "$ROOT/.fixes/$AUDIT_NAME" "$ROOT/.fixes/$AUDIT_NAME.meta.json"
 
 # --- Périmètre (cf. CLAUDE.md §4) --------------------------------------------
 EXCLUDED_DIRS=(.git node_modules vendor bower_components test tests __tests__ spec e2e cypress coverage .venv venv __pycache__)
