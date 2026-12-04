@@ -1,0 +1,159 @@
+{
+  "audit": "04-poseeeee-au-spa",
+  "project": "projets/04-poseeeee-au-spa",
+  "workdir": ".fixes/04-poseeeee-au-spa",
+  "branch": "fix/04-poseeeee-au-spa",
+  "base_commit": "0fc67e1",
+  "created_at": "2026-12-04T13:57:25Z",
+  "model": "Claude Sonnet",
+  "fixes": [
+    {
+      "finding_id": "SEC-001",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Jeton d'administration en dur, livré dans le bundle JavaScript public",
+      "source": "trivy",
+      "message": "Retire le jeton d'administration du front et utilise le jeton de session",
+      "commit": "2780080",
+      "committed_at": "2026-12-04T13:57:59Z",
+      "files": [
+        {
+          "file": "src/api.js",
+          "added": 7,
+          "removed": 7
+        },
+        {
+          "file": "src/config.js",
+          "added": 0,
+          "removed": 3
+        }
+      ],
+      "diff": "SEC-001.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "aucune version de dépendance vérifiable modifiée dans package.json"
+      }
+    },
+    {
+      "finding_id": "SEC-002",
+      "axe": "security",
+      "severity": "critical",
+      "title": "CI : pull_request_target exécute le code d'une PR externe avec les secrets FTP",
+      "source": "semgrep",
+      "message": "Remplace pull_request_target par pull_request et réserve le déploiement aux push",
+      "commit": "fd88f6e",
+      "committed_at": "2026-12-04T13:58:09Z",
+      "files": [
+        {
+          "file": ".github/workflows/deploy.yml",
+          "added": 5,
+          "removed": 3
+        }
+      ],
+      "diff": "SEC-002.diff",
+      "verification": {
+        "status": "not_fixed",
+        "detail": "Semgrep signale toujours yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag sur .github/workflows/deploy.yml"
+      }
+    },
+    {
+      "finding_id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "critical",
+      "title": "Navigation principale en <div onClick>, inutilisable au clavier",
+      "source": "llm",
+      "message": "Remplace les onglets en div par des boutons et expose la vue active",
+      "commit": "56c901f",
+      "committed_at": "2026-12-04T13:58:12Z",
+      "files": [
+        {
+          "file": "src/App.jsx",
+          "added": 3,
+          "removed": 3
+        },
+        {
+          "file": "src/styles/app.css",
+          "added": 4,
+          "removed": 0
+        }
+      ],
+      "diff": "A11Y-001.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-003",
+      "axe": "security",
+      "severity": "high",
+      "title": "XSS : description d'événement injectée en HTML sans assainissement",
+      "source": "llm",
+      "message": "Affiche la description des événements en texte pour supprimer la XSS",
+      "commit": "4be2287",
+      "committed_at": "2026-12-04T13:58:14Z",
+      "files": [
+        {
+          "file": "src/components/ListeEvenements.jsx",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-003.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "GREEN-002",
+      "axe": "green",
+      "severity": "high",
+      "title": "Requête /evenements relancée en boucle : useEffect sans tableau de dépendances",
+      "source": "llm",
+      "message": "Ne charge les événements qu'une fois au montage",
+      "commit": "55b85a9",
+      "committed_at": "2026-12-04T13:58:17Z",
+      "files": [
+        {
+          "file": "src/components/ListeEvenements.jsx",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "GREEN-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "GREEN-003",
+      "axe": "green",
+      "severity": "high",
+      "title": "Statistiques interrogées toutes les 5 secondes, même onglet masqué",
+      "source": "llm",
+      "message": "Espace le rafraîchissement des statistiques à 5 minutes et le suspend onglet masqué",
+      "commit": "05abbe3",
+      "committed_at": "2026-12-04T13:58:20Z",
+      "files": [
+        {
+          "file": "src/components/Graphique.jsx",
+          "added": 3,
+          "removed": 1
+        },
+        {
+          "file": "src/config.js",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "GREEN-003.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    }
+  ],
+  "finalized_at": "2026-12-04T13:58:27Z"
+}

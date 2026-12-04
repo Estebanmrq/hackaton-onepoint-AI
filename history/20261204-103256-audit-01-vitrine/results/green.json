@@ -1,0 +1,242 @@
+{
+  "axe": "green",
+  "target": "projets/audit-01-vitrine",
+  "notes": "Périmètre analysé : inventaire déterministe raw/audit-01-vitrine/green_inventory.json et lecture complète des 20 fichiers de projets/audit-01-vitrine/ (5 pages HTML, css/style.css, 5 scripts JS, nginx.conf, package.json, 5 PNG, 1 SVG, README.md). Limites : analyse statique sans mesure réseau/CPU à l'exécution (Lighthouse/DevTools non lancés), poids de la vidéo externe 4K et des réponses API non mesurés, tailles npm issues du registre (non minifiées/gzippées) et taille npm de bootstrap 3.3.7 absente de l'inventaire.",
+  "findings": [
+    {
+      "id": "GREEN-001",
+      "axe": "green",
+      "severity": "high",
+      "title": "Images de la galerie en PNG non compressé totalisant 10,3 Mo",
+      "file": "img/galerie-2.png",
+      "evidence": "raw/audit-01-vitrine/green_inventory.json (heavy_images) :\n- img/galerie-2.png : 2 914 882 octets (2 846 Ko, format png)\n- img/galerie-3.png : 2 913 345 octets (2 845 Ko, format png)\n- img/galerie-4.png : 2 544 253 octets (2 484 Ko, format png)\n- img/galerie-1.png : 2 207 249 octets (2 155 Ko, format png)\nTotal galerie : 10 579 729 octets (~10,1 Mo / 10 330 Ko).\nToutes référencées dans galerie.html (lignes 28-31) :\n<img src=\"img/galerie-1.png\">\n<img src=\"img/galerie-2.png\">\n<img src=\"img/galerie-3.png\">\n<img src=\"img/galerie-4.png\">",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Convertir les quatre photos de la galerie en AVIF ou WebP (avec fallback JPEG), redimensionner à la largeur maximale d'affichage (grille 2 colonnes, ex. 800–1200 px) avec une qualité autour de 75–80 % (cible < 150 Ko par photo), et fournir plusieurs résolutions via srcset/sizes ainsi que les attributs width et height.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Contenus (optimisation des images)",
+        "https://web.dev/articles/choose-the-right-image-format"
+      ]
+    },
+    {
+      "id": "GREEN-002",
+      "axe": "green",
+      "severity": "high",
+      "title": "Logo PNG de 857 Ko chargé sur toutes les pages publiques pour un affichage à 56 px",
+      "file": "img/logo.png",
+      "evidence": "raw/audit-01-vitrine/green_inventory.json (heavy_images) :\n{\"file\": \"img/logo.png\", \"size_bytes\": 878462, \"size_kb\": 857, \"format\": \"png\"}\nAffiché à 56 px de hauteur dans css/style.css:45-47 (.logo { height: 56px; }) et chargé sur les 4 pages publiques :\n- index.html:18 : <a href=\"index.html\"><img src=\"img/logo.png\" class=\"logo\"></a>\n- galerie.html:12 : <a href=\"index.html\"><img src=\"img/logo.png\" alt=\"Club Omnisport des Tilleuls, accueil\" class=\"logo\"></a>\n- contact.html:12 : <a href=\"index.html\"><img src=\"img/logo.png\" alt=\"Club Omnisport des Tilleuls, accueil\" class=\"logo\"></a>\n- inscription.html:15 : <a href=\"index.html\"><img src=\"img/logo.png\" alt=\"Club Omnisport des Tilleuls, accueil\" class=\"logo\"></a>",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Exporter le logo en SVG optimisé (SVGO) ou, à défaut, en WebP/PNG redimensionné à 112 px de hauteur (2x Retina) et compressé (< 15 Ko), puis déclarer les dimensions explicites width et height sur la balise <img>.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Contenus (dimensionnement et format des images)",
+        "https://web.dev/articles/choose-the-right-image-format"
+      ]
+    },
+    {
+      "id": "GREEN-003",
+      "axe": "green",
+      "severity": "high",
+      "title": "Vidéo 4K en lecture automatique et en boucle dans le bandeau d'accueil",
+      "file": "index.html",
+      "line": 31,
+      "evidence": "<section class=\"hero\">\n  <video src=\"https://media.club-tilleuls.example/video/presentation-saison-4k.mp4\" autoplay loop muted playsinline></video>",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer la vidéo décorative 4K en autoplay par une image fixe légère en WebP/AVIF (< 150 Ko), ou à défaut supprimer autoplay/loop, encoder une version courte en 720p/1080p (< 2 Mo) avec preload=\"none\", un attribut poster léger et un contrôle explicite de lecture par l'utilisateur (en respectant prefers-reduced-motion).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Contenus (limitation des vidéos en lecture automatique)"
+      ]
+    },
+    {
+      "id": "GREEN-004",
+      "axe": "green",
+      "severity": "high",
+      "title": "Polling réseau toutes les 2 secondes sans arrêt lorsque l'onglet est masqué",
+      "file": "js/main.js",
+      "line": 105,
+      "evidence": "js/config.js:7 : rafraichissementScores: 2000,\njs/main.js:84-93 :\nfunction rafraichirScores() {\n  fetch(CONFIG.apiUrl + \"/scores/direct\")\n    .then(function (r) { return r.json(); })\n...\njs/main.js:104-105 :\nrafraichirScores();\nsetInterval(rafraichirScores, CONFIG.rafraichissementScores);",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer le polling à 2 s par un flux Server-Sent Events (SSE) ou WebSocket activé uniquement lorsqu'un match est en cours ; sinon espacer l'intervalle (ex. 30–60 s), ajouter un bouton de rafraîchissement manuel, et mettre en pause le minuteur via l'événement document visibilitychange quand document.hidden est vrai.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend (limitation des échanges réseau récurrents)"
+      ]
+    },
+    {
+      "id": "GREEN-005",
+      "axe": "green",
+      "severity": "high",
+      "title": "Cinq requêtes identiques vers /actualites exécutées en boucle au chargement de l'accueil",
+      "file": "js/main.js",
+      "line": 34,
+      "evidence": "js/config.js:8 : categories: [\"basket\", \"handball\", \"volley\", \"badminton\", \"vie-du-club\"],\njs/main.js:32-40 :\nfunction chargerActualites() {\n  var promesses = CONFIG.categories.map(function (categorie) {\n    return fetch(CONFIG.apiUrl + \"/actualites\")\n      .then(function (r) { return r.json(); })\n      .then(function (toutes) {\n        return toutes.filter(function (a) { return a.categorie === categorie; });\n      });\n  });\n  return Promise.all(promesses).then(function (parCategorie) {",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Effectuer un seul appel fetch(CONFIG.apiUrl + \"/actualites\") puis filtrer une fois côté client sur l'ensemble des catégories (Set sur CONFIG.categories), ou filtrer côté serveur via un paramètre de requête unique (?categories=...) avec pagination.",
+      "references": [
+        "creedengo GCI72 — Avoid SQL request in loop",
+        "RGESN (référentiel général d'écoconception de services numériques) — Architecture (limitation du nombre de requêtes réseau)"
+      ]
+    },
+    {
+      "id": "GREEN-006",
+      "axe": "green",
+      "severity": "high",
+      "title": "Mise en cache HTTP interdite (no-store) sur /img/ et absente sur les autres assets statiques",
+      "file": "nginx.conf",
+      "line": 17,
+      "evidence": "location / {\n    add_header Access-Control-Allow-Origin *;\n    try_files $uri $uri/ =404;\n}\n\nlocation /img/ {\n    add_header Cache-Control \"no-store\";\n}",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Supprimer Cache-Control \"no-store\" sur /img/ et configurer une mise en cache longue durée sur les assets statiques (img, css, js) : par exemple `expires 30d; add_header Cache-Control \"public, max-age=2592000\";` (ou `immutable` avec versionnement par hash des noms de fichiers).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Hébergement et cache HTTP",
+        "https://web.dev/articles/http-cache"
+      ]
+    },
+    {
+      "id": "GREEN-007",
+      "axe": "green",
+      "severity": "high",
+      "title": "Dépendance lourde moment (4 111 Ko) chargée avec toutes les locales pour deux formatages de date",
+      "file": "package.json",
+      "line": 12,
+      "evidence": "raw/audit-01-vitrine/green_inventory.json (dependencies.heaviest) :\n{\"name\": \"moment\", \"spec\": \"2.29.1\", \"size_kb\": 4111, \"known_heavy_alternative\": \"dayjs, date-fns ou Intl natif\"}\nChargé en version complète non minifiée avec toutes les locales sur 2 pages :\n- index.html:14 : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\"></script>\n- inscription.html:11 : <script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\"></script>\nSeuls 2 usages dans le code (alors qu'un formaterDate natif existe déjà dans js/main.js:12-17 et js/inscription.js:3-8) :\n- js/main.js:3,56 : moment.locale(\"fr\") et moment(a.date).format(\"dddd D MMMM YYYY\")\n- js/inscription.js:31,34 : moment(donnees.get(\"naissance\"), \"DD/MM/YYYY\").format(\"D MMMM YYYY\")",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Supprimer moment de package.json et des balises <script> dans index.html et inscription.html, et utiliser l'API native Intl.DateTimeFormat(\"fr-FR\", { weekday: \"long\", day: \"numeric\", month: \"long\", year: \"numeric\" }) avec un parsing simple de JJ/MM/AAAA (ou un champ <input type=\"date\">).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend (sobriété des bibliothèques tierces)",
+        "https://web.dev/articles/remove-unused-code"
+      ]
+    },
+    {
+      "id": "GREEN-008",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Import complet de lodash (1 368 Ko) pour trois fonctions disponibles nativement en JavaScript",
+      "file": "package.json",
+      "line": 11,
+      "evidence": "raw/audit-01-vitrine/green_inventory.json (dependencies.heaviest) :\n{\"name\": \"lodash\", \"spec\": \"4.17.15\", \"size_kb\": 1368, \"known_heavy_alternative\": \"fonctions natives ou imports ciblés (lodash-es)\"}\nChargé intégralement et non minifié dans index.html:13 :\n<script src=\"https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js\"></script>\nSeuls 3 appels dans tout le projet (js/main.js) :\n- js/main.js:24 : _.filter(actualites, ...)\n- js/main.js:41 : _.flatten(parCategorie)\n- js/main.js:51 : _.sortBy(actualites, \"date\").reverse()",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Supprimer lodash de package.json et de index.html:13, puis remplacer les 3 appels par les méthodes natives ES : actualites.filter(...), parCategorie.flat(), et [...actualites].sort((a, b) => b.date.localeCompare(a.date)).",
+      "references": [
+        "creedengo GCI9 — No import all from library",
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend (sobriété des bibliothèques tierces)"
+      ]
+    },
+    {
+      "id": "GREEN-009",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Chargement complet de jQuery (1 264 Ko) et Bootstrap 3.3.7 pour un usage marginal ou nul",
+      "file": "package.json",
+      "line": 10,
+      "evidence": "raw/audit-01-vitrine/green_inventory.json (dependencies.heaviest) :\n{\"name\": \"jquery\", \"spec\": \"3.4.1\", \"size_kb\": 1264, \"known_heavy_alternative\": \"API DOM natives (querySelector, fetch)\"}\n{\"name\": \"bootstrap\", \"spec\": \"3.3.7\", \"size_kb\": null, \"known_heavy_alternative\": \"CSS ciblé / purge des classes inutilisées\"}\nChargements HTML : index.html:9,11-12 (bootstrap.css, jquery.js, bootstrap.js) et inscription.html:8,10 (bootstrap.css, jquery.js).\nUsages réels vérifiés dans le code :\n- bootstrap.js : 0 usage dans le dépôt.\n- bootstrap.css : seule la classe .container est utilisée (alors que galerie.html, contact.html et admin.html ne chargent pas Bootstrap).\n- jquery : 1 appel dans js/main.js:67 ($(\"#carrousel-contenu\").html(...)) et 5 appels DOM simples dans js/inscription.js:10,15,19,32,38.",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Supprimer jquery et bootstrap de package.json ainsi que leurs balises <link>/<script> dans index.html et inscription.html ; définir la règle .container (max-width + margin: 0 auto + padding) dans css/style.css et remplacer les 6 appels jQuery par document.querySelector/querySelectorAll, addEventListener et textContent/createElement.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend (suppression des dépendances et styles inutilisés)",
+        "https://web.dev/articles/remove-unused-code"
+      ]
+    },
+    {
+      "id": "GREEN-010",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Compression HTTP gzip explicitement désactivée dans la configuration Nginx",
+      "file": "nginx.conf",
+      "line": 20,
+      "evidence": "nginx.conf:20 :\n    gzip off;",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Activer la compression dans nginx.conf (`gzip on; gzip_comp_level 5; gzip_min_length 256; gzip_vary on; gzip_types text/plain text/css application/javascript application/json image/svg+xml;`) et activer Brotli si le module est disponible.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Hébergement (compression des transferts HTTP)",
+        "https://web.dev/articles/optimizing-content-efficiency-optimize-encoding-and-transfer"
+      ]
+    },
+    {
+      "id": "GREEN-011",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Scripts et CSS tiers non minifiés chargés de manière bloquante dans <head>",
+      "file": "index.html",
+      "line": 11,
+      "evidence": "index.html:9-14 :\n  <link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.css\">\n  <link rel=\"stylesheet\" href=\"css/style.css\">\n  <script src=\"https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.js\"></script>\n  <script src=\"https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/js/bootstrap.js\"></script>\n  <script src=\"https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.15/lodash.js\"></script>\n  <script src=\"https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment-with-locales.js\"></script>\nÉgalement dans inscription.html:8,10-11 (bootstrap.css, jquery.js, moment-with-locales.js sans defer ni minification).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Supprimer les bibliothèques inutiles (cf. GREEN-007 à GREEN-009) et, pour tout script conservé, utiliser des versions minifiées (.min.js/.min.css) avec l'attribut defer (ou les placer en fin de <body>) afin d'éviter le blocage du rendu et le transfert de commentaires/espaces superflus.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend (minification et chargement non bloquant des ressources)",
+        "https://web.dev/articles/render-blocking-resources"
+      ]
+    },
+    {
+      "id": "GREEN-012",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Quatre familles Google Fonts avec plages complètes de graisses chargées sur toutes les pages",
+      "file": "index.html",
+      "line": 8,
+      "evidence": "index.html:8 (identique dans galerie.html:7, contact.html:7 et inscription.html:7) :\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&display=swap\">\nUsages dans css/style.css : Bebas Neue (ligne 30, h5) et Pacifico (ligne 94, .hero-texte) n'existent que sur index.html ; Open Sans et Montserrat n'utilisent que 2 graisses (400/600 et 700), pas les plages 100..900 et 300..800.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Limiter le site à 1 ou 2 familles (ou privilégier une pile de polices système), ne charger que les graisses réellement utilisées (ex. wght@400;600 et wght@700), retirer Bebas Neue et Pacifico des pages qui ne les affichent pas, et auto-héberger les fichiers WOFF2 sous-ensemblés (latin).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend (sobriété des polices web)",
+        "https://web.dev/articles/font-best-practices"
+      ]
+    },
+    {
+      "id": "GREEN-013",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Absence de chargement différé (loading=\"lazy\") sur les images de galerie et la carte Google Maps",
+      "file": "galerie.html",
+      "line": 28,
+      "evidence": "galerie.html:27-32 :\n    <div class=\"galerie\">\n      <img src=\"img/galerie-1.png\">\n      <img src=\"img/galerie-2.png\">\n      <img src=\"img/galerie-3.png\">\n      <img src=\"img/galerie-4.png\">\n    </div>\ncontact.html:32-34 :\n    <iframe class=\"carte\"\n      src=\"https://www.google.com/maps/embed/v1/place?key=AIza***&q=Montreuil\"\n      width=\"600\" height=\"400\"></iframe>",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter loading=\"lazy\" et decoding=\"async\" sur les images hors premier écran de galerie.html (avec width/height explicites) ainsi que loading=\"lazy\" sur l'iframe Google Maps de contact.html ; idéalement remplacer la carte embarquée par une façade cliquable (image statique légère + lien externe) pour éviter de charger le SDK Maps sans interaction.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend (chargement différé des médias et contenus embarqués)",
+        "https://web.dev/articles/browser-level-image-lazy-loading"
+      ]
+    },
+    {
+      "id": "GREEN-014",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Écouteur scroll non throttlé interrogeant le DOM et forçant un reflow à chaque défilement",
+      "file": "js/main.js",
+      "line": 96,
+      "evidence": "js/main.js:96-101 :\nwindow.addEventListener(\"scroll\", function () {\n  document.querySelectorAll(\".section-carte\").forEach(function (carte) {\n    var rect = carte.getBoundingClientRect();\n    carte.style.opacity = rect.top < window.innerHeight ? 1 : 0.3;\n  });\n});",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer l'écouteur scroll par un IntersectionObserver créé une seule fois sur la liste mise en cache des éléments .section-carte (et basculer une classe CSS plutôt que de réécrire style.opacity à chaque événement de défilement).",
+      "references": [
+        "creedengo GCI11 — Disallow multiple access of same DOM element",
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend (optimisation du DOM et des animations)"
+      ]
+    },
+    {
+      "id": "GREEN-015",
+      "axe": "green",
+      "severity": "low",
+      "title": "Script mort (ancien-carrousel.js) chargé et exécuté inutilement sur la page d'accueil",
+      "file": "js/ancien-carrousel.js",
+      "line": 3,
+      "evidence": "index.html:97 : <script src=\"js/ancien-carrousel.js\"></script>\njs/ancien-carrousel.js:1-3 :\n// Carrousel de la saison 2022 (photos des équipes)\n\nvar CarrouselEquipes = (function () {\nAucune référence à CarrouselEquipes dans aucun autre fichier HTML ou JS du dépôt.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Supprimer la balise <script src=\"js/ancien-carrousel.js\"></script> dans index.html:97 et retirer le fichier js/ancien-carrousel.js du dépôt.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — Frontend (suppression du code mort)"
+      ]
+    }
+  ]
+}

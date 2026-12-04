@@ -3,9 +3,10 @@
   "target": "projets/audit-01-vitrine",
   "raw_dir": "raw/audit-01-vitrine",
   "results_dir": "results/audit-01-vitrine",
-  "target_commit": "cf97c2e",
+  "target_commit": "8b5e0f4",
   "target_remote": "git@github.com:Estebanmrq/hackaton-onepoint-AI.git",
-  "scanned_at": "2026-12-04T10:32:56Z",
+  "scanned_at": "2026-12-04T13:48:21Z",
+  "model": "Antigravity (Gemini 4 Carbon)",
   "tools": {
     "trivy": {
       "status": "missing",
@@ -47,6 +48,5 @@
     ".venv",
     "venv",
     "__pycache__"
-  ],
-  "model": "Antigravity (Gemini 4 Neon)"
+  ]
 }

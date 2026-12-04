@@ -1,0 +1,13 @@
+diff --git a/src/components/ListeEvenements.jsx b/src/components/ListeEvenements.jsx
+index 278a43f..c9b9b82 100644
+--- a/src/components/ListeEvenements.jsx
++++ b/src/components/ListeEvenements.jsx
+@@ -10,7 +10,7 @@ export default function ListeEvenements({ categorie }) {
+ 
+   useEffect(() => {
+     api.get("/evenements").then((reponse) => setEvenements(reponse.data));
+-  });
++  }, []);
+ 
+   const visibles = _.orderBy(
+     _.filter(evenements, (e) => !categorie || e.categorie === categorie),
