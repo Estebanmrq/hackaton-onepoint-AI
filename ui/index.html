@@ -86,9 +86,37 @@
   .verif.verified { color: var(--ok); } .verif.not_fixed { color: var(--err); } .verif.untested { color: var(--muted); }
   details.fix { border-left: 4px solid var(--ok); }
   .fixnote { border-left: 4px solid var(--ok); background: var(--surface-2); padding: 8px 12px; border-radius: 6px; margin: 10px 0 4px; }
+  .small { font-size: 13.5px; }
+  .flow { list-style: none; padding: 0; margin: 16px 0 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; }
+  .flow > li { position: relative; display: flex; flex-direction: column; gap: 8px; }
+  .flow > li + li::before { content: "→"; position: absolute; left: -30px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--muted); }
+  .flow h3 { margin: 0; font-size: 16px; display: flex; gap: 8px; align-items: center; }
+  .flow .num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 13px; }
+  .flow p, .flow .chips { margin: 0; } .flow button { align-self: flex-start; margin-top: auto; }
+  .launchbar { margin: 4px 0 8px; }
+  .model { display: inline-block; border-radius: 6px; padding: 0 7px; font-size: 12.5px; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+  .model.unknown { font-weight: 400; font-style: italic; color: var(--muted); }
+  .kind { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 12.5px; font-weight: 700; border: 1.5px solid currentColor; }
+  .kind.audit { color: var(--accent); } .kind.fix { color: var(--ok); }
+  h2 .kind { font-size: 14px; vertical-align: middle; }
+  .tag.current { color: var(--text); border-color: var(--text); font-weight: 600; }
+  .tag.fixed { color: var(--ok); border-color: var(--ok); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); margin: 24px 0 14px; }
+  .tabs a { padding: 8px 14px; text-decoration: none; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  .tabs a:hover { color: var(--text); }
+  .tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+  .tabs .count { font-weight: 400; }
+  .timeline { list-style: none; margin: 0 0 8px; padding: 0; }
+  .tl-audit { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 10px 12px; margin: 8px 0; }
+  .tl-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 14px; }
+  .tl-row .links { margin-left: auto; } .tl-row .chips { margin: 0; }
+  .tl-fixes { list-style: none; margin: 8px 0 0 12px; padding: 0 0 0 14px; border-left: 3px solid var(--ok); }
+  .tl-fixes li { padding: 5px 0; }
+  .tl-none { margin: 6px 0 0 12px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 760px) {
     .layout { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--border); }
+    .flow { grid-template-columns: 1fr; gap: 30px; } .flow > li + li::before { content: "↓"; left: 50%; top: -28px; transform: none; }
     main { padding: 16px; } .log li { grid-template-columns: 56px 1fr; } .log li .who { display: none; }
   }
   @media (prefers-reduced-motion: no-preference) { .pulse { animation: pulse 1.6s ease-in-out infinite; } }
@@ -176,7 +204,7 @@ function renderStatus() {
   const el = $("#status"), r = state.running;
   if (!r) { el.className = ""; el.textContent = state.replay ? "Mode rejeu (aucun appel à claude) · aucun audit en cours" : "Aucun audit en cours"; return; }
   el.className = "running";
-  el.innerHTML = `<span class="pulse" aria-hidden="true">●</span> ${r.kind === "fix" ? "Correctifs en cours" : "Audit en cours"} : <a href="#/run/${encodeURIComponent(r.id)}">${esc(r.project)}</a> · ${esc(r.model || "")} · ${fmtDur(r.started_at)}`;
+  el.innerHTML = `<span class="pulse" aria-hidden="true">●</span> ${r.kind === "fix" ? "Correctifs en cours" : "Audit en cours"} : <a href="#/run/${encodeURIComponent(r.id)}">${esc(r.project)}</a> · ${esc(modelName(r.model_id, r.model) || "")} · ${fmtDur(r.started_at)}`;
 }
 function renderSidebar() {
   for (const base of ["projets", "target"]) {
@@ -190,7 +218,7 @@ function renderSidebar() {
   markCurrent();
 }
 function markCurrent() {
-  const m = location.hash.match(/^#\/p\/(.+)/), cur = m ? decodeURIComponent(m[1]) : null;
+  const r = parseHash(), cur = r.view === "project" ? r.path : null;
   document.querySelectorAll(".plist a").forEach((a) => {
     if (a.dataset.path === cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
@@ -215,14 +243,26 @@ async function poll() {
 document.addEventListener("visibilitychange", () => { managePolling(); if (document.visibilityState === "visible" && state.running) poll(); });
 
 // ------------------------------------------------------------------ vues
-async function route() {
-  markCurrent();
+const TABS = { audit: "Rapport d'audit", fixes: "Correctifs", history: "Historique" };
+const COST_NOTE = "Coût estimé : équivalent tarif API calculé par Claude Code. Avec un abonnement claude.ai, il est décompté du quota, pas facturé.";
+function parseHash() {
   const h = location.hash;
   let m;
+  if ((m = h.match(/^#\/p\/([^/]+)(?:\/(audit|fixes|history)(?:\/([A-Za-z0-9-]+))?)?$/)))
+    return { view: "project", path: decodeURIComponent(m[1]), tab: m[2] || "audit", focus: m[3] || null };
+  if ((m = h.match(/^#\/run\/(.+)/))) return { view: "run", id: decodeURIComponent(m[1]) };
+  if (h === "#/history") return { view: "history" };
+  return { view: "overview" };
+}
+const projUrl = (path, tab, focus) => `#/p/${encodeURIComponent(path)}${tab && (tab !== "audit" || focus) ? "/" + tab : ""}${focus ? "/" + focus : ""}`;
+
+async function route() {
+  markCurrent();
+  const r = parseHash();
   try {
-    if ((m = h.match(/^#\/p\/(.+)/))) return await showProject(decodeURIComponent(m[1]));
-    if ((m = h.match(/^#\/run\/(.+)/))) return await showRun(decodeURIComponent(m[1]));
-    if (h === "#/history") return await showHistory();
+    if (r.view === "project") return await showProject(r.path, r.tab, r.focus);
+    if (r.view === "run") return await showRun(r.id);
+    if (r.view === "history") return await showHistory();
     showOverview();
   } catch (e) {
     $("#main").innerHTML = `<div class="notice warn" role="alert">Erreur : ${esc(e.message)}</div>`;
@@ -230,64 +270,110 @@ async function route() {
 }
 function setMain(html, title) { $("#main").innerHTML = html; document.title = `${title} · Agent d'audit`; }
 
+// ------------------------------------------------------------------ éléments communs : type, modèle, origine
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+function modelName(id, alias) {
+  const m = /^claude-([a-z]+)-(\d+)-(\d+)/.exec(id || "");
+  return m ? `${cap(m[1])} ${m[2]}.${m[3]}` : alias ? cap(alias) : null;
+}
+function modelBadge(r) {
+  const name = r && modelName(r.model_id, r.model);
+  return name ? `<span class="model" title="Modèle : ${esc(r.model_id || r.model)}">${esc(name)}</span>`
+    : `<span class="model unknown" title="Lancé hors de l'interface : le modèle n'est pas enregistré">modèle non enregistré</span>`;
+}
+const originTag = (r) => (!r ? "" : r.origin === "cli" ? `<span class="tag">lancé en ligne de commande</span>` : r.origin === "import" ? `<span class="tag">importé</span>` : "");
+const kindBadge = (k) => `<span class="kind ${k === "fix" ? "fix" : "audit"}">${k === "fix" ? "Correctifs" : "Audit"}</span>`;
+const fixCountsOf = (items) => ({ total: items.length, ...Object.fromEntries(Object.keys(VERIF).map((k) => [k, items.filter((f) => (f.verification || {}).status === k).length])) });
+const verifSummary = (c) => `${c.verified} vérifié(s) par un outil · ${c.not_fixed} toujours signalé(s) · ${c.untested} à relire`;
+
+// ------------------------------------------------------------------ vue d'ensemble
 function showOverview() {
   const cards = state.projects.map((p) => `
     <article class="card">
-      <h3><a href="#/p/${encodeURIComponent(p.path)}">${esc(p.name)}</a></h3>
+      <h3><a href="${projUrl(p.path)}">${esc(p.name)}</a></h3>
       <p class="muted" style="margin:0">${esc(p.description || p.path)}</p>
       <div class="chips">${countChips(p.last && p.last.counts)}</div>
-      <p class="muted" style="margin:0;font-size:13px">${p.stats.files} fichiers · ${p.stats.size_kb} Ko · ${esc(p.stats.top_ext.join(", "))}
-        ${p.last ? `<br>Dernier audit : ${fmtDate(p.last.scanned_at)}` : ""}</p>
+      <p class="muted small" style="margin:0">${p.stats.files} fichiers · ${p.stats.size_kb} Ko · ${esc(p.stats.top_ext.join(", "))}
+        ${p.last ? `<br>Audit du ${fmtDate(p.last.scanned_at)} · ${p.fixes_count ? `${p.fixes_count} correctifs proposés` : "pas de correctif"}` : ""}</p>
     </article>`).join("");
   setMain(`<h2>Projets</h2>
-    <p class="muted">Chaque dossier de <code>projets/</code> (et de <code>target/</code>) peut être audité. Ouvre un projet pour voir son dernier rapport, lancer un audit ou suivre un audit en direct.</p>
+    <p class="muted">Pour chaque dossier de <code>projets/</code> (et de <code>target/</code>) : <strong>1. l'audit</strong> relève les problèmes (sécurité, accessibilité, green IT),
+      puis <strong>2. les correctifs</strong> proposent un diff pour les plus graves, à partir de cet audit et sans toucher au code.</p>
     <div class="grid">${cards}</div>`, "Projets");
 }
 
-async function showProject(path) {
+// ------------------------------------------------------------------ page projet : parcours + onglets
+async function showProject(path, tab, focus) {
   const p = await api(`/api/projects/${encodeURIComponent(path)}`);
   const busy = !!state.running, mine = busy && state.running.project === p.path;
+  const last = p.last, ca = p.current_audit, fx = p.fixes, cf = p.current_fix;
+  const auditAt = (ca && (ca.scanned_at || ca.started_at)) || (last && last.scanned_at);
+  const fixBase = (cf && cf.based_on && cf.based_on.at) || auditAt;
+  const fc = fx ? fixCountsOf(fx.fixes) : null;
   const models = Object.entries(state.models).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
-  const last = p.last;
+  const nHist = p.timeline.audits.reduce((n, a) => n + 1 + a.fix_runs.length, 0) + p.timeline.orphans.length;
   let html = `<h2>${esc(p.name)}</h2>
     <p class="muted" style="margin:0">${esc(p.description)}</p>
-    <p class="row muted" style="font-size:14px"><code>${esc(p.path)}</code><span>${p.stats.files} fichiers · ${p.stats.size_kb} Ko</span>
+    <p class="row muted small"><code>${esc(p.path)}</code><span>${p.stats.files} fichiers · ${p.stats.size_kb} Ko</span>
       <span>${esc(p.stats.top_ext.join(", "))}</span>${p.committed ? "" : `<span class="tag">non commité</span>`}</p>
-    <div class="card row" style="margin:14px 0">
-      <label for="model">Modèle</label><select id="model">${models}</select>
-      <button class="primary" id="launch" ${busy ? "disabled" : ""}>Lancer l'audit</button>
-      <button id="launch-fix" ${busy || !last ? "disabled" : ""} aria-describedby="fix-help">Proposer des correctifs</button>
-      <span class="muted" style="font-size:13.5px" id="fix-help">${busy ? (mine ? "Un run de ce projet est en cours." : `Un run est déjà en cours (${esc(state.running.project)}) : un seul à la fois.`)
-        : !last ? "Les correctifs se basent sur l'audit : lance d'abord l'audit."
-        : (state.replay ? "Mode rejeu : simule sans appeler claude. " : "Consomme du quota. ")
-          + "Les correctifs sont écrits sur une copie : le code du projet n'est jamais modifié."}</span>
-    </div>`;
-  if (mine) html += `<section aria-labelledby="live-title"><h3 id="live-title">${state.running.kind === "fix" ? "Correctifs en cours" : "Audit en cours"}</h3><div id="live" data-id="${esc(state.running.id)}"><p class="muted">Chargement…</p></div></section>`;
-  html += last ? renderLastAudit(p, last) : `<div class="notice">Ce projet n'a jamais été audité.</div>`;
-  html += `<h3>Historique de ce projet (audits et correctifs)</h3>${runsTable(p.runs, false)}`;
+    <ol class="flow" aria-label="Parcours du projet : l'audit, puis les correctifs basés sur cet audit">
+      <li class="card">
+        <h3><span class="num" aria-hidden="true">1</span>Audit</h3>
+        ${last ? `<p>Audit actuel : <strong>${fmtDate(auditAt)}</strong> ${modelBadge(ca)} ${originTag(ca)}</p>
+          <div class="chips">${countChips(last.counts)}</div>` : `<p class="muted">Jamais audité.</p>`}
+        <p class="muted small">Lecture seule : scanners (Trivy, Semgrep, OSV), puis 3 sous-agents (sécurité, accessibilité, green IT).${fx ? " <strong>Relancer l'audit efface les correctifs actuels.</strong>" : ""}</p>
+        <button class="${last ? "" : "primary"}" id="launch" ${busy ? "disabled" : ""}>${last ? "Relancer l'audit" : "Lancer l'audit"}</button>
+      </li>
+      <li class="card">
+        <h3><span class="num" aria-hidden="true">2</span>Correctifs</h3>
+        ${fx ? `<p><strong>${fx.fixes.length} correctifs</strong> du ${fmtDate(cf ? cf.started_at : fx.created_at)} ${modelBadge(cf)} ${originTag(cf)}</p>
+          <p class="small">Basés sur l'audit du <strong>${fmtDate(fixBase)}</strong> · ${verifSummary(fc)}</p>`
+          : `<p class="muted">${last ? "Aucun correctif proposé pour l'audit actuel." : "Disponible après un audit : les correctifs partent de ses findings."}</p>`}
+        <p class="muted small">L'agent fixer corrige les findings les plus graves <strong>de l'audit actuel</strong>, sur une copie : le code du projet n'est jamais modifié.</p>
+        <button class="${last && !fx ? "primary" : ""}" id="launch-fix" ${busy || !last ? "disabled" : ""}>${fx ? "Proposer de nouveaux correctifs" : "Proposer des correctifs"}</button>
+      </li>
+    </ol>
+    <div class="row small launchbar"><label for="model">Modèle pour le prochain lancement</label><select id="model">${models}</select>
+      <span class="muted">${busy ? (mine ? "Un run de ce projet est en cours." : `Un run est déjà en cours (${esc(state.running.project)}) : un seul à la fois.`)
+        : state.replay ? "Mode rejeu : aucun appel à claude." : "Chaque lancement consomme du quota de ton abonnement."}</span></div>`;
+  if (mine) html += `<section aria-labelledby="live-title"><h3 id="live-title">${state.running.kind === "fix" ? "Correctifs en cours" : "Audit en cours"}</h3>
+    <div id="live" data-id="${esc(state.running.id)}"><p class="muted">Chargement…</p></div></section>`;
+  const count = { audit: last ? `${last.total} findings` : "", fixes: String(fx ? fx.fixes.length : 0), history: String(nHist) };
+  html += `<nav class="tabs" aria-label="Sections du projet">${Object.entries(TABS).map(([k, l]) =>
+    `<a href="${projUrl(p.path, k)}"${k === tab ? ' aria-current="page"' : ""}>${l}${count[k] ? ` <span class="count">(${count[k]})</span>` : ""}</a>`).join("")}</nav>`;
+  if (tab === "fixes") html += fx ? renderFixes(p, fc, fixBase, focus)
+    : `<div class="notice">${last ? "Aucun correctif proposé pour l'audit actuel : utilise « Proposer des correctifs » ci-dessus." : "Les correctifs se basent sur un audit : lance d'abord l'audit."}</div>`;
+  else if (tab === "history") html += `<p class="muted small">Du plus récent au plus ancien. Chaque run de correctifs est rangé sous l'audit dont il part.</p>${renderTimeline(p.timeline)}<p class="muted small">${COST_NOTE}</p>`;
+  else html += last ? renderAudit(p, ca, auditAt) : `<div class="notice">Ce projet n'a jamais été audité : lance l'audit ci-dessus.</div>`;
   setMain(html, p.name);
-  $("#launch").addEventListener("click", () => launch(p.path, "audit", !!p.fixes));
-  $("#launch-fix").addEventListener("click", () => launch(p.path, "fix", !!p.fixes));
+  $("#launch").addEventListener("click", () => launch(p.path, "audit", !!fx, auditAt));
+  $("#launch-fix").addEventListener("click", () => launch(p.path, "fix", !!fx, auditAt));
   if (mine) poll();
-  bindFindingFilters(last, p.fixes);
+  if (tab === "audit") bindFindingFilters(last, fx, p.path);
+  if (tab === "fixes" && focus) {
+    const d = document.getElementById(`fix-${focus}`);
+    if (d) { d.scrollIntoView({ block: "start" }); d.querySelector("summary").focus({ preventScroll: true }); }
+  }
 }
 
-function renderLastAudit(p, last) {
+function renderAudit(p, ca, auditAt) {
+  const last = p.last;
   const rows = Object.entries(AXES).map(([k, label]) => {
     const a = last.axes[k];
     if (!a || a.status !== "ok") return `<tr><th scope="row">${label}</th><td colspan="6" class="muted">non couvert (${esc(a ? a.status : "absent")})</td></tr>`;
     return `<tr><th scope="row">${label}</th>${SEVS.map((s) => `<td class="num">${a.by_severity[s] || 0}</td>`).join("")}<td class="num"><strong>${a.count}</strong></td></tr>`;
   }).join("");
   const tools = Object.entries(last.tools || {}).map(([n, t]) => `<span class="tag">${t.status === "ok" ? "✓" : t.status === "missing" ? "✕" : "!"} ${esc(n)} : ${esc(t.status)}</span>`).join(" ");
-  return `<h3>Dernier audit · ${fmtDate(last.scanned_at)}</h3>
-    <p class="row" style="font-size:14px">${tools} ${last.has_report ? `<a href="/api/report/${encodeURIComponent(last.audit)}" target="_blank" rel="noopener">REPORT.md complet</a>` : ""}</p>
+  return `<p class="row small"><span>Audit du <strong>${fmtDate(auditAt)}</strong></span> ${modelBadge(ca)} ${originTag(ca)}
+      ${last.has_report ? `<a href="/api/report/${encodeURIComponent(last.audit)}" target="_blank" rel="noopener">REPORT.md complet</a>` : ""}
+      ${ca && ca.id ? `<a href="#/run/${encodeURIComponent(ca.id)}">déroulé</a>` : ""}</p>
+    <p class="row small">${tools}</p>
     ${last.summary_md ? `<section class="card summary" aria-label="Résumé exécutif">${md(last.summary_md)}</section>` : ""}
     <div class="table-wrap" style="margin-top:14px"><table>
       <caption class="sr">Findings validés par axe et par gravité</caption>
       <thead><tr><th scope="col">Axe</th>${SEVS.map((s) => `<th scope="col" class="num">${sevChip(s)}</th>`).join("")}<th scope="col" class="num">Total</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <p class="muted" style="font-size:13px">Échelle du sujet : critical = critique · high et medium = majeure · low et info = mineure. Seuls les findings validés (fichier et ligne vérifiés) sont comptés.</p>
-    ${renderFixes(p.fixes)}
+    <p class="muted small">Échelle du sujet : critical = critique · high et medium = majeure · low et info = mineure. Seuls les findings validés (fichier et ligne vérifiés) sont comptés.</p>
     <h3 id="findings-title">Findings (${last.total})</h3>
     <div class="filters" role="group" aria-labelledby="findings-title">
       <button type="button" data-axe="all" aria-pressed="true">Tous</button>
@@ -313,23 +399,25 @@ function verifChip(v) {
   return `<span class="verif ${s}"><span aria-hidden="true">${icon}</span> ${label}</span>`;
 }
 const fixFiles = (f) => (f.files || []).map((x) => `${esc(x.file)} (+${x.added}/−${x.removed})`).join(", ");
-function renderFixes(fx) {
-  if (!fx) return "";
-  const n = (k) => fx.fixes.filter((f) => (f.verification || {}).status === k).length;
+function renderFixes(p, fc, fixBase, focus) {
+  const fx = p.fixes, cf = p.current_fix;
   const items = fx.fixes.map((f, i) => `
-    <details class="finding fix" ${i === 0 ? "open" : ""}><summary>${sevChip(f.severity)} <strong>${esc(f.finding_id)}</strong> ${esc(f.message)}
+    <details class="finding fix" id="fix-${esc(f.finding_id)}" ${(focus ? f.finding_id === focus : i === 0) ? "open" : ""}><summary>${sevChip(f.severity)} <strong>${esc(f.finding_id)}</strong> ${esc(f.message)}
       <code>${esc(f.commit)}</code> ${verifChip(f.verification)} <span class="loc">${fixFiles(f)}</span></summary>
       <div><p class="muted" style="margin:0">Finding corrigé : ${esc(f.title)}<br>Vérification : ${esc((f.verification || {}).detail)}</p>
       ${renderDiff(f.diff_text, f.finding_id)}</div></details>`).join("");
-  return `<h3 id="fixes-title">Correctifs proposés : branche <code>${esc(fx.branch)}</code> (${fx.fixes.length} commits)</h3>
+  return `<p class="row small"><span>Correctifs du <strong>${fmtDate(cf ? cf.started_at : fx.created_at)}</strong></span> ${modelBadge(cf)} ${originTag(cf)}
+      <span>basés sur l'audit du <strong>${fmtDate(fixBase)}</strong> ${cf && cf.based_on ? modelBadge(cf.based_on) : ""}</span>
+      <a href="/api/fixes/${encodeURIComponent(fx.audit)}" target="_blank" rel="noopener">FIXES.md</a>
+      ${cf && cf.id ? `<a href="#/run/${encodeURIComponent(cf.id)}">déroulé</a>` : ""}</p>
     <div class="notice"><strong>Le code de <code>${esc(fx.project)}</code> n'a pas été modifié.</strong>
-      L'agent <code>fixer</code> a travaillé sur une copie (<code>${esc(fx.workdir)}</code>), un commit par finding, à partir de l'audit ci-dessus.
-      ${n("verified")} vérifié(s) par un outil (Semgrep relancé, API OSV), ${n("not_fixed")} toujours signalé(s), ${n("untested")} à relire.<br>
+      L'agent <code>fixer</code> a travaillé sur une copie (<code>${esc(fx.workdir)}</code>) : un commit par finding sur la branche <code>${esc(fx.branch)}</code>.<br>
+      ${verifSummary(fc)}.<br>
       Pour les appliquer : <code>git apply --directory=${esc(fx.project)} results/${esc(fx.audit)}/fixes/all.patch</code></div>
     ${items}`;
 }
 
-function bindFindingFilters(last, fixes) {
+function bindFindingFilters(last, fixes, path) {
   if (!last) return;
   const fixOf = Object.fromEntries(((fixes && fixes.fixes) || []).map((f) => [f.finding_id, f]));
   let axe = "all";
@@ -343,11 +431,11 @@ function bindFindingFilters(last, fixes) {
     $("#findings").innerHTML = notes + (items.length ? items.map((f) => `
       <details class="finding"><summary>${sevChip(f.severity)} <strong>${esc(f.id)}</strong> ${esc(f.title)}
         <span class="loc">${esc(f.file)}${f.line ? ":" + f.line : ""}</span>
-        <span class="tag">${esc(f.source)}</span><span class="tag">${esc(f.confidence)}</span>${fixOf[f.id] ? `<span class="tag">correctif proposé</span>` : ""}</summary>
+        <span class="tag">${esc(f.source)}</span><span class="tag">${esc(f.confidence)}</span>${fixOf[f.id] ? `<span class="tag fixed">correctif proposé</span>` : ""}</summary>
         <div><pre>${esc(f.evidence)}</pre><p><strong>Remédiation :</strong> ${esc(f.remediation)}</p>
         ${f.references.length ? `<p class="muted"><strong>Références :</strong> ${f.references.map(esc).join(" · ")}</p>` : ""}
-        ${fixOf[f.id] ? `<div class="fixnote"><strong>Correctif proposé</strong> (commit <code>${esc(fixOf[f.id].commit)}</code>) : ${esc(fixOf[f.id].message)} · ${verifChip(fixOf[f.id].verification)}</div>
-          ${renderDiff(fixOf[f.id].diff_text, f.id)}` : ""}</div></details>`).join("")
+        ${fixOf[f.id] ? `<div class="fixnote"><strong>Correctif proposé</strong> (commit <code>${esc(fixOf[f.id].commit)}</code>) : ${esc(fixOf[f.id].message)} · ${verifChip(fixOf[f.id].verification)}
+          · <a href="${projUrl(path, "fixes", f.id)}">voir le diff</a></div>` : ""}</div></details>`).join("")
       : `<p class="muted">Aucun finding pour ce filtre.</p>`);
   };
   document.querySelectorAll(".filters [data-axe]").forEach((b) => b.addEventListener("click", () => {
@@ -359,30 +447,63 @@ function bindFindingFilters(last, fixes) {
   draw();
 }
 
-function runsTable(runs, withProject) {
-  if (!runs.length) return `<p class="muted">Rien d'enregistré pour l'instant.</p>`;
-  const result = (r) => r.kind === "fix"
-    ? (r.fixes ? `${r.fixes.total} correctif(s) · ${r.fixes.verified} vérifié(s)` : "–")
-    : (r.counts ? countChips(r.counts) : "–");
-  return `<div class="table-wrap"><table><thead><tr><th scope="col">Date</th><th scope="col">Type</th>${withProject ? `<th scope="col">Projet</th>` : ""}<th scope="col">Modèle</th>
-    <th scope="col">Statut</th><th scope="col" class="num">Durée</th><th scope="col" class="num">Coût estimé</th><th scope="col">Résultat</th><th scope="col">Détails</th></tr></thead><tbody>
-    ${runs.map((r) => `<tr><td>${fmtDate(r.started_at)}</td><td>${KIND[r.kind || "audit"]}</td>${withProject ? `<td><a href="#/p/${encodeURIComponent(r.project)}">${esc(r.project)}</a></td>` : ""}
-      <td>${esc(r.model || r.model_id || "–")}${r.replay ? " (rejeu)" : ""}</td><td>${esc(RUN_ST[r.status] || r.status)}</td>
-      <td class="num">${r.status === "running" ? fmtDur(r.started_at) : fmtDur(r.started_at, r.ended_at)}</td><td class="num">${fmtCost(r.cost_usd)}</td>
-      <td>${result(r)}</td>
-      <td><a href="#/run/${encodeURIComponent(r.id)}">déroulé</a>${r.counts || r.fixes ? ` · <a href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" rel="noopener">${r.fixes ? "FIXES.md" : "rapport"}</a>` : ""}</td></tr>`).join("")}
-    </tbody></table></div><p class="muted" style="font-size:13px">Coût estimé : équivalent tarif API calculé par Claude Code. Avec un abonnement claude.ai, il est décompté du quota, pas facturé.</p>`;
+// ------------------------------------------------------------------ historique : audits, et sous chacun ses correctifs
+function runResult(r) {
+  if (r.kind === "fix") return r.fixes ? `${r.fixes.total} correctifs · ${r.fixes.verified} vérifié(s)` : "–";
+  return r.counts ? `<span class="chips">${countChips(r.counts)}</span>` : "–";
 }
-
+function runLinks(r) {
+  const out = [];
+  if (r.id) out.push(`<a href="#/run/${encodeURIComponent(r.id)}">déroulé</a>`);
+  if (r.kind === "fix") {
+    if (r.current) out.push(`<a href="${projUrl(r.project, "fixes")}">diffs</a>`);
+    else if (r.id && r.fixes) out.push(`<a href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" rel="noopener">FIXES.md</a>`);
+  } else if (r.current) out.push(`<a href="${projUrl(r.project)}">rapport</a>`);
+  else if (r.id && r.counts) out.push(`<a href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" rel="noopener">REPORT.md</a>`);
+  return out.join(" · ");
+}
+function runRow(r) {
+  const dur = r.origin === "cli" || !r.started_at ? "" : r.status === "running" ? fmtDur(r.started_at) : fmtDur(r.started_at, r.ended_at);
+  return `<div class="tl-row">${kindBadge(r.kind)} <strong>${fmtDate(r.started_at)}</strong> ${modelBadge(r)}
+    <span>${esc(RUN_ST[r.status] || r.status)}</span>${r.current ? `<span class="tag current">${r.kind === "fix" ? "actuels" : "actuel"}</span>` : ""}${originTag(r)}${r.replay ? `<span class="tag">rejeu</span>` : ""}
+    ${dur ? `<span class="muted">${dur}</span>` : ""}${typeof r.cost_usd === "number" ? `<span class="muted">${fmtCost(r.cost_usd)}</span>` : ""}
+    <span>${runResult(r)}</span><span class="links">${runLinks(r)}</span></div>`;
+}
+function renderTimeline(tl) {
+  if (!tl.audits.length && !tl.orphans.length) return `<p class="muted">Rien d'enregistré pour l'instant.</p>`;
+  const audits = tl.audits.map((a) => `<li class="tl-audit">${runRow(a)}
+    ${a.fix_runs.length ? `<ul class="tl-fixes" aria-label="Correctifs basés sur cet audit">${a.fix_runs.map((f) => `<li>${runRow(f)}</li>`).join("")}</ul>`
+      : `<p class="muted small tl-none">Aucun correctif proposé à partir de cet audit.</p>`}</li>`).join("");
+  const orphans = tl.orphans.map((f) => `<li class="tl-audit">${runRow(f)}<p class="muted small tl-none">Audit de départ introuvable.</p></li>`).join("");
+  return `<ol class="timeline">${audits}${orphans}</ol>`;
+}
 async function showHistory() {
-  const runs = await api("/api/runs");
-  setMain(`<h2>Historique</h2><p class="muted">Chaque audit et chaque proposition de correctifs lancés depuis cette interface sont enregistrés dans <code>history/</code>, avec une copie de leurs résultats.</p>${runsTable(runs, true)}`, "Historique");
+  const all = await api("/api/timeline");
+  const body = all.length ? all.map((t, i) => `<section aria-labelledby="h-${i}"><h3 id="h-${i}"><a href="${projUrl(t.project, "history")}">${esc(t.name)}</a>
+      <span class="muted small">${esc(t.project)}</span></h3>${renderTimeline(t)}</section>`).join("")
+    : `<p class="muted">Rien d'enregistré pour l'instant.</p>`;
+  setMain(`<h2>Historique</h2>
+    <p class="muted">Par projet, du plus récent au plus ancien : chaque <strong>audit</strong>, et en dessous les <strong>correctifs</strong> proposés à partir de cet audit.
+      Le modèle est indiqué pour chaque run lancé depuis l'interface ; il n'est pas enregistré pour les runs lancés en ligne de commande.</p>
+    ${body}<p class="muted small">${COST_NOTE}</p>`, "Historique");
 }
 
+// ------------------------------------------------------------------ déroulé d'un run
 async function showRun(id) {
   const run = await api(`/api/runs/${encodeURIComponent(id)}`);
-  setMain(`<p><a href="#/p/${encodeURIComponent(run.meta.project)}">← ${esc(run.meta.project)}</a></p>
-    <h2>${KIND[run.meta.kind || "audit"]} ${esc(run.meta.project)} · ${fmtDate(run.meta.started_at)}</h2><div id="live" data-id="${esc(id)}"></div>`, "Déroulé");
+  const m = run.meta, kind = m.kind || "audit";
+  let ctx = "";
+  if (kind === "fix" && m.based_on)
+    ctx = `<p class="row small"><span>Basés sur l'audit du <strong>${fmtDate(m.based_on.at)}</strong></span> ${modelBadge(m.based_on)}
+      ${m.based_on.id ? `<a href="#/run/${encodeURIComponent(m.based_on.id)}">déroulé de cet audit</a>` : originTag(m.based_on)}</p>`;
+  if (kind === "audit") {
+    const fr = m.fix_runs || [];
+    ctx = fr.length ? `<p class="small">Correctifs proposés à partir de cet audit : ${fr.map((f) => f.id ? `<a href="#/run/${encodeURIComponent(f.id)}">${fmtDate(f.started_at)}</a>` : fmtDate(f.started_at)).join(", ")}</p>` : "";
+    if (!m.current && m.status !== "running") ctx += `<p class="muted small">Cet audit a été remplacé par un audit plus récent ; son rapport reste consultable ci-dessous.</p>`;
+  }
+  setMain(`<p><a href="${projUrl(m.project, kind === "fix" ? "fixes" : "audit")}">← ${esc(m.project)}</a></p>
+    <h2>${kindBadge(kind)} ${esc(m.project)} · ${fmtDate(m.started_at)}</h2>${ctx}<div id="live" data-id="${esc(id)}"></div>`,
+    kind === "fix" ? "Déroulé des correctifs" : "Déroulé de l'audit");
   renderRunInto($("#live"), run);
 }
 
@@ -406,10 +527,11 @@ function renderRunInto(el, run) {
   el.innerHTML = `
     <p class="row" style="font-size:14px"><span><strong>${esc(RUN_ST[m.status] || m.status)}</strong></span>
       <span>Durée : ${running ? fmtDur(m.started_at) : fmtDur(m.started_at, m.ended_at)}</span>
-      <span>Modèle : ${esc(m.model || run.model || "–")}</span><span>Coût estimé : ${fmtCost(run.cost_usd ?? m.cost_usd)}</span>
+      <span>Modèle : ${modelBadge({ model_id: run.model || m.model_id, model: m.model })}</span><span>Coût estimé : ${fmtCost(run.cost_usd ?? m.cost_usd)}</span>
       ${run.denials ? `<span>${run.denials} permission(s) refusée(s)</span>` : ""}
       ${m.counts ? `<a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">Rapport de cet audit</a>` : ""}
-      ${m.fixes ? `<a href="#/p/${encodeURIComponent(m.project)}">Voir les ${m.fixes.total} correctifs et leurs diffs</a>
+      ${m.fixes && m.current ? `<a href="${projUrl(m.project, "fixes")}">Voir les ${m.fixes.total} correctifs et leurs diffs</a>` : ""}
+      ${m.fixes ? `
         <a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">FIXES.md</a>` : ""}
       ${running ? `<button class="danger" id="cancel">Arrêter</button>` : ""}</p>
     ${kind === "fix" ? `<p class="muted" style="font-size:13.5px">Les correctifs sont écrits sur une copie du projet (<code>.fixes/${esc(m.audit)}/</code>) : le code de <code>${esc(m.project)}</code> n'est pas modifié.</p>` : ""}
@@ -426,10 +548,10 @@ function renderRunInto(el, run) {
   });
 }
 
-async function launch(path, kind, hasFixes) {
+async function launch(path, kind, hasFixes, auditAt) {
   const model = $("#model").value;
   let msg = kind === "fix"
-    ? `Proposer des correctifs pour ${path} avec ${model} ?\n\nCela exécute claude -p "/fix ${path}" : l'agent fixer corrige les findings les plus graves sur une COPIE du projet (.fixes/), un commit par finding. Le code de ${path} n'est pas modifié.`
+    ? `Proposer des correctifs pour ${path} avec ${model} ?\n\nCela exécute claude -p "/fix ${path}" : l'agent fixer corrige les findings les plus graves sur une COPIE du projet (.fixes/), un commit par finding. Le code de ${path} n'est pas modifié.\n\nIls partent des findings de l'audit actuel (${fmtDate(auditAt)}).`
     : `Lancer l'audit de ${path} avec ${model} ?\n\nCela exécute claude -p "/audit ${path}" (environ 4 à 10 minutes ; Opus : environ 2 à 5 $ en équivalent API).`;
   if (hasFixes) msg += kind === "fix" ? "\n\nLes correctifs déjà proposés seront remplacés." : "\n\nLes correctifs déjà proposés seront effacés : ils dépendent de l'audit.";
   msg += state.replay ? "\n\nMode rejeu : aucun appel à claude." : "\n\nCela consomme du quota de ton abonnement.";
@@ -441,7 +563,16 @@ async function launch(path, kind, hasFixes) {
   } catch (e) { alert("Impossible de lancer : " + e.message); }
 }
 
-window.addEventListener("hashchange", () => { route(); $("#main").focus({ preventScroll: true }); });
+let prevProject = null;
+window.addEventListener("hashchange", async () => {
+  const r = parseHash(), sameProject = r.view === "project" && r.path === prevProject;
+  prevProject = r.view === "project" ? r.path : null;
+  await route();
+  if (r.view === "project" && r.focus) return;  // le correctif ciblé a déjà le focus
+  const tab = sameProject && document.querySelector(".tabs [aria-current]");
+  if (tab) tab.focus(); else $("#main").focus({ preventScroll: true });
+});
+prevProject = parseHash().path || null;
 loadState().then(route).catch((e) => { $("#main").innerHTML = `<div class="notice warn" role="alert">Serveur injoignable : ${esc(e.message)}</div>`; });
 </script>
 </body>

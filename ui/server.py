@@ -31,7 +31,7 @@ import subprocess
 import sys
 import threading
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -326,6 +326,91 @@ def list_runs() -> list[dict]:
     return sorted([r for r in runs if r], key=lambda r: r.get("started_at") or "", reverse=True)
 
 
+def parse_ts(value) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+
+
+def covers(run: dict, ts) -> bool:
+    """L'instant ts (ex. scanned_at d'un audit) tombe-t-il pendant ce run ?"""
+    if run.get("origin") == "cli":
+        return run.get("started_at") == ts
+    t, a = parse_ts(ts), parse_ts(run.get("started_at"))
+    b = parse_ts(run.get("ended_at")) or datetime.now(timezone.utc)
+    return bool(t and a and a - timedelta(seconds=5) <= t <= b + timedelta(seconds=5))
+
+
+def fix_counts(items: list) -> dict:
+    c = {k: sum(1 for f in items if f.get("verification", {}).get("status") == k) for k in ("verified", "not_fixed", "untested")}
+    c["total"] = len(items)
+    return c
+
+
+def project_timeline(p: dict) -> dict:
+    """Audits du projet (du plus récent au plus ancien), chacun avec les runs de correctifs basés sur lui.
+
+    Les runs lancés depuis l'interface viennent de history/. Un audit ou des correctifs présents dans results/
+    sans run correspondant ont été lancés en ligne de commande : ils sont ajoutés (origin = "cli", modèle inconnu).
+    """
+    runs = []
+    for r in list_runs():
+        if r.get("project") == p["path"]:
+            r = dict(r, kind=r.get("kind") or "audit", origin="import" if r.get("imported") else "ui")
+            runs.append(r)
+    audits = [r for r in runs if r["kind"] == "audit"]
+    fixes = [r for r in runs if r["kind"] == "fix"]
+
+    scanned = R.load_meta(p["audit"]).get("scanned_at")
+    if scanned:
+        cur = next((a for a in audits if covers(a, scanned)), None)
+        if cur is None:
+            summ = audit_summary(p["audit"]) or {}
+            cur = {"id": None, "kind": "audit", "origin": "cli", "project": p["path"], "audit": p["audit"],
+                   "status": "done", "started_at": scanned, "ended_at": None, "counts": summ.get("counts")}
+            audits.append(cur)
+        cur.update(current=True, scanned_at=scanned)
+    fx = R.load_fixes(p["audit"])
+    if fx:
+        created = fx.get("created_at")
+        curf = next((f for f in fixes if covers(f, created)), None)
+        if curf is None:
+            curf = {"id": None, "kind": "fix", "origin": "cli", "project": p["path"], "audit": p["audit"],
+                    "status": "done", "started_at": created, "ended_at": fx.get("finalized_at"),
+                    "fixes": fix_counts(fx["fixes"])}
+            fixes.append(curf)
+        curf["current"] = True
+
+    epoch = datetime.min.replace(tzinfo=timezone.utc)
+    when = lambda r: parse_ts(r.get("started_at")) or epoch  # noqa: E731
+    audits.sort(key=when, reverse=True)
+    for a in audits:
+        a["fix_runs"] = []
+    orphans = []
+    for f in sorted(fixes, key=when, reverse=True):
+        base = None
+        if f.get("based_on_scanned_at"):
+            base = next((a for a in audits if covers(a, f["based_on_scanned_at"])), None)
+        if base is None:  # un /fix part toujours du dernier audit lancé avant lui
+            base = next((a for a in audits if when(a) <= when(f)), None)
+        f["based_on"] = ({"id": base.get("id"), "at": base.get("scanned_at") or base.get("started_at"),
+                          "model": base.get("model"), "model_id": base.get("model_id"), "origin": base["origin"]}
+                         if base else None)
+        (base["fix_runs"] if base else orphans).append(f)
+    return {"audits": audits, "orphans": orphans}
+
+
+def find_in_timeline(tl: dict, kind: str, pred) -> dict | None:
+    for a in tl["audits"]:
+        if kind == "audit" and pred(a):
+            return a
+        for f in a["fix_runs"]:
+            if kind == "fix" and pred(f):
+                return f
+    return next((f for f in tl["orphans"] if kind == "fix" and pred(f)), None)
+
+
 def snapshot(audit: str, d: Path) -> dict | None:
     """Copie les résultats de l'audit dans l'historique et renvoie les compteurs validés."""
     src = RESULTS / audit
@@ -356,6 +441,9 @@ def finalize(d: Path, exit_code: int | None, cancelled: bool, forced_status: str
     meta.update(status=status, exit_code=exit_code, ended_at=ended,
                 cost_usd=run["cost_usd"], model_id=run["model"], permission_denials=run["denials"],
                 agents={a["type"]: a["state"] for a in run["agents"]})
+    scanned = R.load_meta(meta["audit"]).get("scanned_at")
+    if kind == "audit" and scanned and covers(meta, scanned):
+        meta["scanned_at"] = scanned
     if status in ("done", "interrupted") and kind == "audit":
         snap = snapshot(meta["audit"], d)
         if snap:
@@ -364,10 +452,7 @@ def finalize(d: Path, exit_code: int | None, cancelled: bool, forced_status: str
         src = RESULTS / meta["audit"] / "fixes"
         if src.is_dir():
             shutil.copytree(src, d / "fixes", dirs_exist_ok=True)
-            fx = (R.load_fixes(meta["audit"]) or {}).get("fixes", [])
-            meta["fixes"] = {k: sum(1 for f in fx if f.get("verification", {}).get("status") == k)
-                             for k in ("verified", "not_fixed", "untested")}
-            meta["fixes"]["total"] = len(fx)
+            meta["fixes"] = fix_counts((R.load_fixes(meta["audit"]) or {}).get("fixes", []))
     write_meta(d, meta)
     return meta
 
@@ -383,6 +468,8 @@ def start_run(project: dict, model: str, kind: str = "audit") -> dict:
         replay = REPLAY_FIX if kind == "fix" else REPLAY
         meta = {"id": run_id, "kind": kind, "project": project["path"], "audit": project["audit"], "model": model,
                 "replay": bool(replay), "started_at": now_iso(), "status": "running"}
+        if kind == "fix":  # les correctifs partent des findings de l'audit actuel
+            meta["based_on_scanned_at"] = R.load_meta(project["audit"]).get("scanned_at")
         write_meta(d, meta)
         if replay:
             cmd = [sys.executable, str(UI / "replay.py"), replay]
@@ -483,21 +570,44 @@ class Handler(BaseHTTPRequestHandler):
                 return self.error(404, "projet inconnu")
             p["last"] = audit_summary(p["audit"], with_findings=True)
             p["fixes"] = load_fixes(p["audit"], with_diffs=True)
-            p["runs"] = [r for r in list_runs() if r.get("project") == p["path"]]
+            p["timeline"] = project_timeline(p)
+            p["current_audit"] = find_in_timeline(p["timeline"], "audit", lambda r: r.get("current"))
+            p["current_fix"] = find_in_timeline(p["timeline"], "fix", lambda r: r.get("current"))
             return self.send(200, p)
+        if path == "/api/timeline":
+            out = []
+            for p in list_projects():
+                tl = project_timeline(p)
+                if tl["audits"] or tl["orphans"]:
+                    out.append({"project": p["path"], "name": p["name"], **tl})
+            return self.send(200, out)
         m = re.fullmatch(r"/api/runs/([^/]+)", path)
         if m:
             d = run_dir(m.group(1))
             if not d:
                 return self.error(404, "audit inconnu")
             meta = read_meta(d)
-            return self.send(200, {"meta": meta, **parse_run(d / "events.jsonl", meta.get("kind", "audit"))})
+            kind = meta.get("kind") or "audit"
+            proj = project_by_path(meta.get("project", ""))
+            if proj:  # audit de départ (correctifs), correctifs basés sur cet audit
+                tl = project_timeline(proj)
+                entry = find_in_timeline(tl, kind, lambda r: r.get("id") == meta.get("id"))
+                if entry:
+                    meta = dict(meta, based_on=entry.get("based_on"), fix_runs=entry.get("fix_runs"),
+                                current=entry.get("current", False))
+            return self.send(200, {"meta": meta, **parse_run(d / "events.jsonl", kind)})
         m = re.fullmatch(r"/api/runs/([^/]+)/report", path)
         if m:
             d = run_dir(m.group(1))
             f = next((x for x in (d / "results" / "REPORT.md", d / "fixes" / "FIXES.md") if x.exists()), None) if d else None
             if not f:
                 return self.error(404, "pas de rapport pour ce run")
+            return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
+        m = re.fullmatch(r"/api/fixes/([A-Za-z0-9._-]+)", path)
+        if m:
+            f = RESULTS / m.group(1) / "fixes" / "FIXES.md"
+            if not f.exists():
+                return self.error(404, "pas de correctifs")
             return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
         m = re.fullmatch(r"/api/report/([A-Za-z0-9._-]+)", path)
         if m:
