@@ -1,0 +1,127 @@
+diff --git a/package.json b/package.json
+index 1fe4be1..6c43779 100644
+--- a/package.json
++++ b/package.json
+@@ -17,8 +17,7 @@
+     "lodash": "4.17.11",
+     "moment": "2.24.0",
+     "morgan": "1.9.0",
+-    "node-serialize": "0.0.4",
+-    "nodemailer": "6.4.2",
++    "nodemailer": "10.1.4",
+     "nodemon": "2.0.2",
+     "request": "2.88.0",
+     "serve-index": "1.9.1",
+diff --git a/src/jobs/rappels.js b/src/jobs/rappels.js
+index 812b9d3..91a7fc0 100644
+--- a/src/jobs/rappels.js
++++ b/src/jobs/rappels.js
+@@ -4,7 +4,7 @@ const mail = require("../utils/mail");
+ 
+ // Envoie un rappel la veille de chaque réservation
+ function verifier() {
+-  db.all("SELECT * FROM reservations", function (err, resas) {
++  db.all("SELECT * FROM reservations WHERE rappel_envoye = 0", function (err, resas) {
+     if (err) return console.error(err);
+     resas.forEach(function (resa) {
+       db.get("SELECT * FROM utilisateurs WHERE id = ?", [resa.utilisateur_id], function (err2, utilisateur) {
+@@ -20,7 +20,7 @@ function verifier() {
+ }
+ 
+ function demarrer() {
+-  setInterval(verifier, 10 * 1000);
++  setInterval(verifier, 15 * 60 * 1000);
+ }
+ 
+ module.exports = { demarrer, verifier };
+diff --git a/src/middleware/authentification.js b/src/middleware/authentification.js
+index 1e73d73..4f51c37 100644
+--- a/src/middleware/authentification.js
++++ b/src/middleware/authentification.js
+@@ -5,8 +5,12 @@ function authentifier(req, res, next) {
+   const jeton = entete.replace("Bearer ", "");
+   if (!jeton) return res.status(401).json({ erreur: "Jeton manquant" });
+ 
+-  const charge = jwt.decode(jeton);
+-  if (!charge) return res.status(401).json({ erreur: "Jeton invalide" });
++  let charge;
++  try {
++    charge = jwt.verify(jeton, process.env.JWT_SECRET, { algorithms: ["HS256"] });
++  } catch (err) {
++    return res.status(401).json({ erreur: "Jeton invalide" });
++  }
+ 
+   req.utilisateur = charge;
+   next();
+diff --git a/src/routes/auth.js b/src/routes/auth.js
+index b6217d7..e71f2ba 100644
+--- a/src/routes/auth.js
++++ b/src/routes/auth.js
+@@ -26,8 +26,8 @@ router.post("/register", function (req, res, next) {
+ 
+ router.post("/login", function (req, res, next) {
+   const { email, motDePasse } = req.body;
+-  const sql = "SELECT * FROM utilisateurs WHERE email = '" + email + "' AND mot_de_passe = '" + hacher(motDePasse) + "'";
+-  db.get(sql, function (err, utilisateur) {
++  const sql = "SELECT * FROM utilisateurs WHERE email = ? AND mot_de_passe = ?";
++  db.get(sql, [email, hacher(motDePasse)], function (err, utilisateur) {
+     if (err) return next(err);
+     if (!utilisateur) {
+       db.get("SELECT id FROM utilisateurs WHERE email = ?", [email], function (err2, existe) {
+diff --git a/src/routes/salles.js b/src/routes/salles.js
+index 8a0d912..cc45a80 100644
+--- a/src/routes/salles.js
++++ b/src/routes/salles.js
+@@ -22,7 +22,7 @@ router.get("/", function (req, res, next) {
+ 
+ router.get("/recherche", function (req, res, next) {
+   const q = req.query.q || "";
+-  db.all("SELECT * FROM salles WHERE nom LIKE '%" + q + "%'", function (err, salles) {
++  db.all("SELECT * FROM salles WHERE nom LIKE ?", ["%" + q + "%"], function (err, salles) {
+     if (err) return next(err);
+     res.json(salles);
+   });
+diff --git a/src/templates/confirmation.html b/src/templates/confirmation.html
+index 93cdf8d..401e1a4 100644
+--- a/src/templates/confirmation.html
++++ b/src/templates/confirmation.html
+@@ -7,7 +7,7 @@
+   <table width="600" cellpadding="0" cellspacing="0" align="center" style="background:#ffffff;">
+     <tr>
+       <td style="padding:24px;background:#003b6f;">
+-        <img src="https://reservsalles.villebrune.example/img/logo-mairie.png" width="180">
++        <img src="https://reservsalles.villebrune.example/img/logo-mairie.png" width="180" alt="Mairie de Villebrune">
+       </td>
+     </tr>
+     <tr>
+diff --git a/src/utils/preferences.js b/src/utils/preferences.js
+index 2d598e5..3e7c58b 100644
+--- a/src/utils/preferences.js
++++ b/src/utils/preferences.js
+@@ -1,17 +1,21 @@
+-const serialize = require("node-serialize");
+-
+ // Préférences d'affichage (langue, vue calendrier) conservées dans un cookie
+ function lire(req, res, next) {
+   req.preferences = { langue: "fr", vue: "mois" };
+   if (req.cookies && req.cookies.prefs) {
+-    const brut = Buffer.from(req.cookies.prefs, "base64").toString();
+-    req.preferences = serialize.unserialize(brut);
++    try {
++      const brut = Buffer.from(req.cookies.prefs, "base64").toString();
++      const prefs = JSON.parse(brut);
++      if (typeof prefs.langue === "string") req.preferences.langue = prefs.langue;
++      if (typeof prefs.vue === "string") req.preferences.vue = prefs.vue;
++    } catch (err) {
++      // Cookie illisible : on garde les préférences par défaut
++    }
+   }
+   next();
+ }
+ 
+ function ecrire(res, prefs) {
+-  res.cookie("prefs", Buffer.from(serialize.serialize(prefs)).toString("base64"));
++  res.cookie("prefs", Buffer.from(JSON.stringify(prefs)).toString("base64"));
+ }
+ 
+ module.exports = { lire, ecrire };

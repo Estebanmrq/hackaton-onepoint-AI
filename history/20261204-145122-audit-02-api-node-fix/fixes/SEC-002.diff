@@ -1,0 +1,19 @@
+diff --git a/src/middleware/authentification.js b/src/middleware/authentification.js
+index 1e73d73..4f51c37 100644
+--- a/src/middleware/authentification.js
++++ b/src/middleware/authentification.js
+@@ -5,8 +5,12 @@ function authentifier(req, res, next) {
+   const jeton = entete.replace("Bearer ", "");
+   if (!jeton) return res.status(401).json({ erreur: "Jeton manquant" });
+ 
+-  const charge = jwt.decode(jeton);
+-  if (!charge) return res.status(401).json({ erreur: "Jeton invalide" });
++  let charge;
++  try {
++    charge = jwt.verify(jeton, process.env.JWT_SECRET, { algorithms: ["HS256"] });
++  } catch (err) {
++    return res.status(401).json({ erreur: "Jeton invalide" });
++  }
+ 
+   req.utilisateur = charge;
+   next();

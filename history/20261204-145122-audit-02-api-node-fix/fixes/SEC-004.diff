@@ -1,0 +1,28 @@
+diff --git a/src/routes/auth.js b/src/routes/auth.js
+index b6217d7..e71f2ba 100644
+--- a/src/routes/auth.js
++++ b/src/routes/auth.js
+@@ -26,8 +26,8 @@ router.post("/register", function (req, res, next) {
+ 
+ router.post("/login", function (req, res, next) {
+   const { email, motDePasse } = req.body;
+-  const sql = "SELECT * FROM utilisateurs WHERE email = '" + email + "' AND mot_de_passe = '" + hacher(motDePasse) + "'";
+-  db.get(sql, function (err, utilisateur) {
++  const sql = "SELECT * FROM utilisateurs WHERE email = ? AND mot_de_passe = ?";
++  db.get(sql, [email, hacher(motDePasse)], function (err, utilisateur) {
+     if (err) return next(err);
+     if (!utilisateur) {
+       db.get("SELECT id FROM utilisateurs WHERE email = ?", [email], function (err2, existe) {
+diff --git a/src/routes/salles.js b/src/routes/salles.js
+index 8a0d912..cc45a80 100644
+--- a/src/routes/salles.js
++++ b/src/routes/salles.js
+@@ -22,7 +22,7 @@ router.get("/", function (req, res, next) {
+ 
+ router.get("/recherche", function (req, res, next) {
+   const q = req.query.q || "";
+-  db.all("SELECT * FROM salles WHERE nom LIKE '%" + q + "%'", function (err, salles) {
++  db.all("SELECT * FROM salles WHERE nom LIKE ?", ["%" + q + "%"], function (err, salles) {
+     if (err) return next(err);
+     res.json(salles);
+   });

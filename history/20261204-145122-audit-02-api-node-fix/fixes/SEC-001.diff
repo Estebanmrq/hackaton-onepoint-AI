@@ -1,0 +1,43 @@
+diff --git a/package.json b/package.json
+index 1fe4be1..64fac25 100644
+--- a/package.json
++++ b/package.json
+@@ -17,7 +17,6 @@
+     "lodash": "4.17.11",
+     "moment": "2.24.0",
+     "morgan": "1.9.0",
+-    "node-serialize": "0.0.4",
+     "nodemailer": "6.4.2",
+     "nodemon": "2.0.2",
+     "request": "2.88.0",
+diff --git a/src/utils/preferences.js b/src/utils/preferences.js
+index 2d598e5..3e7c58b 100644
+--- a/src/utils/preferences.js
++++ b/src/utils/preferences.js
+@@ -1,17 +1,21 @@
+-const serialize = require("node-serialize");
+-
+ // Préférences d'affichage (langue, vue calendrier) conservées dans un cookie
+ function lire(req, res, next) {
+   req.preferences = { langue: "fr", vue: "mois" };
+   if (req.cookies && req.cookies.prefs) {
+-    const brut = Buffer.from(req.cookies.prefs, "base64").toString();
+-    req.preferences = serialize.unserialize(brut);
++    try {
++      const brut = Buffer.from(req.cookies.prefs, "base64").toString();
++      const prefs = JSON.parse(brut);
++      if (typeof prefs.langue === "string") req.preferences.langue = prefs.langue;
++      if (typeof prefs.vue === "string") req.preferences.vue = prefs.vue;
++    } catch (err) {
++      // Cookie illisible : on garde les préférences par défaut
++    }
+   }
+   next();
+ }
+ 
+ function ecrire(res, prefs) {
+-  res.cookie("prefs", Buffer.from(serialize.serialize(prefs)).toString("base64"));
++  res.cookie("prefs", Buffer.from(JSON.stringify(prefs)).toString("base64"));
+ }
+ 
+ module.exports = { lire, ecrire };
