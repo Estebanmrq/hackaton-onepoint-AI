@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact — COT</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100..900&family=Open+Sans:wght@300..800&family=Bebas+Neue&family=Pacifico&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="entete">
+    <a href="index.html"><img src="img/logo.png" alt="Club Omnisport des Tilleuls, accueil" class="logo"></a>
+    <nav id="menu">
+      <ul>
+        <li><a href="index.html">Accueil</a></li>
+        <li><a href="inscription.html">Inscriptions</a></li>
+        <li><a href="galerie.html">Galerie</a></li>
+        <li><a href="contact.html" aria-current="page">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>Nous contacter</h1>
+
+    <div class="coordonnees">
+      <p class="sr-only">Le gymnase est accessible aux personnes à mobilité réduite par l'entrée latérale.</p>
+      <p>Secrétariat ouvert le mercredi de 14h à 19h.</p>
+      <p>Téléphone : <a href="tel:+33148000000">01 48 00 00 00</a></p>
+    </div>
+
+    <iframe class="carte"
+      src="https://www.google.com/maps/embed/v1/place?key=AIzaSyB7c2Wq9Kd0Lm4Np8Rt1Xv6Yz3Hj5Fg2Ds&q=Montreuil"
+      width="600" height="400"></iframe>
+
+    <h2>Écrire au club</h2>
+    <form id="form-contact" action="http://api.club-tilleuls.example/contact" method="post">
+      <label for="contact-nom">Nom</label>
+      <input type="text" id="contact-nom" name="nom">
+      <label for="contact-email">E-mail</label>
+      <input type="email" id="contact-email" name="email">
+      <label for="contact-message">Message</label>
+      <textarea id="contact-message" name="message" rows="5"></textarea>
+      <button type="submit" class="btn-principal">Envoyer</button>
+    </form>
+  </main>
+
+  <footer class="pied">
+    <p>Club Omnisport des Tilleuls · 4 allée des Tilleuls, 93100 Montreuil</p>
+  </footer>
+</body>
+</html>
