@@ -1,0 +1,22 @@
+diff --git a/src/jobs/rappels.js b/src/jobs/rappels.js
+index 812b9d3..91a7fc0 100644
+--- a/src/jobs/rappels.js
++++ b/src/jobs/rappels.js
+@@ -4,7 +4,7 @@ const mail = require("../utils/mail");
+ 
+ // Envoie un rappel la veille de chaque réservation
+ function verifier() {
+-  db.all("SELECT * FROM reservations", function (err, resas) {
++  db.all("SELECT * FROM reservations WHERE rappel_envoye = 0", function (err, resas) {
+     if (err) return console.error(err);
+     resas.forEach(function (resa) {
+       db.get("SELECT * FROM utilisateurs WHERE id = ?", [resa.utilisateur_id], function (err2, utilisateur) {
+@@ -20,7 +20,7 @@ function verifier() {
+ }
+ 
+ function demarrer() {
+-  setInterval(verifier, 10 * 1000);
++  setInterval(verifier, 15 * 60 * 1000);
+ }
+ 
+ module.exports = { demarrer, verifier };

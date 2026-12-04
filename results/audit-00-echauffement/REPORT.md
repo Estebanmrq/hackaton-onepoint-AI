@@ -4,7 +4,8 @@
 |---|---|
 | Cible | `projets/audit-00-echauffement` (git@github.com:Estebanmrq/hackaton-onepoint-AI.git @ ac490eb) |
 | Scan | 2026-12-04T10:03:11Z |
-| Rapport généré | 2026-12-04T10:57:32Z |
+| Agent / modèle | Antigravity (Gemini 4 Neon) |
+| Rapport généré | 2026-12-04T13:42:42Z |
 | Findings retenus | **17** |
 
 ## Résumé exécutif
@@ -508,7 +509,7 @@ La carte cible <div id="carte"></div> est placée dans la dernière section de l
 
 1. **Scanners déterministes** (`scripts/scan.sh`) : Trivy, Semgrep, OSV-Scanner, API OSV (package.json sans lockfile), inventaires a11y et green → [`raw/audit-00-echauffement/`](../../raw/audit-00-echauffement/).
 2. **Sous-agents LLM** (`.claude/agents/`) : trient les sorties d'outils, éliminent les faux positifs, vérifient l'exploitabilité dans le code et complètent par une lecture ciblée → `results/audit-00-echauffement/<axe>.json`.
-3. **Validation et fusion** (`scripts/report.py`) : schéma (jsonschema), fichier et ligne cités vérifiés dans la cible, findings invalides écartés → ce rapport.
+3. **Validation et fusion** (`scripts/report.py`) : schéma (contrôle minimal (jsonschema absent)), fichier et ligne cités vérifiés dans la cible, findings invalides écartés → ce rapport.
 
 **Confiance** : `confirmed` = signalé par un outil et vérifié ; `likely` = très probable ; `possible` = à vérifier. Un finding issu uniquement de la lecture du code (`source: llm`) ne dépasse jamais `likely`.
 Périmètre exclu : .git, node_modules, vendor, bower_components, test, tests, __tests__, spec, e2e, cypress, coverage, .venv, venv, __pycache__, devDependencies (sauf justification).

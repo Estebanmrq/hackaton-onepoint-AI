@@ -1,0 +1,154 @@
+{
+  "audit": "audit-02-api-node",
+  "project": "projets/audit-02-api-node",
+  "workdir": ".fixes/audit-02-api-node",
+  "branch": "fix/audit-02-api-node",
+  "base_commit": "1571b13",
+  "created_at": "2026-12-04T13:51:25Z",
+  "model": "Claude Sonnet",
+  "fixes": [
+    {
+      "finding_id": "SEC-001",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Désérialisation non sécurisée via node-serialize@0.0.4 permettant l'exécution de code à distance",
+      "source": "osv-api",
+      "message": "Remplace node-serialize par JSON pour lire le cookie de préférences",
+      "commit": "5b59267",
+      "committed_at": "2026-12-04T13:52:06Z",
+      "files": [
+        {
+          "file": "package.json",
+          "added": 0,
+          "removed": 1
+        },
+        {
+          "file": "src/utils/preferences.js",
+          "added": 9,
+          "removed": 5
+        }
+      ],
+      "diff": "SEC-001.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "aucune version de dépendance vérifiable modifiée dans package.json"
+      }
+    },
+    {
+      "finding_id": "SEC-005",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Dépendance nodemailer@6.4.2 vulnérable à une injection de commandes (CVE-2020-7769) et 23 autres failles",
+      "source": "osv-api",
+      "message": "Met à jour nodemailer en 10.1.4",
+      "commit": "42774d5",
+      "committed_at": "2026-12-04T13:52:09Z",
+      "files": [
+        {
+          "file": "package.json",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-005.diff",
+      "verification": {
+        "status": "verified",
+        "detail": "API OSV : nodemailer@10.1.4 : 0 vulnérabilité(s) connue(s)"
+      }
+    },
+    {
+      "finding_id": "SEC-002",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Contournement total de l'authentification JWT par utilisation de jwt.decode() sans vérification de signature",
+      "source": "llm",
+      "message": "Vérifie la signature du jeton JWT avec jwt.verify",
+      "commit": "5c21451",
+      "committed_at": "2026-12-04T13:52:13Z",
+      "files": [
+        {
+          "file": "src/middleware/authentification.js",
+          "added": 6,
+          "removed": 2
+        }
+      ],
+      "diff": "SEC-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-004",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Injections SQL sur la route de connexion et la recherche de salles par concaténation de chaînes",
+      "source": "llm",
+      "message": "Paramètre les requêtes SQL de connexion et de recherche de salles",
+      "commit": "a1215f8",
+      "committed_at": "2026-12-04T13:52:17Z",
+      "files": [
+        {
+          "file": "src/routes/auth.js",
+          "added": 2,
+          "removed": 2
+        },
+        {
+          "file": "src/routes/salles.js",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-004.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Image du logo sans attribut alt dans le gabarit d'e-mail",
+      "source": "llm",
+      "message": "Ajoute un texte alternatif au logo de l'e-mail de confirmation",
+      "commit": "b9a3b02",
+      "committed_at": "2026-12-04T13:52:21Z",
+      "files": [
+        {
+          "file": "src/templates/confirmation.html",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "A11Y-001.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "GREEN-002",
+      "axe": "green",
+      "severity": "high",
+      "title": "Polling toutes les 10 secondes déclenchant un scan complet de la table reservations",
+      "source": "llm",
+      "message": "Espace le job de rappels à 15 minutes et filtre les réservations déjà rappelées",
+      "commit": "3e1026e",
+      "committed_at": "2026-12-04T13:52:24Z",
+      "files": [
+        {
+          "file": "src/jobs/rappels.js",
+          "added": 2,
+          "removed": 2
+        }
+      ],
+      "diff": "GREEN-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    }
+  ],
+  "finalized_at": "2026-12-04T13:52:30Z"
+}

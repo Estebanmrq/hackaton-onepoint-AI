@@ -4,7 +4,8 @@
 |---|---|
 | Cible | `projets/audit-02-api-node` (git@github.com:Estebanmrq/hackaton-onepoint-AI.git @ 56d14aa) |
 | Scan | 2026-12-04T13:07:55Z |
-| Rapport généré | 2026-12-04T13:13:23Z |
+| Agent / modèle | Antigravity (Gemini 4 Hydrogen) |
+| Rapport généré | 2026-12-04T13:52:31Z |
 | Findings retenus | **34** |
 
 ## Résumé exécutif
@@ -47,6 +48,23 @@
 | 9 | 🟠 high | Sécurité | [SEC-013](#sec-013) | Dépendance body-parser@1.18.2 vulnérable à plusieurs dénis de service (extended: true et limite 50mb) | `package.json:12` | osv-api | confirmed |
 | 10 | 🟠 high | Sécurité | [SEC-006](#sec-006) | Secrets réels commités dans .env et secrets de repli codés en dur dans le code source | `.env:3` | llm | likely |
 
+## Correctifs proposés
+
+**6 correctifs proposés** : 1 vérifiés par un outil, 0 toujours signalés, 5 non vérifiés automatiquement.
+Ils ont été écrits par l'agent `fixer` sur une **copie** du projet (`.fixes/audit-02-api-node`, branche `fix/audit-02-api-node`, un commit par finding). **Le code de `projets/audit-02-api-node` n'est pas modifié.**
+Pour appliquer un correctif : `git apply --directory=projets/audit-02-api-node results/audit-02-api-node/fixes/<ID>.diff` (ou `all.patch` pour tous).
+
+| Finding | Gravité | Correctif | Vérification | Fichiers | Diff |
+|---|---|---|---|---|---|
+| SEC-001 | critical | Remplace node-serialize par JSON pour lire le cookie de préférences (`5b59267`) | ⚪ non vérifié (à relire) : aucune version de dépendance vérifiable modifiée dans package.json | `package.json` (+0/−1), `src/utils/preferences.js` (+9/−5) | [SEC-001.diff](fixes/SEC-001.diff) |
+| SEC-005 | critical | Met à jour nodemailer en 10.1.4 (`42774d5`) | ✅ vérifié : API OSV : nodemailer@10.1.4 : 0 vulnérabilité(s) connue(s) | `package.json` (+1/−1) | [SEC-005.diff](fixes/SEC-005.diff) |
+| SEC-002 | critical | Vérifie la signature du jeton JWT avec jwt.verify (`5c21451`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `src/middleware/authentification.js` (+6/−2) | [SEC-002.diff](fixes/SEC-002.diff) |
+| SEC-004 | critical | Paramètre les requêtes SQL de connexion et de recherche de salles (`a1215f8`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `src/routes/auth.js` (+2/−2), `src/routes/salles.js` (+1/−1) | [SEC-004.diff](fixes/SEC-004.diff) |
+| A11Y-001 | high | Ajoute un texte alternatif au logo de l'e-mail de confirmation (`b9a3b02`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `src/templates/confirmation.html` (+1/−1) | [A11Y-001.diff](fixes/A11Y-001.diff) |
+| GREEN-002 | high | Espace le job de rappels à 15 minutes et filtre les réservations déjà rappelées (`3e1026e`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `src/jobs/rappels.js` (+2/−2) | [GREEN-002.diff](fixes/GREEN-002.diff) |
+
+Détail et diffs : [`fixes/FIXES.md`](fixes/FIXES.md).
+
 ## Détail par axe
 
 ### Sécurité (15 findings)
@@ -71,6 +89,8 @@
 
 **Références** : CVE-2017-5941, GHSA-q4v7-4rhw-9hqm, CWE-502, OWASP A08:2021
 
+**Correctif proposé** : Remplace node-serialize par JSON pour lire le cookie de préférences · [diff](fixes/SEC-001.diff) · ⚪ non vérifié (à relire)
+
 <a id="sec-005"></a>
 
 #### 🔴 SEC-005 : Dépendance nodemailer@6.4.2 vulnérable à une injection de commandes (CVE-2020-7769) et 23 autres failles
@@ -88,6 +108,8 @@
 **Remédiation** : Mettre à jour nodemailer vers la dernière version corrigée (>= 10.1.4 ou a minima >= 6.4.16 pour CVE-2020-7769) et valider les adresses e-mail avant envoi.
 
 **Références** : CVE-2020-7769, GHSA-48ww-j4fc-435p, CVE-2026-82659, CVE-2026-82662, CVE-2025-14874
+
+**Correctif proposé** : Met à jour nodemailer en 10.1.4 · [diff](fixes/SEC-005.diff) · ✅ vérifié
 
 <a id="sec-002"></a>
 
@@ -108,6 +130,8 @@ req.utilisateur = charge;
 **Remédiation** : Remplacer jwt.decode(jeton) par jwt.verify(jeton, SECRET, { algorithms: ["HS256"] }) dans un bloc try/catch en utilisant la même variable d'environnement JWT_SECRET sans valeur de repli faible.
 
 **Références** : CWE-347, CWE-287, OWASP A07:2021
+
+**Correctif proposé** : Vérifie la signature du jeton JWT avec jwt.verify · [diff](fixes/SEC-002.diff) · ⚪ non vérifié (à relire)
 
 <a id="sec-003"></a>
 
@@ -147,6 +171,8 @@ Autre occurrence : src/routes/salles.js:25 ("SELECT * FROM salles WHERE nom LIKE
 **Remédiation** : Utiliser exclusivement des requêtes paramétrées SQLite : db.get("SELECT * FROM utilisateurs WHERE email = ? AND mot_de_passe = ?", [email, hacher(motDePasse)], ...) et db.all("SELECT * FROM salles WHERE nom LIKE ?", ["%" + q + "%"], ...).
 
 **Références** : CWE-89, OWASP A03:2021
+
+**Correctif proposé** : Paramètre les requêtes SQL de connexion et de recherche de salles · [diff](fixes/SEC-004.diff) · ⚪ non vérifié (à relire)
 
 <a id="sec-010"></a>
 
@@ -358,6 +384,8 @@ Autres occurrences dans src/server.js : ligne 28 (app.use("/exports", ..., serve
 
 **Références** : WCAG 2.2 — 1.1.1 Contenu non textuel (A), RGAA 4.1 — 1.1
 
+**Correctif proposé** : Ajoute un texte alternatif au logo de l'e-mail de confirmation · [diff](fixes/A11Y-001.diff) · ⚪ non vérifié (à relire)
+
 <a id="a11y-002"></a>
 
 #### 🟡 A11Y-002 : Balise &lt;html> sans attribut lang
@@ -529,6 +557,8 @@ src/jobs/rappels.js:7 : db.all("SELECT * FROM reservations", function (err, resa
 **Remédiation** : Espacer la fréquence d'exécution (ex. toutes les 15 à 60 minutes) pour des rappels envoyés 24 h à l'avance, et filtrer directement en SQL (WHERE rappel_envoye = 0 AND debut BETWEEN ...).
 
 **Références** : RGESN (référentiel général d'écoconception de services numériques) — Hébergement et backend / Traitement asynchrone et polling
+
+**Correctif proposé** : Espace le job de rappels à 15 minutes et filtre les réservations déjà rappelées · [diff](fixes/GREEN-002.diff) · ⚪ non vérifié (à relire)
 
 <a id="green-003"></a>
 
@@ -716,7 +746,7 @@ Dockerfile:1 : FROM node:latest
 
 1. **Scanners déterministes** (`scripts/scan.sh`) : Trivy, Semgrep, OSV-Scanner, API OSV (package.json sans lockfile), inventaires a11y et green → [`raw/audit-02-api-node/`](../../raw/audit-02-api-node/).
 2. **Sous-agents LLM** (`.claude/agents/`) : trient les sorties d'outils, éliminent les faux positifs, vérifient l'exploitabilité dans le code et complètent par une lecture ciblée → `results/audit-02-api-node/<axe>.json`.
-3. **Validation et fusion** (`scripts/report.py`) : schéma (contrôle minimal (jsonschema absent)), fichier et ligne cités vérifiés dans la cible, findings invalides écartés → ce rapport.
+3. **Validation et fusion** (`scripts/report.py`) : schéma (jsonschema), fichier et ligne cités vérifiés dans la cible, findings invalides écartés → ce rapport.
 
 **Confiance** : `confirmed` = signalé par un outil et vérifié ; `likely` = très probable ; `possible` = à vérifier. Un finding issu uniquement de la lecture du code (`source: llm`) ne dépasse jamais `likely`.
 Périmètre exclu : .git, node_modules, vendor, bower_components, test, tests, __tests__, spec, e2e, cypress, coverage, .venv, venv, __pycache__, devDependencies (sauf justification).

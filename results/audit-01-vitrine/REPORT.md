@@ -4,7 +4,8 @@
 |---|---|
 | Cible | `projets/audit-01-vitrine` (git@github.com:Estebanmrq/hackaton-onepoint-AI.git @ cf97c2e) |
 | Scan | 2026-12-04T10:32:56Z |
-| Rapport généré | 2026-12-04T10:37:49Z |
+| Agent / modèle | Antigravity (Gemini 4 Neon) |
+| Rapport généré | 2026-12-04T13:42:42Z |
 | Findings retenus | **44** |
 
 ## Résumé exécutif
@@ -38,14 +39,14 @@
 |---:|---|---|---|---|---|---|---|
 | 1 | 🔴 critical | Sécurité | [SEC-001](#sec-001) | Authentification espace bénévoles côté client contournable et liens d'export sensibles dans le DOM | `js/admin.js:6` | llm | likely |
 | 2 | 🔴 critical | Sécurité | [SEC-002](#sec-002) | Secrets sensibles (clé API Brevo et mot de passe bénévoles) exposés en dur côté client | `js/config.js:5` | llm | likely |
-| 3 | 🔴 critical | Accessibilité | [A11Y-001](#a11y-001) | Contrôles interactifs en <div> (onclick) inaccessibles au clavier et sans rôle de bouton | `index.html:19` | llm | likely |
+| 3 | 🔴 critical | Accessibilité | [A11Y-001](#a11y-001) | Contrôles interactifs en &lt;div> (onclick) inaccessibles au clavier et sans rôle de bouton | `index.html:19` | llm | likely |
 | 4 | 🟠 high | Green IT | [GREEN-001](#green-001) | Images de la galerie en PNG non compressé totalisant 10,3 Mo | `img/galerie-2.png` | scan.sh | confirmed |
 | 5 | 🟠 high | Green IT | [GREEN-002](#green-002) | Logo PNG de 857 Ko chargé sur toutes les pages publiques pour un affichage à 56 px | `img/logo.png` | scan.sh | confirmed |
 | 6 | 🟠 high | Green IT | [GREEN-007](#green-007) | Dépendance lourde moment (4 111 Ko) chargée avec toutes les locales pour deux formatages de date | `package.json:12` | scan.sh | confirmed |
 | 7 | 🟠 high | Sécurité | [SEC-003](#sec-003) | XSS DOM réfléchi via le paramètre d'URL q injecté dans innerHTML | `js/main.js:27` | llm | likely |
 | 8 | 🟠 high | Sécurité | [SEC-004](#sec-004) | XSS DOM via l'injection non échappée de données API dans jQuery.html() | `js/main.js:67` | llm | likely |
 | 9 | 🟠 high | Sécurité | [SEC-005](#sec-005) | Transmission en clair (HTTP) des données personnelles et médicales et serveur Nginx sans TLS | `js/config.js:3` | llm | likely |
-| 10 | 🟠 high | Accessibilité | [A11Y-002](#a11y-002) | Six champs du formulaire d'inscription dépourvus d'étiquette <label> | `inscription.html:33` | llm | likely |
+| 10 | 🟠 high | Accessibilité | [A11Y-002](#a11y-002) | Six champs du formulaire d'inscription dépourvus d'étiquette &lt;label> | `inscription.html:33` | llm | likely |
 
 ## Détail par axe
 
@@ -379,7 +380,7 @@ galerie.html:38 :
 
 <a id="a11y-001"></a>
 
-#### 🔴 A11Y-001 : Contrôles interactifs en <div> (onclick) inaccessibles au clavier et sans rôle de bouton
+#### 🔴 A11Y-001 : Contrôles interactifs en &lt;div> (onclick) inaccessibles au clavier et sans rôle de bouton
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -397,7 +398,7 @@ index.html:19 : <div class="burger" onclick="basculerMenu()">☰</div> (contrôl
 
 <a id="a11y-002"></a>
 
-#### 🟠 A11Y-002 : Six champs du formulaire d'inscription dépourvus d'étiquette <label>
+#### 🟠 A11Y-002 : Six champs du formulaire d'inscription dépourvus d'étiquette &lt;label>
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -505,7 +506,7 @@ Ratios calculés via scripts/contrast.py (seuil AA : 4,5:1 pour texte normal, 3,
 
 <a id="a11y-008"></a>
 
-#### 🟡 A11Y-008 : Zoom utilisateur désactivé dans la balise <meta name="viewport">
+#### 🟡 A11Y-008 : Zoom utilisateur désactivé dans la balise &lt;meta name="viewport">
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -541,7 +542,7 @@ css/style.css:69-73 : @media (max-width: 700px) { .burger { display: block; } #m
 
 <a id="a11y-010"></a>
 
-#### 🟡 A11Y-010 : Hiérarchie des titres incohérente sur la page d'accueil (deux <h1>, niveaux sautés)
+#### 🟡 A11Y-010 : Hiérarchie des titres incohérente sur la page d'accueil (deux &lt;h1>, niveaux sautés)
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -559,7 +560,7 @@ index.html:33 (<h1>Bougez avec le COT</h1>) puis index.html:40 (<h1>Actualités 
 
 <a id="a11y-011"></a>
 
-#### 🟡 A11Y-011 : Tableau de données des matchs sans cellules d'en-tête <th> ni <caption>
+#### 🟡 A11Y-011 : Tableau de données des matchs sans cellules d'en-tête &lt;th> ni &lt;caption>
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -595,7 +596,7 @@ index.html:31 : <video src="https://media.club-tilleuls.example/video/presentati
 
 <a id="a11y-013"></a>
 
-#### 🟡 A11Y-013 : Cadre <iframe> de carte Google Maps sans attribut title
+#### 🟡 A11Y-013 : Cadre &lt;iframe> de carte Google Maps sans attribut title
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|
@@ -898,7 +899,7 @@ nginx.conf:20 :
 
 <a id="green-011"></a>
 
-#### 🟡 GREEN-011 : Scripts et CSS tiers non minifiés chargés de manière bloquante dans <head>
+#### 🟡 GREEN-011 : Scripts et CSS tiers non minifiés chargés de manière bloquante dans &lt;head>
 
 | Gravité | Confiance | Source | Emplacement |
 |---|---|---|---|

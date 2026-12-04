@@ -1,0 +1,13 @@
+diff --git a/src/templates/confirmation.html b/src/templates/confirmation.html
+index 93cdf8d..401e1a4 100644
+--- a/src/templates/confirmation.html
++++ b/src/templates/confirmation.html
+@@ -7,7 +7,7 @@
+   <table width="600" cellpadding="0" cellspacing="0" align="center" style="background:#ffffff;">
+     <tr>
+       <td style="padding:24px;background:#003b6f;">
+-        <img src="https://reservsalles.villebrune.example/img/logo-mairie.png" width="180">
++        <img src="https://reservsalles.villebrune.example/img/logo-mairie.png" width="180" alt="Mairie de Villebrune">
+       </td>
+     </tr>
+     <tr>
