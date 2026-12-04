@@ -42,6 +42,8 @@
       "Bash(scripts/fix.sh:*)",
       "Bash(./scripts/fix.sh:*)",
       "Bash(bash scripts/fix.sh:*)",
+      "Bash(uv run scripts/compare.py:*)",
+      "Bash(uv run scripts/archive.py:*)",
       "Edit(.fixes/**)",
       "Write(.fixes/**)",
       "Read",
