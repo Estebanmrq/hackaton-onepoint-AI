@@ -33,6 +33,50 @@ HISTORY = Path(os.environ.get("AUDIT_UI_HISTORY", ROOT / "history"))
 AUDIT_FILES = ["REPORT.md", "executive_summary.md", "security.json", "a11y.json", "green.json"]
 
 
+CRITIQUE_NOTE = re.compile(r"Note de fiabilité[^:\n]*:\s*(\d+(?:[.,]\d+)?)\s*/\s*10")
+CRITIQUE_FIX_NOTE = re.compile(r"Note des correctifs[^:\n]*:\s*(\d+(?:[.,]\d+)?)\s*/\s*10")
+CRITIQUE_ABOUT = re.compile(r"audit du `(\d{4}-\d\d-\d\dT[0-9:.]+(?:Z|[+-]\d\d:\d\d)?)`")
+_written_cache: dict = {}
+
+
+def critique_meta(text: str) -> dict:
+    """Notes et audit visé d'un CRITIQUE.md (l'agent critic recopie le scanned_at de l'audit dans l'en-tête)."""
+    note, fix, about = (r.search(text or "") for r in (CRITIQUE_NOTE, CRITIQUE_FIX_NOTE, CRITIQUE_ABOUT))
+    return {"note": note and note.group(1), "fix_note": fix and fix.group(1), "about": about and about.group(1)}
+
+
+def critique_about(written: str | None, scanned: str | None) -> str | None:
+    """Audit visé par une critique sans en-tête. Écrite après l'audit actuel, elle porte sur lui (scan.sh efface
+    CRITIQUE.md à chaque nouvel audit) ; écrite avant, elle date d'un audit précédent : None, et l'interface la
+    rattache au dernier audit lancé avant elle."""
+    w, s = parse_ts(written), parse_ts(scanned)
+    return scanned if w and s and w >= s else None
+
+
+def first_written(rel: str) -> str | None:
+    """Quand ce fichier a été écrit : date du premier commit qui contient déjà ce texte (fins de ligne ignorées),
+    sinon date du fichier. La date du fichier seule change à chaque git pull ou checkout."""
+    p = ROOT / rel
+    if not p.exists():
+        return None
+    st = p.stat()
+    key = (rel, st.st_mtime_ns, st.st_size)
+    if key not in _written_cache:
+        cur = p.read_bytes().replace(b"\r\n", b"\n")
+        oldest = None
+        log_ = subprocess.run(["git", "log", "--format=%H %cI", "--", rel], cwd=ROOT, capture_output=True, text=True)
+        for line in log_.stdout.split("\n") if log_.returncode == 0 else []:
+            if not line.strip():
+                continue
+            sha, date = line.split(" ", 1)
+            blob = subprocess.run(["git", "show", f"{sha}:{rel}"], cwd=ROOT, capture_output=True)
+            if blob.returncode != 0 or blob.stdout.replace(b"\r\n", b"\n") != cur:
+                break
+            oldest = date
+        _written_cache[key] = oldest or datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat()
+    return _written_cache[key]
+
+
 def log(msg: str) -> None:
     print(f"[archive] {msg}", file=sys.stderr)
 
@@ -71,8 +115,7 @@ class Source:
         if self.rev:  # date du commit qui a écrit ce fichier
             r = self.git("log", "-1", "--format=%cI", self.rev, "--", rel)
             return r.stdout.decode().strip() or None
-        p = ROOT / rel
-        return datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).isoformat() if p.exists() else None
+        return first_written(rel)
 
 
 def history() -> list[tuple[Path, dict]]:
@@ -178,17 +221,19 @@ def archive_critique(src: Source, audit: str, scan: dict) -> None:
                 and (d / "results" / "CRITIQUE.md").read_bytes() == data:
             log(f"critique : déjà dans {d.name}")
             return
-    d = new_dir(scan["scanned_at"], audit, "-critique")  # une critique porte sur un audit : même date de dossier
+    info, written = critique_meta(data.decode("utf-8", "replace")), src.written_at(rel) or scan["scanned_at"]
+    # l'audit visé : celui recopié dans l'en-tête ; sinon l'interface rattache la critique au dernier audit qui la précède
+    about = info["about"] or critique_about(written, scan["scanned_at"])
+    d = new_dir(about or written, audit, "-critique")
     if d.exists():
         log(f"critique : {d.name} existe déjà")
         return
     (d / "results").mkdir(parents=True)
     (d / "results" / "CRITIQUE.md").write_bytes(data)
-    m = re.search(r"Note de fiabilité[^:\n]*:\s*(\d+(?:[.,]\d+)?)\s*/\s*10", data.decode("utf-8", "replace"))
     write_meta(d, {"id": d.name, "kind": "critique", "project": scan.get("target"), "audit": audit,
                    "model": None, "model_id": None, "origin": "cli", "imported": True, "archived": True,
-                   "started_at": src.written_at(rel) or scan["scanned_at"], "ended_at": None, "status": "done",
-                   "based_on_scanned_at": scan["scanned_at"], "critique_note": m.group(1) if m else None})
+                   "started_at": written, "ended_at": None, "status": "done", "based_on_scanned_at": about,
+                   "critique_note": info["note"], "critique_fix_note": info["fix_note"]})
     log(f"critique → {d.name}")
 
 

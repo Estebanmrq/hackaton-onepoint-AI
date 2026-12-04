@@ -53,7 +53,7 @@ En français, identifiants techniques tels quels. Chemins relatifs à la racine 
 ```markdown
 # Critique : `<cible>`
 
-> Contre-expertise produite par l'agent `critic`. Elle ne remplace pas REPORT.md : elle conteste ses choix et ceux du projet.
+> Contre-expertise produite par l'agent `critic` sur l'audit du `<scanned_at>`. Elle ne remplace pas REPORT.md : elle conteste ses choix et ceux du projet.
 
 ## Verdict
 
@@ -121,4 +121,5 @@ Une section vide s'écrit « Rien à signaler. » : ne la supprime pas.
 
 1. Pour chaque `fichier:ligne` cité, vérifie avec Read (`offset`) que la ligne existe et contient bien l'extrait.
 2. Vérifie que chaque ID cité existe dans `results/<audit>/REPORT.md` (Grep), et chaque correctif cité dans `results/<audit>/fixes/fixes.json`.
-3. Écris le fichier avec Write, puis affiche le verdict et la note.
+3. Dans l'en-tête, `<scanned_at>` est recopié tel quel depuis `raw/<audit>/scan_meta.json` (ex. `2026-12-04T14:01:35Z`) : l'interface s'en sert pour savoir quel audit tu as critiqué.
+4. Écris le fichier avec Write, puis affiche le verdict et la note.

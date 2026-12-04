@@ -60,6 +60,13 @@ def brief(f: dict) -> dict:
     return {k: f.get(k) for k in ("id", "axe", "severity", "title", "file", "line", "source", "confidence")}
 
 
+def critique_base(m: dict, audits: list[dict]) -> dict | None:
+    """Audit d'une critique sans en-tête : le dernier audit lancé avant elle."""
+    t = A.parse_ts(m.get("started_at"))
+    before = [a for a in audits if t and A.parse_ts(a["date"]) and A.parse_ts(a["date"]) <= t]
+    return max(before, key=lambda a: A.parse_ts(a["date"]), default=None)
+
+
 def load_audit(d: Path, meta: dict, tdir: Path | None, check) -> dict:
     valid, rejected = [], 0
     for axe in R.AXES:
@@ -116,7 +123,8 @@ def prepare(project: str) -> int:
         for g in others:
             if g["severity"] in GRAVE and not any(match(g, f) for f in mine) and not any(match(g, m) for m in missed):
                 missed.append(g)
-        crit = next((m for d, m in crits if same_time(m.get("based_on_scanned_at"), a["date"])), None)
+        crit = next((m for d, m in crits if same_time(m.get("based_on_scanned_at"), a["date"])), None) or next(
+            (m for d, m in crits if not m.get("based_on_scanned_at") and critique_base(m, audits) is a), None)
         a.update(
             current=same_time(a["date"], current_scan),
             total=len(mine),

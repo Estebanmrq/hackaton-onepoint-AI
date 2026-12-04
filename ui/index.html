@@ -477,12 +477,15 @@ function renderCritiqueTab(p, auditAt, note) {
   const src = p.last && p.last.critique_md;
   if (!src) return `<div class="card empty"><p>Pas de critique pour cet audit.</p><p class="small">« Critiquer l'audit » : l'agent critic conteste les choix techniques du projet et l'audit lui-même.</p></div>`;
   const cc = p.current_critique;
+  const about = (cc && cc.based_on && cc.based_on.at) || auditAt;  // l'audit critiqué n'est pas forcément le dernier
+  const stale = Math.abs(new Date(about) - new Date(auditAt)) > 5000;
   const start = src.search(/^## /m);  // le titre et l'avertissement sont remplacés par l'en-tête ci-dessous
-  return `<div class="panel-head"><strong>Contre-expertise de l'audit du ${fmtDate(auditAt)}</strong>
+  return `<div class="panel-head"><strong>Contre-expertise de l'audit du ${fmtDate(about)}</strong>
 ${runBy(cc)} ${note ? `<span class="model">fiabilité de l'audit : ${esc(note)}/10</span>` : ""}
       ${fixNote(src) ? `<span class="model">correctifs : ${esc(fixNote(src))}/10</span>` : ""}
       <span class="links">${cc && cc.id && cc.origin !== "cli" ? `<a href="#/run/${encodeURIComponent(cc.id)}">déroulé</a>` : ""}
       <a href="/api/critique/${encodeURIComponent(p.last.audit)}" target="_blank" rel="noopener">CRITIQUE.md</a></span></div>
+    ${stale ? `<p class="notice">Cette critique porte sur l'audit du ${fmtDate(about)}, pas sur le dernier audit (${fmtDate(auditAt)}). « Critiquer l'audit » pour critiquer le dernier.</p>` : ""}
     <section class="card prose" aria-label="Critique">${md(start > 0 ? src.slice(start) : src)}</section>`;
 }
 
@@ -521,7 +524,8 @@ function renderHistoryTab(p, busy) {
 function runRow(r, cmp) {
   const dur = r.origin === "cli" ? "" : r.status === "running" ? fmtDur(r.started_at) : fmtDur(r.started_at, r.ended_at);
   const result = r.kind === "fix" ? (r.fixes ? `${r.fixes.total} correctifs` : "")
-    : r.kind === "critique" ? (r.critique_note ? `fiabilité ${esc(r.critique_note)}/10` : "") : (r.counts ? countChips(r.counts) : "");
+    : r.kind === "critique" ? [r.critique_note && `audit ${esc(r.critique_note)}/10`, r.critique_fix_note && `correctifs ${esc(r.critique_fix_note)}/10`].filter(Boolean).join(" · ")
+    : (r.counts ? countChips(r.counts) : "");
   const links = [];
   if (r.id && r.origin !== "cli") links.push(`<a href="#/run/${encodeURIComponent(r.id)}">déroulé</a>`);
   if (r.current) links.push(`<a href="${projUrl(r.project, TAB_OF[r.kind] || "audit")}">voir</a>`);
