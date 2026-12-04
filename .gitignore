@@ -19,3 +19,6 @@ history/*/stderr.log
 
 # Copies de travail de /fix (dépôts git jetables) ; les diffs sont dans results/<audit>/fixes/
 .fixes/
+
+# Version statique de l'interface (scripts/build_site.py), publiée par GitHub Actions
+_site/

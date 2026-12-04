@@ -599,6 +599,80 @@ def import_log(log: Path, project_path: str, status: str | None) -> dict:
 
 # --------------------------------------------------------------------------- HTTP
 
+def api_get(path: str) -> tuple:
+    """Réponse d'une route GET de l'API : (code, corps[, type]). Servie par Handler, et figée en fichiers par
+    scripts/build_site.py pour la version statique (GitHub Pages)."""
+    if path == "/api/state":
+        running = None
+        if CURRENT["id"] and CURRENT["proc"] is not None and CURRENT["proc"].poll() is None:
+            running = read_meta(HISTORY / CURRENT["id"])
+        return (200, {"projects": list_projects(), "running": running, "models": MODELS,
+                               "replay": any(r for _, r in REPLAYS.values())})
+    if path == "/api/runs":
+        return (200, list_runs())
+    m = re.fullmatch(r"/api/projects/(.+)", path)
+    if m:
+        p = project_by_path(m.group(1))
+        if not p:
+            return (404, {"error": "projet inconnu"})
+        p["last"] = audit_summary(p["audit"], with_findings=True)
+        crit = RESULTS / p["audit"] / "CRITIQUE.md"
+        if p["last"] and crit.exists():
+            p["last"]["critique_md"] = crit.read_text(encoding="utf-8")
+        p["fixes"] = load_fixes(p["audit"], with_diffs=True)
+        p["timeline"] = project_timeline(p)
+        p["current_audit"] = find_in_timeline(p["timeline"], "audit", lambda r: r.get("current"))
+        p["current_fix"] = find_in_timeline(p["timeline"], "fix", lambda r: r.get("current"))
+        p["current_critique"] = find_in_timeline(p["timeline"], "critique", lambda r: r.get("current"))
+        p["comparison"] = comparison(p["audit"])
+        if p["comparison"]:  # run de l'interface pendant lequel elle a été écrite (modèle, déroulé)
+            p["comparison"]["run"] = next((r for r in list_runs() if r.get("kind") == "compare" and r.get("project") == p["path"]
+                                           and r.get("status") == "done" and covers(r, p["comparison"]["at"])), None)
+        return (200, p)
+    if path == "/api/timeline":
+        out = []
+        for p in list_projects():
+            tl = project_timeline(p)
+            if tl["audits"] or tl["orphans"]:
+                out.append({"project": p["path"], "name": p["name"], **tl})
+        return (200, out)
+    m = re.fullmatch(r"/api/runs/([^/]+)", path)
+    if m:
+        d = run_dir(m.group(1))
+        if not d:
+            return (404, {"error": "audit inconnu"})
+        meta = read_meta(d)
+        kind = meta.get("kind") or "audit"
+        proj = project_by_path(meta.get("project", ""))
+        if proj:  # audit de départ (correctifs), correctifs basés sur cet audit
+            tl = project_timeline(proj)
+            entry = find_in_timeline(tl, kind, lambda r: r.get("id") == meta.get("id"))
+            if entry:
+                meta = dict(meta, based_on=entry.get("based_on"), fix_runs=entry.get("fix_runs"),
+                            current=entry.get("current", False))
+        return (200, {"meta": meta, **parse_run(d / "events.jsonl", kind)})
+    m = re.fullmatch(r"/api/runs/([^/]+)/report", path)
+    if m:
+        d = run_dir(m.group(1))
+        f = next((x for x in (d / "results" / "REPORT.md", d / "fixes" / "FIXES.md", d / "results" / "CRITIQUE.md", d / "results" / "COMPARAISON.md") if x.exists()), None) if d else None
+        if not f:
+            return (404, {"error": "pas de rapport pour ce run"})
+        return (200, f.read_bytes(), "text/plain; charset=utf-8")
+    m = re.fullmatch(r"/api/fixes/([A-Za-z0-9._-]+)", path)
+    if m:
+        f = RESULTS / m.group(1) / "fixes" / "FIXES.md"
+        if not f.exists():
+            return (404, {"error": "pas de correctifs"})
+        return (200, f.read_bytes(), "text/plain; charset=utf-8")
+    m = re.fullmatch(r"/api/(report|critique|compare)/([A-Za-z0-9._-]+)", path)
+    if m:
+        f = RESULTS / m.group(2) / {"report": "REPORT.md", "critique": "CRITIQUE.md", "compare": "COMPARAISON.md"}[m.group(1)]
+        if not f.exists():
+            return (404, {"error": f"pas de {m.group(1)}"})
+        return (200, f.read_bytes(), "text/plain; charset=utf-8")
+    return (404, {"error": "introuvable"})
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "audit-ui"
 
@@ -623,75 +697,7 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         if path in ("/", "/index.html"):
             return self.send(200, (UI / "index.html").read_bytes(), "text/html; charset=utf-8")
-        if path == "/api/state":
-            running = None
-            if CURRENT["id"] and CURRENT["proc"] is not None and CURRENT["proc"].poll() is None:
-                running = read_meta(HISTORY / CURRENT["id"])
-            return self.send(200, {"projects": list_projects(), "running": running, "models": MODELS,
-                                   "replay": any(r for _, r in REPLAYS.values())})
-        if path == "/api/runs":
-            return self.send(200, list_runs())
-        m = re.fullmatch(r"/api/projects/(.+)", path)
-        if m:
-            p = project_by_path(m.group(1))
-            if not p:
-                return self.error(404, "projet inconnu")
-            p["last"] = audit_summary(p["audit"], with_findings=True)
-            crit = RESULTS / p["audit"] / "CRITIQUE.md"
-            if p["last"] and crit.exists():
-                p["last"]["critique_md"] = crit.read_text(encoding="utf-8")
-            p["fixes"] = load_fixes(p["audit"], with_diffs=True)
-            p["timeline"] = project_timeline(p)
-            p["current_audit"] = find_in_timeline(p["timeline"], "audit", lambda r: r.get("current"))
-            p["current_fix"] = find_in_timeline(p["timeline"], "fix", lambda r: r.get("current"))
-            p["current_critique"] = find_in_timeline(p["timeline"], "critique", lambda r: r.get("current"))
-            p["comparison"] = comparison(p["audit"])
-            if p["comparison"]:  # run de l'interface pendant lequel elle a été écrite (modèle, déroulé)
-                p["comparison"]["run"] = next((r for r in list_runs() if r.get("kind") == "compare" and r.get("project") == p["path"]
-                                               and r.get("status") == "done" and covers(r, p["comparison"]["at"])), None)
-            return self.send(200, p)
-        if path == "/api/timeline":
-            out = []
-            for p in list_projects():
-                tl = project_timeline(p)
-                if tl["audits"] or tl["orphans"]:
-                    out.append({"project": p["path"], "name": p["name"], **tl})
-            return self.send(200, out)
-        m = re.fullmatch(r"/api/runs/([^/]+)", path)
-        if m:
-            d = run_dir(m.group(1))
-            if not d:
-                return self.error(404, "audit inconnu")
-            meta = read_meta(d)
-            kind = meta.get("kind") or "audit"
-            proj = project_by_path(meta.get("project", ""))
-            if proj:  # audit de départ (correctifs), correctifs basés sur cet audit
-                tl = project_timeline(proj)
-                entry = find_in_timeline(tl, kind, lambda r: r.get("id") == meta.get("id"))
-                if entry:
-                    meta = dict(meta, based_on=entry.get("based_on"), fix_runs=entry.get("fix_runs"),
-                                current=entry.get("current", False))
-            return self.send(200, {"meta": meta, **parse_run(d / "events.jsonl", kind)})
-        m = re.fullmatch(r"/api/runs/([^/]+)/report", path)
-        if m:
-            d = run_dir(m.group(1))
-            f = next((x for x in (d / "results" / "REPORT.md", d / "fixes" / "FIXES.md", d / "results" / "CRITIQUE.md", d / "results" / "COMPARAISON.md") if x.exists()), None) if d else None
-            if not f:
-                return self.error(404, "pas de rapport pour ce run")
-            return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
-        m = re.fullmatch(r"/api/fixes/([A-Za-z0-9._-]+)", path)
-        if m:
-            f = RESULTS / m.group(1) / "fixes" / "FIXES.md"
-            if not f.exists():
-                return self.error(404, "pas de correctifs")
-            return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
-        m = re.fullmatch(r"/api/(report|critique|compare)/([A-Za-z0-9._-]+)", path)
-        if m:
-            f = RESULTS / m.group(2) / {"report": "REPORT.md", "critique": "CRITIQUE.md", "compare": "COMPARAISON.md"}[m.group(1)]
-            if not f.exists():
-                return self.error(404, f"pas de {m.group(1)}")
-            return self.send(200, f.read_bytes(), "text/plain; charset=utf-8")
-        self.error(404, "introuvable")
+        return self.send(*api_get(path))
 
     def do_POST(self):
         path = unquote(urlparse(self.path).path)
