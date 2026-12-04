@@ -1,0 +1,124 @@
+{
+  "axe": "a11y",
+  "target": "projets/audit-00-echauffement",
+  "notes": "Analyse statique de 1/1 fichier d'interface listé dans raw/audit-00-echauffement/a11y_files.txt (index.html), complétée par la lecture de style.css, script.js et img/separateur.svg. Les ratios de contraste ont été calculés avec scripts/contrast.py. Limites : pas de rendu navigateur ni de test au lecteur d'écran ; l'accessibilité du widget Google Maps injecté dynamiquement dans #carte, le rendu au zoom 200 % et les comportements dynamiques à l'exécution ne sont pas vérifiables statiquement.",
+  "findings": [
+    {
+      "id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Action « Commander » portée par un <div> cliquable non focusable au clavier",
+      "file": "index.html",
+      "line": 40,
+      "evidence": "index.html:40-43 :\n      <div class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</div>\n      <div id=\"panneau-commande\" hidden>\n        <p>Appelez-nous au 01 43 00 00 00 ou passez en boutique.</p>\n      </div>\n\nscript.js:35-37 :\nfunction ouvrirCommande() {\n  $(\"#panneau-commande\").removeAttr(\"hidden\");\n}",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer le <div> par un élément natif <button type=\"button\"> qui gère automatiquement le focus clavier, l'activation via Entrée/Espace et le rôle de bouton, et exposer l'état du panneau avec aria-expanded / aria-controls :\n<button type=\"button\" class=\"bouton\" aria-expanded=\"false\" aria-controls=\"panneau-commande\" onclick=\"ouvrirCommande(this)\">Commander</button>\nMettre à jour aria-expanded=\"true\" dans ouvrirCommande() et ajouter border: 0; sur .bouton dans style.css.",
+      "references": [
+        "WCAG 2.2 — 2.1.1 Clavier (A)",
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "RGAA 4.1 — 7.1",
+        "RGAA 4.1 — 7.3"
+      ]
+    },
+    {
+      "id": "A11Y-002",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Champ e-mail du formulaire d'inscription sans étiquette accessible",
+      "file": "index.html",
+      "line": 49,
+      "evidence": "index.html:48-51 :\n      <form id=\"form-newsletter\">\n        <input type=\"email\" name=\"email\" placeholder=\"Votre e-mail\">\n        <button type=\"submit\">S'inscrire</button>\n      </form>",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Associer un élément <label> explicite au champ via les attributs for/id (un placeholder seul disparaît à la saisie et ne suffit pas comme étiquette) :\n<label for=\"newsletter-email\">Adresse e-mail</label>\n<input id=\"newsletter-email\" type=\"email\" name=\"email\" autocomplete=\"email\" placeholder=\"nom@exemple.fr\">",
+      "references": [
+        "WCAG 2.2 — 1.3.1 Information et relations (A)",
+        "WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A)",
+        "WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A)",
+        "RGAA 4.1 — 11.1"
+      ]
+    },
+    {
+      "id": "A11Y-003",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Attribut lang absent sur la balise racine <html>",
+      "file": "index.html",
+      "line": 2,
+      "evidence": "index.html:1-2 :\n<!DOCTYPE html>\n<html>",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Déclarer la langue principale du document sur la balise racine afin que les synthèses vocales appliquent la prononciation française :\n<html lang=\"fr\">",
+      "references": [
+        "WCAG 2.2 — 3.1.1 Langue de la page (A)",
+        "RGAA 4.1 — 8.3"
+      ]
+    },
+    {
+      "id": "A11Y-004",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Image du logo sans attribut alt dans l'en-tête",
+      "file": "index.html",
+      "line": 13,
+      "evidence": "index.html:12-15 :\n  <header>\n    <img src=\"img/logo.png\" class=\"logo\">\n    <h1>Au Fournil des Lilas</h1>\n    <p class=\"slogan\">Pains au levain et viennoiseries depuis 1987</p>",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter un attribut alt à l'image. Comme le nom de la boulangerie est immédiatement annoncé par le <h1> juste en dessous, utiliser alt=\"\" si le logo est purement décoratif, ou un texte concis s'il porte une information :\n<img src=\"img/logo.png\" alt=\"\" class=\"logo\">",
+      "references": [
+        "WCAG 2.2 — 1.1.1 Contenu non textuel (A)",
+        "RGAA 4.1 — 1.1"
+      ]
+    },
+    {
+      "id": "A11Y-005",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Contraste insuffisant sur le slogan et les mentions légales",
+      "file": "style.css",
+      "line": 28,
+      "evidence": "style.css:1-6 :\nbody {\n  margin: 0;\n  font-family: \"Roboto\", sans-serif;\n  color: #3a2a1a;\n  background: #fffaf2;\n}\n\nstyle.css:27-30 (utilisé par index.html:15 <p class=\"slogan\">) :\n.slogan {\n  color: #c9bfb3;\n  font-style: italic;\n}\n\nstyle.css:77-80 (utilisé par index.html:61 <p class=\"mentions\">) :\n.mentions {\n  color: #d8d0c6;\n  font-size: 0.8rem;\n}\n\nCalcul scripts/contrast.py :\n#c9bfb3 sur #fffaf2 : ratio 1.74:1 | AA texte normal (4.5) ÉCHEC | AA grand texte (3.0) ÉCHEC\n#d8d0c6 sur #fffaf2 : ratio 1.47:1 | AA texte normal (4.5) ÉCHEC | AA grand texte (3.0) ÉCHEC",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Foncer la couleur du texte pour .slogan et .mentions afin d'atteindre un ratio d'au moins 4.5:1 sur le fond #fffaf2, par exemple color: #6b5b4b; (ratio mesuré de 6.27:1 sur #fffaf2).",
+      "references": [
+        "WCAG 2.2 — 1.4.3 Contraste (minimum) (AA)",
+        "RGAA 4.1 — 3.2"
+      ]
+    },
+    {
+      "id": "A11Y-006",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Suppression de l'indicateur de focus clavier sur les champs et boutons",
+      "file": "style.css",
+      "line": 63,
+      "evidence": "style.css:63-65 :\ninput:focus, button:focus {\n  outline: none;\n}",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Supprimer outline: none; ou le remplacer par un indicateur de focus visible et contrasté avec :focus-visible :\ninput:focus-visible, button:focus-visible {\n  outline: 2px solid #8b4513;\n  outline-offset: 2px;\n}\n(Le contour #8b4513 sur #fffaf2 offre un contraste de 6.83:1.)",
+      "references": [
+        "WCAG 2.2 — 2.4.7 Visibilité du focus (AA)",
+        "RGAA 4.1 — 10.7"
+      ]
+    },
+    {
+      "id": "A11Y-007",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Rupture de la hiérarchie des titres (saut de <h1> directement à <h4>)",
+      "file": "index.html",
+      "line": 24,
+      "evidence": "index.html:14 :\n    <h1>Au Fournil des Lilas</h1>\nindex.html:23-24 :\n    <section id=\"bienvenue\">\n      <h4>Bienvenue</h4>\nindex.html:32, 38, 47, 55 :\n      <h2>Nos horaires</h2>\n      <h2>Commander pour le lendemain</h2>\n      <h2>La gazette du fournil</h2>\n      <h2>Nous trouver</h2>",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer <h4>Bienvenue</h4> par <h2>Bienvenue</h2> dans index.html (et ajuster le sélecteur h2, h4 en h2 dans style.css:19) afin de respecter une progression continue h1 → h2.",
+      "references": [
+        "WCAG 2.2 — 1.3.1 Information et relations (A)",
+        "WCAG 2.2 — 2.4.6 En-têtes et étiquettes (AA)",
+        "RGAA 4.1 — 9.1"
+      ]
+    }
+  ]
+}

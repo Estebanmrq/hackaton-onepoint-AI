@@ -1,0 +1,53 @@
+{
+  "target": "projets/audit-00-echauffement",
+  "thresholds": {
+    "heavy_image_bytes": 204800,
+    "large_js_css_bytes": 102400
+  },
+  "repo": {
+    "total_files": 9,
+    "total_kb": 4701
+  },
+  "heavy_images": [
+    {
+      "file": "img/devanture.png",
+      "size_bytes": 4014138,
+      "size_kb": 3920,
+      "format": "png"
+    },
+    {
+      "file": "img/logo.png",
+      "size_bytes": 793827,
+      "size_kb": 775,
+      "format": "png"
+    }
+  ],
+  "images_summary": {
+    "count": 3,
+    "total_kb": 4695,
+    "by_format": {
+      "png": 2,
+      "svg": 1
+    }
+  },
+  "large_js_css": [],
+  "dependencies": {
+    "ecosystem": "npm",
+    "size_source": "none",
+    "production_count": 0,
+    "dev_count": 0,
+    "heaviest": [],
+    "note": "Tailles npm uniquement (dependencies de production). Autres écosystèmes listés sans taille."
+  },
+  "other_manifests": [],
+  "files_by_extension": {
+    "png": 2,
+    "(sans extension)": 1,
+    "json": 1,
+    "html": 1,
+    "md": 1,
+    "js": 1,
+    "css": 1,
+    "svg": 1
+  }
+}

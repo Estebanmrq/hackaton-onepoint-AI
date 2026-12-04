@@ -1,0 +1,72 @@
+{
+  "axe": "security",
+  "target": "projets/audit-00-echauffement",
+  "notes": "Outils absents (missing) sur ce poste Windows : trivy, semgrep, osv-scanner. Outil osv-api : not-needed (aucun package.json ni lockfile dans le dépôt, uniquement jQuery 3.7.1 chargé via CDN). Compensé par une revue de code complète de tous les fichiers textuels de audit-00-echauffement/ (index.html, script.js, style.css, horaires.json, img/separateur.svg, README.md). Limites : absence de scanners SAST/secrets automatisés (tous les findings ont source=\"llm\" et une confiance plafonnée à \"likely\"), statut actif et restrictions de la clé Google Maps invérifiables statiquement, et configuration des en-têtes HTTP du serveur de déploiement non visible. Les liens http://localhost:8080 de README.md (usage local pédagogique) ont été écartés.",
+  "findings": [
+    {
+      "id": "SEC-001",
+      "axe": "security",
+      "severity": "high",
+      "title": "XSS DOM-based via innerHTML avec le paramètre d'URL prenom",
+      "file": "script.js",
+      "line": 13,
+      "evidence": "const params = new URLSearchParams(window.location.search);\nconst prenom = params.get(\"prenom\");\nif (prenom) {\n  document.getElementById(\"message-accueil\").innerHTML =\n    \"Bonjour \" + prenom + \", ravi de vous revoir !\";\n}",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer .innerHTML par .textContent afin d'insérer la valeur du paramètre d'URL comme texte brut sans interprétation HTML : document.getElementById(\"message-accueil\").textContent = \"Bonjour \" + prenom + \", ravi de vous revoir !\";",
+      "references": [
+        "CWE-79",
+        "OWASP A03:2021"
+      ]
+    },
+    {
+      "id": "SEC-002",
+      "axe": "security",
+      "severity": "high",
+      "title": "Clé API Google Maps codée en dur dans le code client",
+      "file": "script.js",
+      "line": 1,
+      "evidence": "script.js:1 : const MAPS_API_KEY = \"AIza***\";\nscript.js:41 : s.src = \"https://maps.googleapis.com/maps/api/js?key=\" + MAPS_API_KEY + \"&callback=initCarte\";\nClé de 39 caractères au format Google API (masquée). Impossible de vérifier statiquement si la clé est active ou restreinte par référent HTTP et par API dans Google Cloud.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Révoquer et régénérer la clé dans Google Cloud Console si elle est active, puis la retirer du dépôt et de son historique Git. Configurer des restrictions strictes (référents HTTP autorisés, API limitée à Maps JavaScript API, quotas journaliers) ou remplacer Google Maps par une carte libre sans clé API (ex. Leaflet + OpenStreetMap).",
+      "references": [
+        "CWE-798",
+        "OWASP A05:2021"
+      ]
+    },
+    {
+      "id": "SEC-003",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Script jQuery externe chargé sans intégrité de sous-ressource (SRI)",
+      "file": "index.html",
+      "line": 9,
+      "evidence": "<script src=\"https://code.jquery.com/jquery-3.7.1.js\"></script>\nChargement de JavaScript depuis un CDN tiers (code.jquery.com) sans attribut integrity ni crossorigin=\"anonymous\". En cas de compromission du CDN, un script arbitraire s'exécuterait dans l'origine du site.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter les attributs integrity (empreinte SHA-384 officielle de jQuery 3.7.1) et crossorigin=\"anonymous\" sur la balise <script>, héberger le fichier localement, ou supprimer jQuery (seuls .text(), .removeAttr() et .on() sont utilisés et facilement remplaçables par l'API DOM native).",
+      "references": [
+        "CWE-353",
+        "CWE-829",
+        "OWASP A08:2021"
+      ]
+    },
+    {
+      "id": "SEC-004",
+      "axe": "security",
+      "severity": "low",
+      "title": "Gestionnaire inline onclick et absence de politique CSP déclarée",
+      "file": "index.html",
+      "line": 40,
+      "evidence": "index.html:40 : <div class=\"bouton\" onclick=\"ouvrirCommande()\">Commander</div>\nindex.html:3-10 : aucune balise <meta http-equiv=\"Content-Security-Policy\"> dans <head>. Le gestionnaire inline onclick empêche l'application d'une CSP stricte sans 'unsafe-inline', et les en-têtes HTTP de sécurité dépendent du serveur de déploiement.",
+      "source": "llm",
+      "confidence": "possible",
+      "remediation": "Remplacer l'attribut inline onclick par un écouteur addEventListener dans script.js (sur un élément <button type=\"button\">) et déployer une politique Content-Security-Policy stricte sans 'unsafe-inline' ainsi que les en-têtes de sécurité (X-Content-Type-Options: nosniff, Referrer-Policy, frame-ancestors) au niveau du serveur HTTP.",
+      "references": [
+        "CWE-693",
+        "OWASP A05:2021"
+      ]
+    }
+  ]
+}
