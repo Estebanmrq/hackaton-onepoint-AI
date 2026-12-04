@@ -59,6 +59,7 @@ SNAPSHOT_FILES = ["REPORT.md", "executive_summary.md", "security.json", "a11y.js
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import report as R  # noqa: E402  (même validation que le rapport : un seul contrat)
+import archive as A  # noqa: E402  (infos d'une critique, date d'écriture d'un résultat commité)
 
 CHECK_SCHEMA, _ = R.schema_errors_factory()
 LOCK = threading.Lock()
@@ -197,11 +198,6 @@ def comparison(audit: str) -> dict | None:
     return {"md": md.read_text(encoding="utf-8"), "data": data if isinstance(data, dict) else None,
             "at": datetime.fromtimestamp(md.stat().st_mtime, timezone.utc).isoformat()}
 
-
-def critique_note(text: str) -> str | None:
-    """Note de fiabilité de l'audit donnée par l'agent critic (« Note de fiabilité de l'audit : 7/10 »)."""
-    m = re.search(r"Note de fiabilité[^:\n]*:\s*(\d+(?:[.,]\d+)?)\s*/\s*10", text or "")
-    return m.group(1) if m else None
 
 
 def parse_run(events_path: Path, kind: str = "audit") -> dict:
@@ -416,11 +412,24 @@ def project_timeline(p: dict) -> dict:
             fixes.append(curf)
         curf["current"] = True
     crit = RESULTS / p["audit"] / "CRITIQUE.md"
-    if crit.exists():  # critique actuelle : le run pendant lequel CRITIQUE.md a été écrit
+    if crit.exists():  # critique actuelle
+        text = crit.read_text(encoding="utf-8")
         written = datetime.fromtimestamp(crit.stat().st_mtime, timezone.utc).isoformat()
-        curc = next((c for c in crits if c.get("status") == "done" and covers(c, written)), None)
-        if curc:
-            curc["current"] = True
+        # 1. lancée depuis l'interface : le run pendant lequel CRITIQUE.md a été écrit
+        curc = next((c for c in crits if c.get("status") == "done" and c.get("origin") != "cli" and covers(c, written)), None)
+        if curc is None:  # 2. déjà archivée (scripts/archive.py) : même texte
+            norm = text.replace("\r\n", "\n")
+            curc = next((c for c in crits if (HISTORY / c["id"] / "results" / "CRITIQUE.md").exists() and
+                         (HISTORY / c["id"] / "results" / "CRITIQUE.md").read_text(encoding="utf-8").replace("\r\n", "\n") == norm), None)
+        if curc is None:  # 3. lancée en ligne de commande
+            info = A.critique_meta(text)
+            at = A.first_written(f"results/{p['audit']}/CRITIQUE.md")
+            curc = {"id": None, "kind": "critique", "origin": "cli", "project": p["path"], "audit": p["audit"],
+                    "status": "done", "started_at": at, "ended_at": None,
+                    "based_on_scanned_at": info["about"] or A.critique_about(at, scanned),
+                    "critique_note": info["note"], "critique_fix_note": info["fix_note"]}
+            crits.append(curc)
+        curc["current"] = True
 
     epoch = datetime.min.replace(tzinfo=timezone.utc)
     when = lambda r: parse_ts(r.get("started_at")) or epoch  # noqa: E731
@@ -498,7 +507,8 @@ def finalize(d: Path, exit_code: int | None, cancelled: bool, forced_status: str
         if src.exists() and started and src.stat().st_mtime >= started.timestamp() - 5:  # écrite par ce run
             (d / "results").mkdir(exist_ok=True)
             shutil.copy2(src, d / "results" / "CRITIQUE.md")
-            meta["critique_note"] = critique_note(src.read_text(encoding="utf-8"))
+            info = A.critique_meta(src.read_text(encoding="utf-8"))
+            meta.update(critique_note=info["note"], critique_fix_note=info["fix_note"])
     if status in ("done", "interrupted") and kind == "compare":
         cmp, started = comparison(meta["audit"]), parse_ts(meta.get("started_at"))
         if cmp and started and parse_ts(cmp["at"]) >= started - timedelta(seconds=5):  # écrite par ce run
