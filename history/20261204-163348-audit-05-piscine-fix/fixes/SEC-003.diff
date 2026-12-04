@@ -1,0 +1,23 @@
+diff --git a/scripts/initialiser.js b/scripts/initialiser.js
+index 0b790af..acd6ba4 100644
+--- a/scripts/initialiser.js
++++ b/scripts/initialiser.js
+@@ -1,4 +1,5 @@
+-// Crée le schéma et un compte de démonstration (mot de passe : demo-piscine, à changer)
++// Crée le schéma et, seulement si DEMO_PASSWORD est définie, un compte de démonstration
++const bcrypt = require("bcrypt");
+ const db = require("../src/db");
+ 
+ db.exec(`
+@@ -9,7 +10,9 @@ db.exec(`
+   INSERT OR IGNORE INTO affluence (id, presents, capacite) VALUES (1, 0, 180);
+ `);
+ 
+-db.prepare("INSERT OR IGNORE INTO nageurs (email, mot_de_passe) VALUES (?, ?)")
+-  .run("demo@tilleuls.example", "$2b$12$Q9Zx0n0pM2s7mJbq3b3C1eS1wGq7l0JxWvZ7uS0kq5fJ3o9bX7H2u");
++if (process.env.DEMO_PASSWORD) {
++  db.prepare("INSERT OR IGNORE INTO nageurs (email, mot_de_passe) VALUES (?, ?)")
++    .run("demo@tilleuls.example", bcrypt.hashSync(process.env.DEMO_PASSWORD, 12));
++}
+ 
+ console.log("Base initialisée.");

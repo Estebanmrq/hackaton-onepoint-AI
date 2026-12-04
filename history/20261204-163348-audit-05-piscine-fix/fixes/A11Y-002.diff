@@ -1,0 +1,13 @@
+diff --git a/public/index.html b/public/index.html
+index ea884fe..57fff6b 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -65,7 +65,7 @@
+     <section id="acces" aria-labelledby="titre-acces">
+       <h2 id="titre-acces">Accès</h2>
+       <p>12 avenue des Tilleuls · bus 21 et 64, arrêt « Piscine ».</p>
+-      <img src="img/plan.svg" width="480" height="300">
++      <img src="img/plan.svg" width="480" height="300" alt="Plan : la piscine est au nord-est du carrefour, l'arrêt Piscine (bus 21 et 64) au sud-ouest">
+       <p>
+         <a href="https://www.transports.example/lignes/21" rel="noopener noreferrer" target="_blank">
+           Horaires du bus 21<span class="sr-only"> (nouvelle fenêtre)</span>

@@ -1,0 +1,49 @@
+diff --git a/src/routes/creneaux.js b/src/routes/creneaux.js
+index 4ecfa99..b19ffb4 100644
+--- a/src/routes/creneaux.js
++++ b/src/routes/creneaux.js
+@@ -1,10 +1,13 @@
+ const express = require("express");
++const rateLimit = require("express-rate-limit");
+ const db = require("../db");
+ const { authentifier } = require("../middleware/authentification");
+ 
+ const router = express.Router();
+ const TRI = { date: "debut", bassin: "bassin", places: "places_restantes" };
+ const PAR_PAGE = 20;
++const MAX_RESERVATIONS_ACTIVES = 5;
++const limiteur = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
+ 
+ router.get("/", function (req, res) {
+   const colonne = TRI[req.query.tri] || "debut";
+@@ -24,17 +27,25 @@ router.get("/affluence", function (req, res) {
+ });
+ 
+ const reserver = db.transaction(function (creneauId, nageurId) {
+-  const maj = db.prepare("UPDATE creneaux SET places_restantes = places_restantes - 1 WHERE id = ? AND places_restantes > 0")
++  const existante = db.prepare("SELECT 1 FROM reservations WHERE creneau_id = ? AND nageur_id = ?")
++    .get(creneauId, nageurId);
++  if (existante) return "Créneau déjà réservé";
++  const { actives } = db.prepare(`SELECT COUNT(*) AS actives FROM reservations r JOIN creneaux c ON c.id = r.creneau_id
++                                  WHERE r.nageur_id = ? AND c.debut >= datetime('now')`).get(nageurId);
++  if (actives >= MAX_RESERVATIONS_ACTIVES) return "Nombre maximal de réservations atteint";
++  const maj = db.prepare(`UPDATE creneaux SET places_restantes = places_restantes - 1
++                          WHERE id = ? AND places_restantes > 0 AND debut >= datetime('now')`)
+     .run(creneauId);
+-  if (maj.changes === 0) return false;
++  if (maj.changes === 0) return "Créneau complet ou indisponible";
+   db.prepare("INSERT INTO reservations (creneau_id, nageur_id) VALUES (?, ?)").run(creneauId, nageurId);
+-  return true;
++  return null;
+ });
+ 
+-router.post("/:id/reservation", authentifier, function (req, res) {
++router.post("/:id/reservation", authentifier, limiteur, function (req, res) {
+   const id = Number(req.params.id);
+   if (!Number.isInteger(id)) return res.status(400).json({ erreur: "Créneau invalide" });
+-  if (!reserver(id, req.utilisateur.id)) return res.status(409).json({ erreur: "Créneau complet" });
++  const refus = reserver(id, req.utilisateur.id);
++  if (refus) return res.status(409).json({ erreur: refus });
+   res.status(201).json({ ok: true });
+ });
+ 

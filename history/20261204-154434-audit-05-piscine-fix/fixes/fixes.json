@@ -1,0 +1,149 @@
+{
+  "audit": "audit-05-piscine",
+  "project": "projets/audit-05-piscine",
+  "workdir": ".fixes/audit-05-piscine",
+  "branch": "fix/audit-05-piscine",
+  "base_commit": "109fc60",
+  "created_at": "2026-12-04T14:44:34Z",
+  "model": "Antigravity (Gemini 4 Neon)",
+  "fixes": [
+    {
+      "finding_id": "SEC-001",
+      "axe": "security",
+      "severity": "high",
+      "title": "compression 1.7.5 : déni de service par fuite mémoire (GHSA-vc2v-76pw-4v95)",
+      "source": "osv-api",
+      "message": "Met à jour compression vers 1.8.2 pour corriger GHSA-vc2v-76pw-4v95",
+      "commit": "d1a7440",
+      "committed_at": "2026-12-04T14:44:43Z",
+      "files": [
+        {
+          "file": "package.json",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-001.diff",
+      "verification": {
+        "status": "verified",
+        "detail": "API OSV : compression@1.8.2 : 0 vulnérabilité(s) connue(s)"
+      }
+    },
+    {
+      "finding_id": "SEC-002",
+      "axe": "security",
+      "severity": "high",
+      "title": "Réservation sans limite ni unicité : un nageur peut vider tous les créneaux",
+      "source": "llm",
+      "message": "Ajoute unicité, plafond par nageur, filtre futur et rate limit sur les réservations",
+      "commit": "e5af9a0",
+      "committed_at": "2026-12-04T14:44:58Z",
+      "files": [
+        {
+          "file": "scripts/initialiser.js",
+          "added": 1,
+          "removed": 1
+        },
+        {
+          "file": "src/routes/creneaux.js",
+          "added": 22,
+          "removed": 5
+        }
+      ],
+      "diff": "SEC-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-003",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Compte de démonstration à mot de passe connu créé par le script d'initialisation",
+      "source": "semgrep",
+      "message": "Supprime le compte de démonstration à mot de passe connu du script d'initialisation",
+      "commit": "5887ad4",
+      "committed_at": "2026-12-04T14:45:13Z",
+      "files": [
+        {
+          "file": "scripts/initialiser.js",
+          "added": 1,
+          "removed": 4
+        }
+      ],
+      "diff": "SEC-003.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source semgrep, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-004",
+      "axe": "security",
+      "severity": "medium",
+      "title": "Énumération de comptes par temporisation sur la connexion (bcrypt sauté si e-mail inconnu)",
+      "source": "llm",
+      "message": "Exécute bcrypt.compare sur un hash factice pour éviter l'énumération par temps de réponse",
+      "commit": "f9b85b9",
+      "committed_at": "2026-12-04T14:45:25Z",
+      "files": [
+        {
+          "file": "src/routes/auth.js",
+          "added": 4,
+          "removed": 2
+        }
+      ],
+      "diff": "SEC-004.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Indicateur de focus (#f2a900) trop peu contraste sur fond blanc (2.01:1)",
+      "source": "llm",
+      "message": "Renforce le contraste du focus clavier sur fond blanc et conserve l'ambre sur l'en-tête",
+      "commit": "4be837f",
+      "committed_at": "2026-12-04T14:45:34Z",
+      "files": [
+        {
+          "file": "public/css/style.css",
+          "added": 5,
+          "removed": 1
+        }
+      ],
+      "diff": "A11Y-001.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-002",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Image du plan d'acces sans attribut alt",
+      "source": "llm",
+      "message": "Ajoute une alternative textuelle descriptive au plan d'accès",
+      "commit": "fa95aa8",
+      "committed_at": "2026-12-04T14:45:45Z",
+      "files": [
+        {
+          "file": "public/index.html",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "A11Y-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    }
+  ],
+  "finalized_at": "2026-12-04T14:45:59Z"
+}

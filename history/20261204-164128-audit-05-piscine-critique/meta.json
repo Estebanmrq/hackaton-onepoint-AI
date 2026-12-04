@@ -1,0 +1,21 @@
+{
+  "id": "20261204-164128-audit-05-piscine-critique",
+  "kind": "critique",
+  "project": "projets/audit-05-piscine",
+  "audit": "audit-05-piscine",
+  "model": "sonnet",
+  "replay": false,
+  "started_at": "2026-12-04T15:41:28Z",
+  "status": "done",
+  "based_on_scanned_at": "2026-12-04T09:37:19.954Z",
+  "exit_code": 0,
+  "ended_at": "2026-12-04T15:43:48.433Z",
+  "cost_usd": 0.5090631000000001,
+  "model_id": "claude-sonnet-5-5",
+  "permission_denials": 0,
+  "agents": {
+    "critic": "completed"
+  },
+  "critique_note": "6",
+  "critique_fix_note": "5"
+}

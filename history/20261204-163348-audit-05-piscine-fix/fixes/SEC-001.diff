@@ -1,0 +1,13 @@
+diff --git a/package.json b/package.json
+index 9a2b80e..847f111 100644
+--- a/package.json
++++ b/package.json
+@@ -15,7 +15,7 @@
+   "dependencies": {
+     "bcrypt": "5.1.1",
+     "better-sqlite3": "11.7.0",
+-    "compression": "1.7.5",
++    "compression": "1.8.2",
+     "express": "4.21.2",
+     "express-rate-limit": "7.4.1",
+     "helmet": "8.0.0",
