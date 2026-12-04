@@ -67,8 +67,8 @@ claude -p "/fix projets/audit-finale"   # après /audit, ou bouton « Proposer d
 uv run ui/server.py     # → http://127.0.0.1:8765 (local uniquement)
 ```
 
-- Liste les dépôts de `projets/` (et de `target/`). Chaque projet suit un parcours en deux étapes, **1. Audit → 2. Correctifs**, avec pour chacune sa date et le **modèle utilisé**. Les correctifs indiquent l'audit dont ils partent.
-- Trois onglets par projet : **Rapport d'audit** (résumé, compteurs, findings filtrables), **Correctifs** (un commit par finding avec son diff) et **Historique**.
+- Liste les dépôts de `projets/` (et de `target/`). Sur chaque projet, une barre d'actions (modèle, **Lancer un audit**, **Proposer des correctifs**) et trois onglets :
+  **Dernier audit** (résumé, compteurs, findings filtrables), **Correctifs** (un commit par finding avec son diff, et l'audit dont ils partent) et **Historique**. Chaque onglet indique la date et le modèle de ce qu'il affiche.
 - **Lancer l'audit** : choix du modèle (Sonnet, économe, ou Opus), puis `claude -p "/audit <dépôt>"` en arrière-plan. Un seul run à la fois, avec un bouton d'arrêt.
 - **Proposer des correctifs** : lance `/fix` sur un projet audité. Les commits de la branche `fix/<dépôt>` s'affichent avec leur diff et leur vérification, et chaque finding corrigé renvoie à son correctif.
 - **Suivi en direct** : étapes (scanners → sous-agents → validation → résumé), activité de chaque sous-agent (actions, tokens, dernière action) et journal horodaté, lus dans le flux `stream-json` de Claude Code.

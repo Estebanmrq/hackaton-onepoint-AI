@@ -45,7 +45,7 @@ HISTORY = Path(os.environ.get("AUDIT_UI_HISTORY", ROOT / "history"))
 REPLAY = os.environ.get("AUDIT_UI_REPLAY")          # journal rejoué à la place de /audit
 REPLAY_FIX = os.environ.get("AUDIT_UI_REPLAY_FIX")  # journal rejoué à la place de /fix
 KINDS = {"audit": "/audit", "fix": "/fix"}
-MODELS = {"sonnet": "Sonnet : rapide, économe en quota", "opus": "Opus : le plus précis, consomme beaucoup de quota"}
+MODELS = {"sonnet": "Sonnet (rapide, économe)", "opus": "Opus (plus précis, coûteux)"}
 SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "__pycache__", ".venv"}
 SNAPSHOT_FILES = ["REPORT.md", "executive_summary.md", "security.json", "a11y.json", "green.json"]
 
