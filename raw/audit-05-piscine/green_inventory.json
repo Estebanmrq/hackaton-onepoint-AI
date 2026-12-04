@@ -1,0 +1,88 @@
+{
+  "target": "audit-05-piscine",
+  "thresholds": {
+    "heavy_image_bytes": 204800,
+    "large_js_css_bytes": 102400
+  },
+  "repo": {
+    "total_files": 16,
+    "total_kb": 68
+  },
+  "heavy_images": [],
+  "images_summary": {
+    "count": 3,
+    "total_kb": 1,
+    "by_format": {
+      "svg": 3
+    }
+  },
+  "large_js_css": [],
+  "dependencies": {
+    "ecosystem": "npm",
+    "size_source": "npm-registry",
+    "production_count": 7,
+    "dev_count": 1,
+    "heaviest": [
+      {
+        "name": "better-sqlite3",
+        "spec": "11.7.0",
+        "version": "11.7.0",
+        "size_kb": 9867,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "express",
+        "spec": "4.21.2",
+        "version": "4.21.2",
+        "size_kb": 216,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "express-rate-limit",
+        "spec": "7.4.1",
+        "version": "7.4.1",
+        "size_kb": 114,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "bcrypt",
+        "spec": "5.1.1",
+        "version": "5.1.1",
+        "size_kb": 108,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "helmet",
+        "spec": "8.0.0",
+        "version": "8.0.0",
+        "size_kb": 100,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "jsonwebtoken",
+        "spec": "9.0.2",
+        "version": "9.0.2",
+        "size_kb": 42,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "compression",
+        "spec": "1.7.5",
+        "version": "1.7.5",
+        "size_kb": 23,
+        "known_heavy_alternative": null
+      }
+    ],
+    "note": "Tailles npm uniquement (dependencies de production). Autres écosystèmes listés sans taille."
+  },
+  "other_manifests": [],
+  "files_by_extension": {
+    "js": 7,
+    "svg": 3,
+    "html": 2,
+    "md": 1,
+    "json": 1,
+    "example": 1,
+    "css": 1
+  }
+}

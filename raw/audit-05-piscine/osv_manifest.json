@@ -1,0 +1,32 @@
+{
+  "source": "api.osv.dev",
+  "note": "package.json sans lockfile : version_queried = version exacte si pinned, sinon version MINIMALE du range. Sans lockfile, npm install prend la plus récente du range : si fixed est dans le range, seule une installation existante est exposée.",
+  "manifests": [
+    {
+      "manifest": "package.json",
+      "lockfile": false,
+      "packages": [
+        {
+          "name": "compression",
+          "spec": "1.7.5",
+          "version_queried": "1.7.5",
+          "pinned": true,
+          "vulns": [
+            {
+              "id": "GHSA-vc2v-76pw-4v95",
+              "aliases": [
+                "CVE-2026-87776"
+              ],
+              "summary": "compression vulnerable to Denial of Service via memory leak on premature response close",
+              "severity": "HIGH",
+              "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "fixed": [
+                "1.8.2"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

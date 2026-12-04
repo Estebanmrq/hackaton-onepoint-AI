@@ -1,0 +1,161 @@
+{
+  "target": "target/NodeGoat",
+  "thresholds": {
+    "heavy_image_bytes": 204800,
+    "large_js_css_bytes": 102400
+  },
+  "repo": {
+    "total_files": 75,
+    "total_kb": 3180
+  },
+  "heavy_images": [
+    {
+      "file": "app/assets/images/nodegoat_logo.png",
+      "size_bytes": 613270,
+      "size_kb": 598,
+      "format": "png"
+    },
+    {
+      "file": "app/assets/favicon.ico",
+      "size_bytes": 334342,
+      "size_kb": 326,
+      "format": "ico"
+    }
+  ],
+  "images_summary": {
+    "count": 3,
+    "total_kb": 943,
+    "by_format": {
+      "ico": 1,
+      "png": 2
+    }
+  },
+  "large_js_css": [],
+  "dependencies": {
+    "ecosystem": "npm",
+    "size_source": "npm-registry",
+    "production_count": 16,
+    "dev_count": 20,
+    "heaviest": [
+      {
+        "name": "mongodb",
+        "spec": "^2.1.18",
+        "version": "2.2.36",
+        "size_kb": 709,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "express",
+        "spec": "^4.13.4",
+        "version": "4.16.4",
+        "size_kb": 201,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "needle",
+        "spec": "2.2.4",
+        "version": "2.2.4",
+        "size_kb": 194,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "forever",
+        "spec": "^2.0.0",
+        "version": "2.0.0",
+        "size_kb": 143,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "underscore",
+        "spec": "^1.8.3",
+        "version": "1.9.1",
+        "size_kb": 108,
+        "known_heavy_alternative": "fonctions natives"
+      },
+      {
+        "name": "body-parser",
+        "spec": "^1.15.1",
+        "version": "1.18.3",
+        "size_kb": 54,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "serve-favicon",
+        "spec": "^2.3.0",
+        "version": "2.5.0",
+        "size_kb": 14,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "bcrypt-nodejs",
+        "spec": "0.0.3",
+        "version": "0.0.3",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "consolidate",
+        "spec": "^0.14.1",
+        "version": "0.14.5",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "csurf",
+        "spec": "^1.8.3",
+        "version": "1.9.0",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "dont-sniff-mimetype",
+        "spec": "^1.0.0",
+        "version": "1.0.0",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "express-session",
+        "spec": "^1.13.0",
+        "version": "1.15.6",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "helmet",
+        "spec": "^2.0.0",
+        "version": "2.3.0",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "marked",
+        "spec": "0.3.5",
+        "version": "0.3.5",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      },
+      {
+        "name": "node-esapi",
+        "spec": "0.0.1",
+        "version": "0.0.1",
+        "size_kb": null,
+        "known_heavy_alternative": null
+      }
+    ],
+    "note": "Tailles npm uniquement (dependencies de production). Autres écosystèmes listés sans taille."
+  },
+  "other_manifests": [],
+  "files_by_extension": {
+    "js": 27,
+    "html": 24,
+    "(sans extension)": 7,
+    "json": 5,
+    "yml": 4,
+    "md": 3,
+    "png": 2,
+    "key": 1,
+    "ico": 1,
+    "crt": 1
+  }
+}

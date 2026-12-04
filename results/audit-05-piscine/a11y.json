@@ -1,0 +1,75 @@
+{
+  "axe": "a11y",
+  "target": "audit-05-piscine",
+  "notes": "2/2 fichiers d'interface lus (public/index.html, public/mentions.html), plus public/css/style.css (contrastes calculés avec scripts/contrast.py), public/js/app.js (DOM généré : liste des créneaux, messages) et les 3 SVG de public/img. Points conformes vérifiés : lang=\"fr\" et <title> distincts sur les deux pages, un seul h1 et des h2 sans saut, select#tri étiqueté, tableau des horaires avec caption, th et scope, lien d'évitement, cibles aria-labelledby existantes, boutons « Réserver » natifs avec aria-label qui commence par le texte visible, logo et séparateur avec un alt correct, tous les textes contrastés (au moins 8,66:1). Limites : analyse statique, sans rendu ni test avec un lecteur d'écran. La page connexion.html vers laquelle redirige app.js:42 n'existe pas dans public/, donc le formulaire de connexion n'a pas pu être audité. Le contenu de la liste des créneaux dépend de l'API.",
+  "findings": [
+    {
+      "id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Plan d'accès (img/plan.svg) sans attribut alt dans le contenu principal",
+      "file": "public/index.html",
+      "line": 68,
+      "evidence": "public/index.html:68 : <img src=\"img/plan.svg\" width=\"480\" height=\"300\">\nL'image porte de l'information (public/img/plan.svg:1) : <text ...>Piscine</text> et <text ...>Arrêt Piscine (21, 64)</text>, avec la position de l'arrêt et de la piscine de part et d'autre du carrefour. Sans alt, un lecteur d'écran lit le nom du fichier (« plan.svg »). Les autres images sont correctes : logo (alt=\"Piscine des Tilleuls\", ligne 14) et séparateur décoratif (alt=\"\", ligne 43).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter une alternative qui décrit l'information du plan, par exemple : <img src=\"img/plan.svg\" width=\"480\" height=\"300\" alt=\"Plan d'accès : l'arrêt de bus « Piscine » (lignes 21 et 64) est à l'angle opposé du carrefour, en diagonale de l'entrée de la piscine.\">",
+      "references": [
+        "WCAG 2.2 — 1.1.1 Contenu non textuel (A)",
+        "RGAA 4.1 — 1.1",
+        "RGAA 4.1 — 1.3"
+      ]
+    },
+    {
+      "id": "A11Y-002",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Indicateur de focus #f2a900 trop peu contrasté sur fond blanc (2,01:1 au lieu de 3:1)",
+      "file": "public/css/style.css",
+      "line": 20,
+      "evidence": "public/css/style.css:19-22 :\n:focus-visible {\n  outline: 3px solid #f2a900;\n  outline-offset: 2px;\n}\nLe fond de page est blanc (style.css:3 --fond: #ffffff; style.css:11 background: var(--fond);). Sortie de scripts/contrast.py : « #f2a900 sur #ffffff : ratio 2.01:1 », sous le seuil de 3:1. Sont concernés tous les éléments focusables du contenu principal : select#tri (index.html:56), boutons « Réserver » (app.js:29), lien « Horaires du bus 21 » (index.html:70) et lien « Mentions légales » (index.html:78). Dans l'en-tête bleu, le contraste est suffisant (« #f2a900 sur #0b4f7c : ratio 4.31:1 »).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Utiliser une couleur de focus contrastée sur fond blanc et garder l'ambre sur le fond bleu :\n:focus-visible { outline: 3px solid #0b4f7c; outline-offset: 2px; } /* 8,66:1 sur #ffffff */\n.entete :focus-visible, .lien-evitement:focus-visible { outline-color: #f2a900; } /* 4,31:1 sur #0b4f7c */",
+      "references": [
+        "WCAG 2.2 — 1.4.11 Contraste du contenu non textuel (AA)",
+        "WCAG 2.2 — 2.4.7 Visibilité du focus (AA)",
+        "RGAA 4.1 — 3.3",
+        "RGAA 4.1 — 10.7"
+      ]
+    },
+    {
+      "id": "A11Y-003",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Perte du focus après une réservation : la liste est reconstruite et le bouton activé disparaît",
+      "file": "public/js/app.js",
+      "line": 23,
+      "evidence": "public/js/app.js:52, à la fin de reserver() déclenché par le bouton focalisé : chargerCreneaux();\npublic/js/app.js:23, dans chargerCreneaux() : liste.innerHTML = \"\";\nLe bouton « Réserver » qui a le focus (app.js:29-33) est supprimé du DOM puis recréé, et aucun appel à focus() n'existe dans le fichier. Le focus revient au <body>, et l'utilisateur clavier ou lecteur d'écran perd sa position dans la liste des créneaux, sur le parcours de réservation. Le changement de tri (app.js:55) n'est pas concerné, car le focus reste sur le select.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Attendre la reconstruction de la liste, puis replacer le focus. Dans chargerCreneaux() : bouton.dataset.id = c.id;\nDans reserver() :\nawait chargerCreneaux();\nconst cible = document.querySelector('#liste-creneaux button[data-id=\"' + id + '\"]') || document.getElementById(\"titre-creneaux\");\ncible.focus();\nAjouter aussi tabindex=\"-1\" au titre : <h2 id=\"titre-creneaux\" tabindex=\"-1\">Réserver un créneau de nage</h2>",
+      "references": [
+        "WCAG 2.2 — 2.4.3 Parcours du focus (A)",
+        "RGAA 4.1 — 12.8",
+        "RGAA 4.1 — 7.1"
+      ]
+    },
+    {
+      "id": "A11Y-004",
+      "axe": "a11y",
+      "severity": "low",
+      "title": "Confirmation de réservation affichée dans la zone d'affluence, loin du bouton et écrasée au rafraîchissement suivant (60 s)",
+      "file": "public/js/app.js",
+      "line": 50,
+      "evidence": "public/js/app.js:50-51 :\ndocument.getElementById(\"texte-affluence\").textContent =\n    reponse.ok ? \"Créneau réservé.\" : \"Ce créneau n'est plus disponible.\";\npublic/index.html:47, dans la section « Affluence en ce moment » : <p id=\"texte-affluence\" aria-live=\"polite\">Chargement…</p>\npublic/js/app.js:58 : setInterval(chargerAffluence, 60 * 1000); réécrit cette zone (app.js:11) au plus tard 60 s après. La même région live annonce aussi l'affluence à chaque rafraîchissement. Le message est bien annoncé, mais il s'affiche hors du champ de vision quand l'utilisateur est dans la section des créneaux (utilisateur d'une loupe ou du clavier) et il disparaît sans action de sa part.",
+      "source": "llm",
+      "confidence": "possible",
+      "remediation": "Créer une zone de statut propre à la réservation, dans la section #creneaux : <p id=\"statut-reservation\" role=\"status\"></p>, puis y écrire le message : document.getElementById(\"statut-reservation\").textContent = reponse.ok ? \"Créneau réservé.\" : \"Ce créneau n'est plus disponible.\";. Dans chargerAffluence(), ne réécrire #texte-affluence que si la valeur a changé, pour éviter une annonce chaque minute.",
+      "references": [
+        "WCAG 2.2 — 4.1.3 Messages d'état (AA)",
+        "RGAA 4.1 — 7.5"
+      ]
+    }
+  ]
+}

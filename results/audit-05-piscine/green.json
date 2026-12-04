@@ -1,0 +1,87 @@
+{
+  "axe": "green",
+  "target": "audit-05-piscine",
+  "notes": "Lu : tout le code servi et serveur (src/, public/, scripts/initialiser.js, package.json) ; tests/ exclu (périmètre). Inventaire scan.sh : aucune image > 200 Ko (3 SVG, 1 Ko au total : logo.svg 283 o, plan.svg 551 o, vague.svg 198 o, lazy loading sans intérêt à cette taille), aucun JS/CSS > 100 Ko (app.js 2,2 Ko, style.css 1,6 Ko : minification sans gain notable), 7 dépendances de production. Bonnes pratiques constatées : compression() active (src/server.js:18), express.static avec maxAge 7d (src/server.js:29), Cache-Control sur les routes API, pagination LIMIT 20 et colonnes explicites (ni SELECT *, ni N+1), script en defer, polices système, aucune librairie chargée depuis un CDN. Dépendances express, helmet, compression, express-rate-limit, jsonwebtoken et bcrypt utilisées pour leur fonction principale : pas de finding (bcrypt n'a pas d'équivalent natif sans migration des empreintes de mots de passe). Limites : analyse statique uniquement, aucune mesure à l'exécution (volumétrie réelle de la base inconnue), tailles npm issues du registre (paquet seul, hors dépendances transitives et binaires natifs), pas de lockfile. Hors axe, pour information : app.js:42 redirige vers connexion.html, absent de public/.",
+  "findings": [
+    {
+      "id": "GREEN-001",
+      "axe": "green",
+      "severity": "low",
+      "title": "Polling de l'affluence toutes les 60 s sans pause quand l'onglet est masqué ni hors des horaires d'ouverture",
+      "file": "public/js/app.js",
+      "line": 58,
+      "evidence": "public/js/app.js:9    const reponse = await fetch(API + \"/affluence\");\npublic/js/app.js:58  setInterval(chargerAffluence, 60 * 1000);\nAucun écouteur visibilitychange ni test de document.hidden dans app.js (fichier lu en entier, 59 lignes). La réponse porte `res.set(\"Cache-Control\", \"public, max-age=30\");` (src/routes/creneaux.js:22), plus court que l'intervalle : chaque tick atteint le serveur (1 requête HTTP + 1 SELECT par minute et par onglet ouvert). Un timer de 60 s n'est quasiment pas ralenti par le bridage des onglets en arrière-plan. Le polling continue aussi pendant la fermeture de la piscine (index.html : 21 h 00 à 7 h 00 en semaine), où l'affluence ne change pas.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Suspendre le rafraîchissement quand la page est masquée et le relancer au retour :\nlet minuteur = setInterval(chargerAffluence, 60 * 1000);\ndocument.addEventListener(\"visibilitychange\", function () {\n  clearInterval(minuteur);\n  if (!document.hidden) { chargerAffluence(); minuteur = setInterval(chargerAffluence, 60 * 1000); }\n});\nNe pas programmer le polling en dehors des horaires d'ouverture (ou espacer fortement les appels). Si le besoin de temps réel est confirmé, préférer un flux SSE (EventSource) poussé uniquement quand l'affluence change.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Frontend",
+        "https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API"
+      ]
+    },
+    {
+      "id": "GREEN-002",
+      "axe": "green",
+      "severity": "low",
+      "title": "Aucun index sur creneaux.debut : parcours complet de la table à chaque affichage de la liste",
+      "file": "scripts/initialiser.js",
+      "line": 6,
+      "evidence": "scripts/initialiser.js:6   CREATE TABLE IF NOT EXISTS creneaux (id INTEGER PRIMARY KEY, bassin TEXT, debut TEXT, fin TEXT, places_restantes INTEGER);\nsrc/routes/creneaux.js:13-14\n    .prepare(`SELECT id, bassin, debut, fin, places_restantes FROM creneaux\n              WHERE debut >= datetime('now') ORDER BY ${colonne} LIMIT ? OFFSET ?`)\nAucun CREATE INDEX dans le dépôt (initialiser.js est le seul schéma). Les créneaux passés ne sont jamais supprimés : la table grossit et chaque GET /api/creneaux (chargement de la page d'accueil, changement de tri, après chaque réservation) fait un parcours complet puis un tri. Gain modeste à l'échelle d'une piscine, mais croissant avec le temps.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter dans scripts/initialiser.js : CREATE INDEX IF NOT EXISTS idx_creneaux_debut ON creneaux(debut); (le tri par défaut ORDER BY debut est alors servi par l'index, sans tri en mémoire). Archiver ou supprimer périodiquement les créneaux passés au-delà de la durée de conservation utile.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Backend",
+        "https://www.sqlite.org/queryplanner.html"
+      ]
+    },
+    {
+      "id": "GREEN-003",
+      "axe": "green",
+      "severity": "info",
+      "title": "Requêtes SQLite recompilées (db.prepare) à chaque requête HTTP au lieu d'être préparées une fois",
+      "file": "src/routes/creneaux.js",
+      "line": 13,
+      "evidence": "src/routes/creneaux.js:12-15\n  const creneaux = db\n    .prepare(`SELECT id, bassin, debut, fin, places_restantes FROM creneaux\n              WHERE debut >= datetime('now') ORDER BY ${colonne} LIMIT ? OFFSET ?`)\n    .all(PAR_PAGE, page * PAR_PAGE);\nsrc/routes/creneaux.js:21  const { presents, capacite } = db.prepare(\"SELECT presents, capacite FROM affluence WHERE id = 1\").get();\nsrc/routes/creneaux.js:27  const maj = db.prepare(\"UPDATE creneaux SET places_restantes = places_restantes - 1 WHERE id = ? AND places_restantes > 0\")\nsrc/routes/creneaux.js:30  db.prepare(\"INSERT INTO reservations (creneau_id, nageur_id) VALUES (?, ?)\").run(creneauId, nageurId);\nLa route /affluence est appelée chaque minute par chaque onglet ouvert (GREEN-001). À l'inverse, src/routes/auth.js:9 prépare sa requête une seule fois au chargement du module.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Préparer les requêtes au chargement du module, comme dans auth.js :\nconst lireAffluence = db.prepare(\"SELECT presents, capacite FROM affluence WHERE id = 1\");\nconst decrementer = db.prepare(\"UPDATE creneaux SET places_restantes = places_restantes - 1 WHERE id = ? AND places_restantes > 0\");\nconst inserer = db.prepare(\"INSERT INTO reservations (creneau_id, nageur_id) VALUES (?, ?)\");\nPour la liste, préparer une requête par colonne de TRI (3 variantes) dans un objet indexé par la colonne, puis appeler listes[colonne].all(PAR_PAGE, page * PAR_PAGE).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Backend",
+        "https://github.com/WiseLibs/better-sqlite3/blob/master/docs/api.md"
+      ]
+    },
+    {
+      "id": "GREEN-004",
+      "axe": "green",
+      "severity": "info",
+      "title": "Intl.DateTimeFormat recréé à chaque appel, deux fois par créneau affiché",
+      "file": "public/js/app.js",
+      "line": 4,
+      "evidence": "public/js/app.js:3-5\nfunction formaterHeure(iso) {\n  return new Intl.DateTimeFormat(\"fr-FR\", { weekday: \"long\", hour: \"2-digit\", minute: \"2-digit\" }).format(new Date(iso));\n}\npublic/js/app.js:28    texte.textContent = formaterHeure(c.debut) + \" · \" + c.bassin + \" · \" + c.places_restantes + \" places \";\npublic/js/app.js:32    bouton.setAttribute(\"aria-label\", \"Réserver le créneau du \" + formaterHeure(c.debut) + \", \" + c.bassin);\nSoit 40 instanciations du formateur (20 créneaux x 2) à chaque rendu de la liste, refait à chaque changement de tri et après chaque réservation.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Créer le formateur une seule fois et réutiliser le résultat dans la boucle :\nconst FORMAT_HEURE = new Intl.DateTimeFormat(\"fr-FR\", { weekday: \"long\", hour: \"2-digit\", minute: \"2-digit\" });\nfunction formaterHeure(iso) { return FORMAT_HEURE.format(new Date(iso)); }\npuis, dans la boucle : const heure = formaterHeure(c.debut); utilisé pour le texte et pour l'aria-label.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Frontend",
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toLocaleDateString"
+      ]
+    },
+    {
+      "id": "GREEN-005",
+      "axe": "green",
+      "severity": "info",
+      "title": "better-sqlite3 (9,6 Mo, module natif) représente 94 % du poids des dépendances ; node:sqlite intégré à évaluer",
+      "file": "package.json",
+      "line": 17,
+      "evidence": "green_inventory.json : {\"name\": \"better-sqlite3\", \"version\": \"11.7.0\", \"size_kb\": 9867, \"known_heavy_alternative\": null}, soit 9867 Ko sur 10470 Ko pour les 7 dépendances de production.\npackage.json:17    \"better-sqlite3\": \"11.7.0\",\nUsages : src/db.js:3 `const db = new Database(process.env.DB_PATH || \"./data/piscine.db\");`, src/db.js:4 `db.pragma(\"journal_mode = WAL\");`, src/routes/creneaux.js:26 `const reserver = db.transaction(function (creneauId, nageurId) {`, plus prepare/get/all/run et db.exec (scripts/initialiser.js:4). Le paquet est un module natif (binaire précompilé téléchargé ou compilation au moment de l'installation). Usage légitime (c'est le moteur de base de données) : le gain porte sur l'installation, le stockage et la CI, pas sur chaque requête.",
+      "source": "scan.sh",
+      "confidence": "likely",
+      "remediation": "Garder better-sqlite3 tant que Node 20 doit être supporté (\"engines\": {\"node\": \">=20\"}). Lors d'un passage à Node >= 22.13 (node:sqlite disponible sans option), évaluer le module intégré node:sqlite (DatabaseSync, prepare().get/all/run, exec) pour supprimer la dépendance native : remplacer db.pragma(...) par db.exec(\"PRAGMA journal_mode = WAL\") et db.transaction(...) par BEGIN IMMEDIATE / COMMIT / ROLLBACK explicites. Vérifier au préalable le niveau de stabilité de node:sqlite dans la version de Node retenue.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Architecture",
+        "https://nodejs.org/api/sqlite.html"
+      ]
+    }
+  ]
+}

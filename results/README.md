@@ -1,0 +1,13 @@
+# Rapports d'audit
+
+Un dossier par dépôt audité. Les rapports **obligatoires** sont `audit-finale` et `audit-05-piscine`.
+
+| Audit | Cible | Scan | 🔴 critical | 🟠 high | 🟡 medium | 🔵 low | ⚪ info | Total |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| [audit-finale](audit-finale/REPORT.md) | `audit-finale` | 2026-12-04T09:36:38Z | 3 | 14 | 17 | 8 | 0 | **42** |
+| [audit-05-piscine](audit-05-piscine/REPORT.md) | `audit-05-piscine` | 2026-12-04T09:37:34Z | 0 | 2 | 4 | 9 | 4 | **19** |
+| [NodeGoat](NodeGoat/REPORT.md) | `target/NodeGoat` | 2026-12-04T09:23:19Z | 1 | 13 | 20 | 10 | 0 | **44** |
+
+_Comptes avant validation. Les chiffres qui font foi sont dans chaque REPORT.md (findings validés)._
+
+Généré par `scripts/report.py`. Sorties brutes des scanners : [`raw/`](../raw/).

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema/finding.json",
+  "title": "Finding",
+  "description": "Un constat d'audit (sécurité, accessibilité ou green IT). Contrat commun entre les sous-agents : tout finding écrit dans results/*.json doit être valide contre ce schéma.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "axe",
+    "severity",
+    "title",
+    "file",
+    "evidence",
+    "source",
+    "confidence",
+    "remediation",
+    "references"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(SEC|A11Y|GREEN)-[0-9]{3}$",
+      "description": "Identifiant unique dans le fichier de résultats. Préfixe selon l'axe : SEC, A11Y ou GREEN.",
+      "examples": ["SEC-001", "A11Y-004", "GREEN-012"]
+    },
+    "axe": {
+      "enum": ["security", "a11y", "green"],
+      "description": "Axe d'audit."
+    },
+    "severity": {
+      "enum": ["critical", "high", "medium", "low", "info"],
+      "description": "Gravité après tri (exploitabilité réelle, impact). Les critères par axe sont dans .claude/agents/*.md."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 140,
+      "description": "Résumé court et factuel du problème."
+    },
+    "file": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Chemin relatif à la racine du dépôt audité. Le fichier doit exister (vérifié par scripts/report.py)."
+    },
+    "line": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Ligne concernée (1-based). Optionnel : omis pour un finding qui porte sur un fichier entier (lockfile, image…)."
+    },
+    "evidence": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Preuve : extrait de code copié tel quel, ou sortie d'outil. Les secrets sont masqués. Les autres occurrences d'un problème regroupé sont listées ici."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Origine du signal : nom de l'outil (trivy, semgrep, osv-scanner, scan.sh) ou \"llm\" si le finding vient seulement de la lecture du code.",
+      "examples": ["trivy", "semgrep", "osv-scanner", "scan.sh", "llm"]
+    },
+    "confidence": {
+      "enum": ["confirmed", "likely", "possible"],
+      "description": "confirmed = signalé par un outil ET vérifié ; likely = très probable ; possible = à vérifier. Un finding de source \"llm\" ne dépasse jamais \"likely\"."
+    },
+    "remediation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Correctif concret et actionnable (version cible, code de remplacement, attribut à ajouter…)."
+    },
+    "references": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Références : CVE/GHSA, CWE, OWASP, critères WCAG/RGAA, règles creedengo…",
+      "examples": [["CVE-2021-23337", "CWE-94"], ["WCAG 2.2 — 1.1.1 Contenu non textuel (A)", "RGAA 1.1"]]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "source": { "const": "llm" } } },
+      "then": { "properties": { "confidence": { "enum": ["likely", "possible"] } } }
+    },
+    {
+      "if": { "properties": { "axe": { "const": "security" } } },
+      "then": { "properties": { "id": { "pattern": "^SEC-" } } }
+    },
+    {
+      "if": { "properties": { "axe": { "const": "a11y" } } },
+      "then": { "properties": { "id": { "pattern": "^A11Y-" } } }
+    },
+    {
+      "if": { "properties": { "axe": { "const": "green" } } },
+      "then": { "properties": { "id": { "pattern": "^GREEN-" } } }
+    }
+  ]
+}

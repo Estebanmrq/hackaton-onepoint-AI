@@ -1,0 +1,14 @@
+# Dépôts audités (clonés localement, jamais commités)
+target/
+
+# raw/ et results/ sont VOLONTAIREMENT commités : le jury lit les résultats.
+
+# Local
+.claude/settings.local.json
+__pycache__/
+*.pyc
+.DS_Store
+
+# Outils locaux au projet (scripts/setup.sh) : jamais installés sur le système
+.venv/
+.tools/
