@@ -3,11 +3,14 @@
 `/audit <dépôt>` audite un dépôt de code sur trois axes et produit un rapport par dépôt, `results/<dépôt>/REPORT.md` :
 résumé exécutif, compteurs par axe et par gravité, top 10 tous axes, puis le détail. Chaque finding indique son fichier et sa ligne, une **preuve**, sa gravité, sa **source** (outil ou `llm`), sa **confiance** et une remédiation.
 
-| Rapport | |
-|---|---|
-| **[`results/audit-finale/REPORT.md`](results/audit-finale/REPORT.md)** | dépôt de référence (obligatoire) |
-| **[`results/audit-05-piscine/REPORT.md`](results/audit-05-piscine/REPORT.md)** | obligatoire |
-| [`results/README.md`](results/README.md) | index de tous les audits, dont les autres dépôts fournis et OWASP NodeGoat |
+| Rapport | Critique (`/critique`) | |
+|---|---|---|
+| **[`results/audit-finale/REPORT.md`](results/audit-finale/REPORT.md)** | [CRITIQUE.md](results/audit-finale/CRITIQUE.md) | dépôt de référence (obligatoire) |
+| **[`results/audit-05-piscine/REPORT.md`](results/audit-05-piscine/REPORT.md)** | [CRITIQUE.md](results/audit-05-piscine/CRITIQUE.md) | obligatoire |
+| [`results/04-poseeeee-au-spa/REPORT.md`](results/04-poseeeee-au-spa/REPORT.md) | [CRITIQUE.md](results/04-poseeeee-au-spa/CRITIQUE.md) | SPA React, CI GitHub Actions |
+| [`results/README.md`](results/README.md) | | index de tous les audits, dont les autres dépôts fournis et OWASP NodeGoat |
+
+Chaque `CRITIQUE.md` est une contre-expertise par l'agent `critic` : il critique les choix techniques du projet et conteste l'audit lui-même (faux positifs, gravités, angles morts). Voir [Contre-expertise](#contre-expertise-critique).
 
 Les dépôts à auditer sont dans [`projets/`](projets/) (`audit-00-echauffement/` … `audit-finale/`, `04-poseeeee-au-spa/`).
 
