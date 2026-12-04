@@ -12,6 +12,16 @@ résumé exécutif, compteurs par axe et par gravité, top 10 tous axes, puis le
 
 Chaque `CRITIQUE.md` est une contre-expertise par l'agent `critic` : il critique les choix techniques du projet et conteste l'audit lui-même (faux positifs, gravités, angles morts) ainsi que les correctifs proposés. Voir [Contre-expertise](#contre-expertise-critique).
 
+## En bref : le sujet, point par point
+
+| Demandé par le sujet | Où c'est fait |
+|---|---|
+| **Explorer** le dépôt seul, sans intervention | `scripts/scan.sh` inventorie l'arborescence, les pages, les dépendances et la configuration. Les sous-agents lisent ensuite eux-mêmes les fichiers ciblés. `claude -p "/audit <dépôt>"` tourne de bout en bout sans confirmation. |
+| **Détecter** sur les 3 axes, avec fichier et ligne | Trivy, Semgrep et OSV, puis 3 sous-agents (`security`, `a11y`, `green`). Une preuve est obligatoire pour chaque finding, et `report.py` rejette ceux dont le fichier ou la ligne n'existe pas. |
+| **Rapporter** : axe, sévérité, piste de correction | `REPORT.md` : compteurs, top 10, détail par axe, gravité alignée sur critique / majeure / mineure, et remédiation pour chaque finding. |
+| Fonctionner sur **n'importe quel dépôt** | 6 dépôts fournis, OWASP NodeGoat et un projet de l'équipe (voir [`results/README.md`](results/README.md)). |
+| Au-delà du sujet | `/fix` : correctifs sur une copie, vérifiés par Semgrep ou l'API OSV. `/critique` : contre-expertise du projet, de l'audit et des correctifs. `/compare` : un arbitre départage plusieurs audits (Claude, Gemini, Codex). |
+
 Les dépôts à auditer sont dans [`projets/`](projets/) (`audit-00-echauffement/` … `audit-finale/`, `04-poseeeee-au-spa/`).
 
 ## Installation
@@ -167,11 +177,11 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 
 | Personne | Rôle | Fichiers et livrables |
 |---|---|---|
-| **Abdallah Hammad** | Architecture et pipeline | `schema/`, `CLAUDE.md`, `scripts/` (`scan.sh`, `report.py`, `contrast.py`, `fix.sh`, `setup.sh`), sous-agents `security`, `a11y`, `green`, `fixer`, orchestrateurs `/audit` et `/fix`, `settings.json`, interface web `ui/`. Rapports `audit-finale`, `audit-05-piscine`, NodeGoat, correctifs `audit-00` |
-| **Paul Hernandez** | Exécution des audits | Import d'`audit-00-echauffement`. Rapports `audit-00-echauffement`, `audit-01-vitrine`, `audit-02-api-node`, `04-poseeeee-au-spa` |
-| **Clément** | Agent critique et CI/CD | Import de `04-poseeeee-au-spa` (avec sa CI), règle CI/CD de l'agent `security`, agent `critic` et `/critique`, documentation |
-| **Estebanmrq** | Dépôt et cibles | Création du dépôt, import d'`audit-01-vitrine`, `audit-05-piscine` et `audit-finale` |
-| **Nokaine** | Cibles | Import d'`audit-02-api-node` |
+| **Abdallah Hammad** | Architecture et pipeline | `schema/`, `CLAUDE.md`, `scripts/` (`scan.sh`, `report.py`, `contrast.py`, `fix.sh`, `compare.py`, `archive.py`, `setup.sh`), sous-agents `security`, `a11y`, `green`, `fixer`, `arbitre`, orchestrateurs `/audit`, `/fix` et `/compare`, critique des correctifs, historique, `settings.json`, interface web `ui/`. Premiers rapports `audit-finale`, `audit-05-piscine`, NodeGoat |
+| **Paul Hernandez** | Audits multi-modèles | Import d'`audit-00-echauffement`. Rapports `audit-00`, `audit-01`, `audit-02`, `04-poseeeee-au-spa`, `audit-05-piscine` (Claude Sonnet) et audits ou correctifs avec Antigravity (Gemini), pour `/compare` |
+| **Clément** | Agent critique et CI/CD | Import de `04-poseeeee-au-spa` (avec sa CI), règle CI/CD de l'agent `security`, agent `critic` et `/critique`, rapport `audit-finale` final, critiques des dépôts évalués, documentation |
+| **Esteban Marques** | Dépôt, cibles, Codex | Création du dépôt, import d'`audit-01-vitrine`, `audit-05-piscine` et `audit-finale`, audits `audit-00` et `audit-01` avec Codex (historique) |
+| **Nokaine** | Correctifs | Import d'`audit-02-api-node`, correctifs `/fix` sur `audit-finale`, `audit-01`, `audit-02` et `04-poseeeee-au-spa` |
 
 ## Limites de la V1
 
