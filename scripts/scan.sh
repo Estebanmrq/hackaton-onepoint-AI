@@ -18,7 +18,9 @@
 #
 # Un outil absent ou en échec produit un warning, et le script continue.
 # Démarre un nouvel audit de cette cible : raw/<audit>/ et results/<audit>/ sont remis à zéro
-# (les audits des autres cibles sont conservés). Dernière ligne de sortie : AUDIT_NAME=<audit>.
+# (les audits des autres cibles sont conservés). L'audit précédent, ses correctifs et sa critique
+# sont d'abord archivés dans history/ (scripts/archive.py) : commiter history/ avec results/.
+# Dernière ligne de sortie : AUDIT_NAME=<audit>.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -46,6 +48,16 @@ AUDIT_NAME="$(basename "$TARGET" | tr -c 'A-Za-z0-9._\n-' '_')"
 RAW="$ROOT/raw/$AUDIT_NAME"
 RESULTS="$ROOT/results/$AUDIT_NAME"
 mkdir -p "$RAW" "$RESULTS"
+# L'audit précédent de cette cible part dans history/ avant d'être effacé (rien n'est perdu en relançant)
+if [ -f "$RAW/scan_meta.json" ]; then
+  if have uv; then
+    (cd "$ROOT" && uv run --quiet scripts/archive.py "$AUDIT_NAME") || warn "archivage de l'audit précédent en échec : il sera écrasé"
+  elif have python3; then
+    python3 "$ROOT/scripts/archive.py" "$AUDIT_NAME" || warn "archivage de l'audit précédent en échec : il sera écrasé"
+  else
+    warn "ni uv ni python3 : l'audit précédent n'est pas archivé"
+  fi
+fi
 rm -f "$RAW"/*.json "$RAW"/*.txt "$RAW"/*.log "$RESULTS"/*.json "$RESULTS"/*.md
 # Les correctifs proposés dépendent des findings : un nouvel audit les invalide
 rm -rf "$RESULTS/fixes" "$ROOT/.fixes/$AUDIT_NAME" "$ROOT/.fixes/$AUDIT_NAME.meta.json"

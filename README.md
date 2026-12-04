@@ -85,7 +85,7 @@ uv run ui/server.py     # → http://127.0.0.1:8765 (local uniquement)
 - **Proposer des correctifs** : lance `/fix` sur un projet audité. Les commits de la branche `fix/<dépôt>` s'affichent avec leur diff et leur vérification, et chaque finding corrigé renvoie à son correctif.
 - **Critiquer l'audit** : lance `/critique` sur un projet audité. L'agent `critic` écrit `results/<dépôt>/CRITIQUE.md`, affiché dans l'onglet **Critique**.
 - **Suivi en direct** : étapes (scanners → sous-agents → validation → résumé), activité de chaque sous-agent (actions, tokens, dernière action) et journal horodaté, lus dans le flux `stream-json` de Claude Code.
-- **Historique** : chaque audit, et sous lui les correctifs et critiques basés sur cet audit (modèle, durée, coût estimé, résultat). Les audits lancés en ligne de commande y figurent aussi, marqués « CLI ». Les runs lancés depuis l'interface sont gardés dans [`history/`](history/) : `meta.json` et une copie des résultats, le journal complet `events.jsonl` restant local.
+- **Historique** : chaque audit, et sous lui les correctifs et critiques basés sur cet audit (modèle, durée, coût estimé, résultat). Les audits lancés en ligne de commande y figurent aussi, marqués « CLI ». Relancer un audit **archive d'abord le précédent** (avec ses correctifs et sa critique) dans `history/` via `scripts/archive.py` : commitez `history/` avec `results/` pour que toute l'équipe le voie. Un audit déjà écrasé se récupère depuis un ancien commit : `uv run scripts/archive.py <dépôt> --rev <commit>`. Les runs lancés depuis l'interface sont gardés dans [`history/`](history/) : `meta.json` et une copie des résultats, le journal complet `events.jsonl` restant local.
 - Test sans consommer de quota : `AUDIT_UI_REPLAY=<journal.jsonl>` (`AUDIT_UI_REPLAY_FIX` pour `/fix`, `AUDIT_UI_REPLAY_CRITIQUE` pour `/critique`) rejoue un journal enregistré au lieu d'appeler claude.
 
 ## Architecture
@@ -135,6 +135,7 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 | `scripts/report.py` | Validation et fusion → `results/<dépôt>/REPORT.md` et l'index `results/README.md` |
 | `scripts/contrast.py` | Ratio de contraste WCAG (utilisé par l'agent a11y) |
 | `scripts/fix.sh` | Copie jetable du dépôt, un commit par correctif, vérification (Semgrep, API OSV) → `results/<dépôt>/fixes/` |
+| `scripts/archive.py` | Archive l'audit précédent (et ses correctifs, sa critique) dans `history/` avant qu'un nouvel audit l'efface ; appelé par `scan.sh` |
 | `.claude/agents/{security,a11y,green}.md` | Sous-agents LLM |
 | `.claude/commands/audit.md` | Orchestrateur `/audit` |
 | `.claude/agents/fixer.md`, `.claude/commands/fix.md` | Agent et orchestrateur `/fix` (correctifs proposés) |
