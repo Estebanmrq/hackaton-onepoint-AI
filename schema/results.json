@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema/results.json",
+  "title": "Résultats d'un axe",
+  "description": "Format de results/security.json, results/a11y.json et results/green.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["axe", "target", "notes", "findings"],
+  "properties": {
+    "axe": { "enum": ["security", "a11y", "green"] },
+    "target": {
+      "type": "string",
+      "description": "Chemin du dépôt audité, tel qu'écrit dans raw/scan_meta.json."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Périmètre réellement analysé, outils absents, limites. Affiché dans le rapport, surtout quand l'axe ne remonte aucun finding."
+    },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "finding.json" }
+    }
+  }
+}
