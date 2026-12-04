@@ -3,9 +3,10 @@
   "target": "projets/audit-finale",
   "raw_dir": "raw/audit-finale",
   "results_dir": "results/audit-finale",
-  "target_commit": "92f7b41",
-  "target_remote": "https://github.com/Estebanmrq/hackaton-onepoint-AI.git",
-  "scanned_at": "2026-12-04T09:36:38Z",
+  "target_commit": "288db92",
+  "target_remote": "git@github.com:Estebanmrq/hackaton-onepoint-AI.git",
+  "scanned_at": "2026-12-04T14:01:35Z",
+  "model": "Claude Opus",
   "tools": {
     "trivy": {
       "status": "ok",

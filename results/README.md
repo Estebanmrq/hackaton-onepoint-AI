@@ -4,7 +4,7 @@ Un dossier par dépôt audité. Les rapports **obligatoires** sont `audit-finale
 
 | Audit | Cible | Scan | 🔴 critical | 🟠 high | 🟡 medium | 🔵 low | ⚪ info | Total |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| [audit-finale](audit-finale/REPORT.md) | `projets/audit-finale` | 2026-12-04T09:36:38Z | 3 | 14 | 17 | 8 | 0 | **42** |
+| [audit-finale](audit-finale/REPORT.md) | `projets/audit-finale` | 2026-12-04T14:01:35Z | 3 | 14 | 17 | 4 | 0 | **38** |
 | [audit-05-piscine](audit-05-piscine/REPORT.md) | `projets/audit-05-piscine` | 2026-12-04T09:37:34Z | 0 | 2 | 4 | 9 | 4 | **19** |
 | [04-poseeeee-au-spa](04-poseeeee-au-spa/REPORT.md) | `projets/04-poseeeee-au-spa` | 2026-12-04T13:04:46Z | 3 | 12 | 19 | 7 | 0 | **41** |
 | [NodeGoat](NodeGoat/REPORT.md) | `target/NodeGoat` | 2026-12-04T09:23:19Z | 1 | 13 | 20 | 10 | 0 | **44** |

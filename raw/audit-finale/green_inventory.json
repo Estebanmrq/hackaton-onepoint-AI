@@ -6,7 +6,7 @@
   },
   "repo": {
     "total_files": 18,
-    "total_kb": 6564
+    "total_kb": 6600
   },
   "heavy_images": [
     {
@@ -64,13 +64,6 @@
         "known_heavy_alternative": null
       },
       {
-        "name": "axios",
-        "spec": "0.27.2",
-        "version": "0.27.2",
-        "size_kb": 435,
-        "known_heavy_alternative": "fetch natif"
-      },
-      {
         "name": "express",
         "spec": "4.17.1",
         "version": "4.17.1",
@@ -97,6 +90,13 @@
         "version": "16.0.0",
         "size_kb": 33,
         "known_heavy_alternative": null
+      },
+      {
+        "name": "axios",
+        "spec": "0.27.2",
+        "version": "0.27.2",
+        "size_kb": null,
+        "known_heavy_alternative": "fetch natif"
       }
     ],
     "note": "Tailles npm uniquement (dependencies de production). Autres écosystèmes listés sans taille."
