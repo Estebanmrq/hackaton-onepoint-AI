@@ -1,0 +1,13 @@
+diff --git a/views/trajet.ejs b/views/trajet.ejs
+index 0887b98..6e89936 100644
+--- a/views/trajet.ejs
++++ b/views/trajet.ejs
+@@ -19,7 +19,7 @@
+   <% commentaires.forEach(function (c) { %>
+     <div class="commentaire">
+       <strong><%= c.auteur %></strong>
+-      <p><%- c.texte %></p>
++      <p><%= c.texte %></p>
+     </div>
+   <% }) %>
+ 

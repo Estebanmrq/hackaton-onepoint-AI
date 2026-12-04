@@ -1,0 +1,15 @@
+diff --git a/routes/trajets.js b/routes/trajets.js
+index 8c855f0..84a73e5 100644
+--- a/routes/trajets.js
++++ b/routes/trajets.js
+@@ -20,8 +20,8 @@ async function coordonnees(adresse) {
+ router.get("/", function (req, res, next) {
+   const ville = req.query.ville || "";
+   const sql = "SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id " +
+-    "WHERE t.depart LIKE '%" + ville + "%' ORDER BY t.date";
+-  db.all(sql, async function (err, lignes) {
++    "WHERE t.depart LIKE ? ORDER BY t.date";
++  db.all(sql, ["%" + ville + "%"], async function (err, lignes) {
+     if (err) return next(err);
+     let liste = lignes;
+     if (Object.prototype.hasOwnProperty.call(FILTRES, req.query.filtre)) {

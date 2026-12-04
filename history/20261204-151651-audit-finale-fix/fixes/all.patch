@@ -1,0 +1,105 @@
+diff --git a/routes/trajets.js b/routes/trajets.js
+index 3348087..02ee1f6 100644
+--- a/routes/trajets.js
++++ b/routes/trajets.js
+@@ -1,29 +1,25 @@
+ const express = require("express");
+-const axios = require("axios");
+ const moment = require("moment");
+ const db = require("../db");
+ 
+ const router = express.Router();
+ 
+-async function coordonnees(adresse) {
+-  const { data } = await axios.get(process.env.GEOCODAGE_URL, {
+-    params: { q: adresse, key: process.env.GEOCODAGE_CLE },
+-  });
+-  return data.resultats[0];
+-}
++const FILTRES = {
++  petitPrix: function (trajet) { return trajet.prix <= 3; },
++  deuxPlaces: function (trajet) { return trajet.places >= 2; },
++};
+ 
+ router.get("/", function (req, res, next) {
+   const ville = req.query.ville || "";
+   const sql = "SELECT t.*, m.prenom, m.telephone, m.email, m.avatar FROM trajets t JOIN membres m ON m.id = t.conducteur_id " +
+-    "WHERE t.depart LIKE '%" + ville + "%' ORDER BY t.date";
+-  db.all(sql, async function (err, lignes) {
++    "WHERE t.depart LIKE ? ORDER BY t.date";
++  db.all(sql, ["%" + ville + "%"], async function (err, lignes) {
+     if (err) return next(err);
+     let liste = lignes;
+-    if (req.query.filtre) {
+-      liste = lignes.filter(function (trajet) { return eval(req.query.filtre); });
++    if (Object.prototype.hasOwnProperty.call(FILTRES, req.query.filtre)) {
++      liste = lignes.filter(FILTRES[req.query.filtre]);
+     }
+     for (const trajet of liste) {
+-      trajet.position = await coordonnees(trajet.depart);
+       trajet.dateLisible = moment(trajet.date).format("dddd D MMMM [à] HH[h]mm");
+     }
+     res.render("index", { trajets: liste, ville });
+diff --git a/server.js b/server.js
+index 4c0d134..b0e8ec0 100644
+--- a/server.js
++++ b/server.js
+@@ -1,5 +1,6 @@
+ require("dotenv").config();
+ 
++const path = require("path");
+ const express = require("express");
+ const session = require("express-session");
+ const trajets = require("./routes/trajets");
+@@ -9,7 +10,7 @@ const app = express();
+ 
+ app.set("view engine", "ejs");
+ app.use(express.urlencoded({ extended: true }));
+-app.use(express.static(__dirname));
++app.use("/public", express.static(path.join(__dirname, "public")));
+ app.use(session({
+   secret: process.env.SESSION_SECRET || "covoit-beaulieu-2024",
+   resave: true,
+diff --git a/views/index.ejs b/views/index.ejs
+index b67d099..fb7a6df 100644
+--- a/views/index.ejs
++++ b/views/index.ejs
+@@ -9,8 +9,8 @@
+     <input type="text" name="ville" value="<%= ville %>" placeholder="Ville de départ">
+     <select name="filtre">
+       <option value="">Tous les trajets</option>
+-      <option value="trajet.prix <= 3">3 € ou moins</option>
+-      <option value="trajet.places >= 2">Au moins 2 places</option>
++      <option value="petitPrix">3 € ou moins</option>
++      <option value="deuxPlaces">Au moins 2 places</option>
+     </select>
+     <button type="submit">Rechercher</button>
+   </form>
+diff --git a/views/partials/entete.ejs b/views/partials/entete.ejs
+index 8cc6bd8..4a7832b 100644
+--- a/views/partials/entete.ejs
++++ b/views/partials/entete.ejs
+@@ -13,8 +13,8 @@
+   <header class="entete">
+     <a href="/" class="marque"><img src="/public/img/logo.svg" alt="Covoit'Campus, accueil" width="150" height="36"></a>
+     <nav>
+-      <a href="/"><i class="fa-solid fa-car"></i></a>
+-      <a href="/compte"><i class="fa-solid fa-user"></i></a>
++      <a href="/" aria-label="Trajets"><i class="fa-solid fa-car" aria-hidden="true"></i></a>
++      <a href="/compte" aria-label="Mon compte"><i class="fa-solid fa-user" aria-hidden="true"></i></a>
+     </nav>
+   </header>
+   <div id="carte-fond" class="carte-fond"></div>
+diff --git a/views/trajet.ejs b/views/trajet.ejs
+index 0887b98..6e89936 100644
+--- a/views/trajet.ejs
++++ b/views/trajet.ejs
+@@ -19,7 +19,7 @@
+   <% commentaires.forEach(function (c) { %>
+     <div class="commentaire">
+       <strong><%= c.auteur %></strong>
+-      <p><%- c.texte %></p>
++      <p><%= c.texte %></p>
+     </div>
+   <% }) %>
+ 

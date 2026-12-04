@@ -1,0 +1,42 @@
+diff --git a/routes/trajets.js b/routes/trajets.js
+index 3348087..8c855f0 100644
+--- a/routes/trajets.js
++++ b/routes/trajets.js
+@@ -5,6 +5,11 @@ const db = require("../db");
+ 
+ const router = express.Router();
+ 
++const FILTRES = {
++  petitPrix: function (trajet) { return trajet.prix <= 3; },
++  deuxPlaces: function (trajet) { return trajet.places >= 2; },
++};
++
+ async function coordonnees(adresse) {
+   const { data } = await axios.get(process.env.GEOCODAGE_URL, {
+     params: { q: adresse, key: process.env.GEOCODAGE_CLE },
+@@ -19,8 +24,8 @@ router.get("/", function (req, res, next) {
+   db.all(sql, async function (err, lignes) {
+     if (err) return next(err);
+     let liste = lignes;
+-    if (req.query.filtre) {
+-      liste = lignes.filter(function (trajet) { return eval(req.query.filtre); });
++    if (Object.prototype.hasOwnProperty.call(FILTRES, req.query.filtre)) {
++      liste = lignes.filter(FILTRES[req.query.filtre]);
+     }
+     for (const trajet of liste) {
+       trajet.position = await coordonnees(trajet.depart);
+diff --git a/views/index.ejs b/views/index.ejs
+index b67d099..fb7a6df 100644
+--- a/views/index.ejs
++++ b/views/index.ejs
+@@ -9,8 +9,8 @@
+     <input type="text" name="ville" value="<%= ville %>" placeholder="Ville de départ">
+     <select name="filtre">
+       <option value="">Tous les trajets</option>
+-      <option value="trajet.prix <= 3">3 € ou moins</option>
+-      <option value="trajet.places >= 2">Au moins 2 places</option>
++      <option value="petitPrix">3 € ou moins</option>
++      <option value="deuxPlaces">Au moins 2 places</option>
+     </select>
+     <button type="submit">Rechercher</button>
+   </form>

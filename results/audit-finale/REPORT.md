@@ -5,7 +5,7 @@
 | Cible | `projets/audit-finale` (git@github.com:Estebanmrq/hackaton-onepoint-AI.git @ 288db92) |
 | Scan | 2026-12-04T14:01:35Z |
 | Agent / modèle | Claude Opus |
-| Rapport généré | 2026-12-04T14:03:34Z |
+| Rapport généré | 2026-12-04T14:17:56Z |
 | Findings retenus | **38** |
 
 ## Résumé exécutif
@@ -50,6 +50,23 @@
 | 9 | 🟠 high | Sécurité | [SEC-006](#sec-006) | IDOR : tout membre connecté peut modifier le profil de n'importe quel autre membre | `routes/compte.js:29` | llm | likely |
 | 10 | 🟠 high | Sécurité | [SEC-009](#sec-009) | Mots de passe hachés en SHA-1 sans sel, sans limitation des tentatives de connexion | `routes/compte.js:8` | llm | likely |
 
+## Correctifs proposés
+
+**6 correctifs proposés** : 2 vérifiés par un outil, 0 toujours signalés, 4 non vérifiés automatiquement.
+Ils ont été écrits par l'agent `fixer` sur une **copie** du projet (`.fixes/audit-finale`, branche `fix/audit-finale`, un commit par finding). **Le code de `projets/audit-finale` n'est pas modifié.**
+Pour appliquer un correctif : `git apply --directory=projets/audit-finale results/audit-finale/fixes/<ID>.diff` (ou `all.patch` pour tous).
+
+| Finding | Gravité | Correctif | Vérification | Fichiers | Diff |
+|---|---|---|---|---|---|
+| SEC-001 | critical | remplace eval par une liste blanche de filtres (`157302e`) | ✅ vérifié : Semgrep ne signale plus javascript.browser.security.eval-detected.eval-detected,javascript.lang.security.audit.code-string-concat.code-string-concat sur routes/trajets.js | `routes/trajets.js` (+7/−2), `views/index.ejs` (+2/−2) | [SEC-001.diff](fixes/SEC-001.diff) |
+| SEC-002 | critical | paramètre la recherche SQL par ville (`b0ca9af`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `routes/trajets.js` (+2/−2) | [SEC-002.diff](fixes/SEC-002.diff) |
+| SEC-003 | critical | limite les fichiers statiques au dossier public (`ba682be`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `server.js` (+2/−1) | [SEC-003.diff](fixes/SEC-003.diff) |
+| SEC-004 | high | échappe le texte des commentaires (`4373d36`) | ✅ vérifié : Semgrep ne signale plus javascript.express.security.audit.xss.ejs.explicit-unescape.template-explicit-unescape sur views/trajet.ejs | `views/trajet.ejs` (+1/−1) | [SEC-004.diff](fixes/SEC-004.diff) |
+| A11Y-001 | high | nomme les liens de la navigation principale (`bcb1c77`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `views/partials/entete.ejs` (+2/−2) | [A11Y-001.diff](fixes/A11Y-001.diff) |
+| GREEN-003 | high | supprime le géocodage inutilisé de la liste des trajets (`5aae9df`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `routes/trajets.js` (+0/−9) | [GREEN-003.diff](fixes/GREEN-003.diff) |
+
+Détail et diffs : [`fixes/FIXES.md`](fixes/FIXES.md).
+
 ## Détail par axe
 
 ### Sécurité (15 findings)
@@ -75,6 +92,8 @@ Route publique GET / sans authentification. Semgrep : javascript.browser.securit
 
 **Références** : CWE-95, OWASP A03:2021
 
+**Correctif proposé** : remplace eval par une liste blanche de filtres · [diff](fixes/SEC-001.diff) · ✅ vérifié
+
 <a id="sec-002"></a>
 
 #### 🔴 SEC-002 : Injection SQL non authentifiée via le paramètre ville de la recherche
@@ -97,6 +116,8 @@ Entrée utilisateur concaténée telle quelle. ?ville=' UNION SELECT ... FROM me
 
 **Références** : CWE-89, OWASP A03:2021
 
+**Correctif proposé** : paramètre la recherche SQL par ville · [diff](fixes/SEC-002.diff) · ⚪ non vérifié (à relire)
+
 <a id="sec-003"></a>
 
 #### 🔴 SEC-003 : express.static sert la racine du projet : base SQLite et code source téléchargeables
@@ -116,6 +137,8 @@ La base est créée dans db.js:3 : const db = new sqlite3.Database("./covoit.db"
 
 **Références** : CWE-552, CWE-538, OWASP A01:2021, OWASP A05:2021
 
+**Correctif proposé** : limite les fichiers statiques au dossier public · [diff](fixes/SEC-003.diff) · ⚪ non vérifié (à relire)
+
 <a id="sec-004"></a>
 
 #### 🟠 SEC-004 : XSS stocké : texte des commentaires rendu sans échappement (<%- %>)
@@ -134,6 +157,8 @@ c.texte provient de req.body.texte (routes/trajets.js:46, POST /trajet/:id/comme
 **Remédiation** : Remplacer par <p><%= c.texte %></p> (échappement HTML automatique d'EJS).
 
 **Références** : CWE-79, OWASP A03:2021
+
+**Correctif proposé** : échappe le texte des commentaires · [diff](fixes/SEC-004.diff) · ✅ vérifié
 
 <a id="sec-007"></a>
 
@@ -370,6 +395,8 @@ Aucun texte, aria-label ni title : le lecteur d'écran annonce « lien » ou l'U
 **Remédiation** : Donner un nom à chaque lien et masquer l'icône : <a href="/" aria-label="Trajets"><i class="fa-solid fa-car" aria-hidden="true"></i></a> et <a href="/compte" aria-label="Mon compte"><i class="fa-solid fa-user" aria-hidden="true"></i></a> (ou un texte visible / classe sr-only).
 
 **Références** : WCAG 2.2 — 2.4.4 Fonction du lien (selon le contexte) (A), WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A), RGAA 4.1 — 6.2
+
+**Correctif proposé** : nomme les liens de la navigation principale · [diff](fixes/A11Y-001.diff) · ⚪ non vérifié (à relire)
 
 <a id="a11y-002"></a>
 
@@ -641,6 +668,8 @@ Or coordonnees() fait un axios.get(process.env.GEOCODAGE_URL, ...) (ligne 9). Ce
 **Remédiation** : Supprimer l'appel, puisque position n'est pas affiché. S'il faut des coordonnées, les calculer une fois à la création du trajet et les stocker en base (colonnes lat/lon), ou les mettre en cache par adresse (Map en mémoire). À défaut, géocoder les adresses distinctes en lot avec Promise.all.
 
 **Références** : creedengo GCI72 — Avoid SQL request in loop
+
+**Correctif proposé** : supprime le géocodage inutilisé de la liste des trajets · [diff](fixes/GREEN-003.diff) · ⚪ non vérifié (à relire)
 
 <a id="green-004"></a>
 
