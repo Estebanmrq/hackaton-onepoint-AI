@@ -1,0 +1,153 @@
+{
+  "audit": "audit-00-echauffement",
+  "project": "projets/audit-00-echauffement",
+  "workdir": ".fixes/audit-00-echauffement",
+  "branch": "fix/audit-00-echauffement",
+  "base_commit": "40a816a",
+  "created_at": "2026-12-04T10:56:39Z",
+  "fixes": [
+    {
+      "finding_id": "SEC-001",
+      "axe": "security",
+      "severity": "high",
+      "title": "XSS DOM-based via innerHTML avec le paramètre d'URL prenom",
+      "source": "llm",
+      "message": "insère le prénom comme texte brut pour bloquer la XSS",
+      "commit": "733db49",
+      "committed_at": "2026-12-04T10:57:01Z",
+      "files": [
+        {
+          "file": "script.js",
+          "added": 1,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-001.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-002",
+      "axe": "security",
+      "severity": "high",
+      "title": "Clé API Google Maps codée en dur dans le code client",
+      "source": "llm",
+      "message": "retire la clé Google Maps du code et la lit depuis la configuration du déploiement",
+      "commit": "5bba1c4",
+      "committed_at": "2026-12-04T10:57:11Z",
+      "files": [
+        {
+          "file": "script.js",
+          "added": 3,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Action « Commander » portée par un <div> cliquable non focusable au clavier",
+      "source": "llm",
+      "message": "remplace le div Commander par un bouton accessible au clavier",
+      "commit": "c18f100",
+      "committed_at": "2026-12-04T10:57:16Z",
+      "files": [
+        {
+          "file": "index.html",
+          "added": 1,
+          "removed": 1
+        },
+        {
+          "file": "script.js",
+          "added": 2,
+          "removed": 1
+        },
+        {
+          "file": "style.css",
+          "added": 1,
+          "removed": 0
+        }
+      ],
+      "diff": "A11Y-001.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-002",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Champ e-mail du formulaire d'inscription sans étiquette accessible",
+      "source": "llm",
+      "message": "ajoute une étiquette au champ e-mail de la gazette",
+      "commit": "348fb74",
+      "committed_at": "2026-12-04T10:57:19Z",
+      "files": [
+        {
+          "file": "index.html",
+          "added": 2,
+          "removed": 1
+        }
+      ],
+      "diff": "A11Y-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "GREEN-003",
+      "axe": "green",
+      "severity": "high",
+      "title": "Polling HTTP toutes les secondes sur horaires.json sans arrêt sur onglet masqué",
+      "source": "llm",
+      "message": "espace le polling à 5 minutes et le suspend sur onglet masqué",
+      "commit": "56d4902",
+      "committed_at": "2026-12-04T10:57:23Z",
+      "files": [
+        {
+          "file": "script.js",
+          "added": 7,
+          "removed": 1
+        }
+      ],
+      "diff": "GREEN-003.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-006",
+      "axe": "a11y",
+      "severity": "medium",
+      "title": "Suppression de l'indicateur de focus clavier sur les champs et boutons",
+      "source": "llm",
+      "message": "rétablit un indicateur de focus visible sur les champs et boutons",
+      "commit": "376a257",
+      "committed_at": "2026-12-04T10:57:26Z",
+      "files": [
+        {
+          "file": "style.css",
+          "added": 3,
+          "removed": 2
+        }
+      ],
+      "diff": "A11Y-006.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    }
+  ],
+  "finalized_at": "2026-12-04T10:57:32Z"
+}

@@ -1,0 +1,14 @@
+diff --git a/index.html b/index.html
+index 1706b89..911ffbc 100644
+--- a/index.html
++++ b/index.html
+@@ -46,7 +46,8 @@
+     <section id="newsletter">
+       <h2>La gazette du fournil</h2>
+       <form id="form-newsletter">
+-        <input type="email" name="email" placeholder="Votre e-mail">
++        <label for="newsletter-email">Adresse e-mail</label>
++        <input id="newsletter-email" type="email" name="email" autocomplete="email" placeholder="nom@exemple.fr">
+         <button type="submit">S'inscrire</button>
+       </form>
+     </section>

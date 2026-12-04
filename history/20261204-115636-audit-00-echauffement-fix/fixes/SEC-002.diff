@@ -1,0 +1,19 @@
+diff --git a/script.js b/script.js
+index d2c5f89..c565ef8 100644
+--- a/script.js
++++ b/script.js
+@@ -1,4 +1,5 @@
+-const MAPS_API_KEY = "AIzaSyD4f8Kq2Lr7Xw0bN3mJt9Vh1cPzE6uYsQo";
++// Clé fournie par le déploiement (window.MAPS_API_KEY), jamais commitée.
++const MAPS_API_KEY = window.MAPS_API_KEY || "";
+ 
+ const HORAIRES = [
+   { jour: "Mardi au samedi", heures: "7h00 – 20h00" },
+@@ -37,6 +38,7 @@ function ouvrirCommande() {
+ }
+ 
+ function chargerCarte() {
++  if (!MAPS_API_KEY) return;
+   const s = document.createElement("script");
+   s.src = "https://maps.googleapis.com/maps/api/js?key=" + MAPS_API_KEY + "&callback=initCarte";
+   document.head.appendChild(s);
