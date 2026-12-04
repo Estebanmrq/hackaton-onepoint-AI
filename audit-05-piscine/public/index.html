@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Piscine des Tilleuls — horaires et affluence</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <a href="#contenu" class="lien-evitement">Aller au contenu</a>
+
+  <header class="entete">
+    <img src="img/logo.svg" alt="Piscine des Tilleuls" width="160" height="40">
+    <nav aria-label="Navigation principale">
+      <ul>
+        <li><a href="#horaires">Horaires</a></li>
+        <li><a href="#affluence">Affluence</a></li>
+        <li><a href="#creneaux">Réserver un créneau</a></li>
+        <li><a href="#acces">Accès</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="contenu">
+    <h1>Piscine des Tilleuls</h1>
+
+    <section id="horaires" aria-labelledby="titre-horaires">
+      <h2 id="titre-horaires">Horaires</h2>
+      <table>
+        <caption class="sr-only">Horaires d'ouverture par jour</caption>
+        <thead>
+          <tr><th scope="col">Jour</th><th scope="col">Ouverture</th><th scope="col">Fermeture</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Lundi au vendredi</th><td>7 h 00</td><td>21 h 00</td></tr>
+          <tr><th scope="row">Samedi</th><td>9 h 00</td><td>19 h 00</td></tr>
+          <tr><th scope="row">Dimanche</th><td>9 h 00</td><td>13 h 00</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <img src="img/vague.svg" alt="" class="separateur">
+
+    <section id="affluence" aria-labelledby="titre-affluence">
+      <h2 id="titre-affluence">Affluence en ce moment</h2>
+      <p id="texte-affluence" aria-live="polite">Chargement…</p>
+      <progress id="jauge-affluence" max="180" value="0" aria-labelledby="titre-affluence"></progress>
+    </section>
+
+    <section id="creneaux" aria-labelledby="titre-creneaux">
+      <h2 id="titre-creneaux">Réserver un créneau de nage</h2>
+      <form id="form-creneau">
+        <input type="hidden" name="creneau" id="creneau-choisi">
+        <label for="tri">Trier les créneaux par</label>
+        <select id="tri" name="tri">
+          <option value="date">date</option>
+          <option value="bassin">bassin</option>
+          <option value="places">places restantes</option>
+        </select>
+        <ul id="liste-creneaux"></ul>
+      </form>
+    </section>
+
+    <section id="acces" aria-labelledby="titre-acces">
+      <h2 id="titre-acces">Accès</h2>
+      <p>12 avenue des Tilleuls · bus 21 et 64, arrêt « Piscine ».</p>
+      <img src="img/plan.svg" width="480" height="300">
+      <p>
+        <a href="https://www.transports.example/lignes/21" rel="noopener noreferrer" target="_blank">
+          Horaires du bus 21<span class="sr-only"> (nouvelle fenêtre)</span>
+        </a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <p>Piscine municipale des Tilleuls · <a href="mentions.html">Mentions légales</a></p>
+  </footer>
+</body>
+</html>
