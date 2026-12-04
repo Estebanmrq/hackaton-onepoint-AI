@@ -1,0 +1,161 @@
+diff --git a/css/style.css b/css/style.css
+index c85ee05..c4b778e 100644
+--- a/css/style.css
++++ b/css/style.css
+@@ -51,6 +51,8 @@ h5 {
+   font-size: 2rem;
+   color: #fff;
+   cursor: pointer;
++  background: none;
++  border: 0;
+ }
+ 
+ #menu ul {
+@@ -124,6 +126,8 @@ h5 {
+   font-size: 3rem;
+   cursor: pointer;
+   user-select: none;
++  background: none;
++  border: 0;
+ }
+ 
+ /* Résultats et scores */
+diff --git a/index.html b/index.html
+index 1bc0431..b366e7f 100644
+--- a/index.html
++++ b/index.html
+@@ -16,7 +16,7 @@
+ <body>
+   <header class="entete">
+     <a href="index.html"><img src="img/logo.png" class="logo"></a>
+-    <div class="burger" onclick="basculerMenu()">☰</div>
++    <button type="button" class="burger" aria-label="Menu principal" aria-expanded="false" aria-controls="menu" onclick="basculerMenu()">☰</button>
+     <nav id="menu">
+       <ul>
+         <li><a href="index.html">Accueil</a></li>
+@@ -47,9 +47,9 @@
+     <p id="resultat-recherche"></p>
+ 
+     <div class="carrousel">
+-      <div class="fleche gauche" onclick="carrouselPrecedent()">‹</div>
++      <button type="button" class="fleche gauche" aria-label="Actualité précédente" onclick="carrouselPrecedent()">‹</button>
+       <div id="carrousel-contenu"></div>
+-      <div class="fleche droite" onclick="carrouselSuivant()">›</div>
++      <button type="button" class="fleche droite" aria-label="Actualité suivante" onclick="carrouselSuivant()">›</button>
+     </div>
+ 
+     <div id="actualites"></div>
+diff --git a/inscription.html b/inscription.html
+index feb8912..51fcbe4 100644
+--- a/inscription.html
++++ b/inscription.html
+@@ -30,9 +30,12 @@
+     <form id="form-inscription">
+       <fieldset>
+         <legend>L'adhérent</legend>
+-        <input type="text" name="nom" placeholder="Nom" class="obligatoire">
+-        <input type="text" name="prenom" placeholder="Prénom" class="obligatoire">
+-        <input type="text" name="naissance" placeholder="Date de naissance (JJ/MM/AAAA)" class="obligatoire">
++        <label for="nom">Nom</label>
++        <input type="text" id="nom" name="nom" placeholder="Nom" class="obligatoire" autocomplete="family-name">
++        <label for="prenom">Prénom</label>
++        <input type="text" id="prenom" name="prenom" placeholder="Prénom" class="obligatoire" autocomplete="given-name">
++        <label for="naissance">Date de naissance (JJ/MM/AAAA)</label>
++        <input type="text" id="naissance" name="naissance" placeholder="Date de naissance (JJ/MM/AAAA)" class="obligatoire" autocomplete="bday">
+         <label for="section">Section</label>
+         <select id="section" name="section">
+           <option>Basket</option>
+@@ -44,9 +47,12 @@
+ 
+       <fieldset>
+         <legend>Contact</legend>
+-        <input type="email" name="email" placeholder="E-mail" class="obligatoire">
+-        <input type="tel" name="telephone" placeholder="Téléphone">
+-        <input type="text" name="adresse" placeholder="Adresse postale">
++        <label for="email">E-mail</label>
++        <input type="email" id="email" name="email" placeholder="E-mail" class="obligatoire" autocomplete="email">
++        <label for="telephone">Téléphone</label>
++        <input type="tel" id="telephone" name="telephone" placeholder="Téléphone" autocomplete="tel">
++        <label for="adresse">Adresse postale</label>
++        <input type="text" id="adresse" name="adresse" placeholder="Adresse postale" autocomplete="street-address">
+       </fieldset>
+ 
+       <fieldset>
+diff --git a/js/config.js b/js/config.js
+index 93b3af5..0119f3c 100644
+--- a/js/config.js
++++ b/js/config.js
+@@ -2,9 +2,8 @@
+ var CONFIG = {
+   apiUrl: "http://api.club-tilleuls.example",
+   googleMapsKey: "AIzaSyB7c2Wq9Kd0Lm4Np8Rt1Xv6Yz3Hj5Fg2Ds",
+-  brevoApiKey: "xkeysib-4f1c8e2a9b7d6035e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f-Qm7Tz2Lp9Vx4Rk8N",
+   analyticsId: "G-7Q2LMB4KZP",
+-  rafraichissementScores: 2000,
++  rafraichissementScores: 30000,
+   categories: ["basket", "handball", "volley", "badminton", "vie-du-club"],
+   motDePasseBenevoles: "Tilleuls93!",
+ };
+diff --git a/js/main.js b/js/main.js
+index b9e5c1b..9795ddd 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -6,7 +6,8 @@ var actualites = [];
+ var indexCarrousel = 0;
+ 
+ function basculerMenu() {
+-  document.getElementById("menu").classList.toggle("ouvert");
++  var ouvert = document.getElementById("menu").classList.toggle("ouvert");
++  document.querySelector(".burger").setAttribute("aria-expanded", ouvert);
+ }
+ 
+ function formaterDate(dateIso) {
+@@ -24,8 +25,11 @@ function afficherRecherche() {
+   var trouvees = _.filter(actualites, function (a) {
+     return a.titre.toLowerCase().indexOf(q.toLowerCase()) !== -1;
+   });
+-  document.getElementById("resultat-recherche").innerHTML =
+-    trouvees.length + " résultat(s) pour <strong>" + q + "</strong>";
++  var terme = document.createElement("strong");
++  terme.textContent = q;
++  document.getElementById("resultat-recherche").replaceChildren(
++    trouvees.length + " résultat(s) pour ", terme
++  );
+ }
+ 
+ // Actualités : une requête par catégorie
+@@ -64,10 +68,12 @@ function afficherActualites() {
+ function afficherCarrousel() {
+   var a = actualites[indexCarrousel];
+   if (!a) return;
+-  $("#carrousel-contenu").html(
+-    '<img src="' + a.image + '" alt="">' +
+-    "<p>" + a.titre + " — " + formaterDate(a.date) + "</p>"
+-  );
++  var image = document.createElement("img");
++  image.src = a.image;
++  image.alt = "";
++  var legende = document.createElement("p");
++  legende.textContent = a.titre + " — " + formaterDate(a.date);
++  document.getElementById("carrousel-contenu").replaceChildren(image, legende);
+ }
+ 
+ function carrouselPrecedent() {
+@@ -100,6 +106,15 @@ window.addEventListener("scroll", function () {
+   });
+ });
+ 
++// Pas de requêtes tant que l'onglet est masqué
++var minuterieScores;
++function suivreScores() {
++  clearInterval(minuterieScores);
++  if (document.hidden) return;
++  rafraichirScores();
++  minuterieScores = setInterval(rafraichirScores, CONFIG.rafraichissementScores);
++}
++
+ chargerActualites();
+-rafraichirScores();
+-setInterval(rafraichirScores, CONFIG.rafraichissementScores);
++document.addEventListener("visibilitychange", suivreScores);
++suivreScores();

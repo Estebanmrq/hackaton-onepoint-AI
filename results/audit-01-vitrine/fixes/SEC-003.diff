@@ -1,0 +1,18 @@
+diff --git a/js/main.js b/js/main.js
+index 69c522f..e7771aa 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -25,8 +25,11 @@ function afficherRecherche() {
+   var trouvees = _.filter(actualites, function (a) {
+     return a.titre.toLowerCase().indexOf(q.toLowerCase()) !== -1;
+   });
+-  document.getElementById("resultat-recherche").innerHTML =
+-    trouvees.length + " résultat(s) pour <strong>" + q + "</strong>";
++  var terme = document.createElement("strong");
++  terme.textContent = q;
++  document.getElementById("resultat-recherche").replaceChildren(
++    trouvees.length + " résultat(s) pour ", terme
++  );
+ }
+ 
+ // Actualités : une requête par catégorie

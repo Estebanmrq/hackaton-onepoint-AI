@@ -5,7 +5,7 @@
 | Cible | `projets/audit-01-vitrine` (git@github.com:Estebanmrq/hackaton-onepoint-AI.git @ 8b5e0f4) |
 | Scan | 2026-12-04T13:48:21Z |
 | Agent / modèle | Antigravity (Gemini 4 Carbon) |
-| Rapport généré | 2026-12-04T14:01:34Z |
+| Rapport généré | 2026-12-04T14:10:25Z |
 | Findings retenus | **42** |
 
 ## Résumé exécutif
@@ -47,6 +47,23 @@
 | 8 | 🟠 high | Sécurité | [SEC-005](#sec-005) | Transmission en clair (HTTP) des données personnelles et de santé, et absence de HTTPS dans Nginx | `js/config.js:3` | llm | likely |
 | 9 | 🟠 high | Sécurité | [SEC-006](#sec-006) | Clé API Google Maps codée en dur en deux endroits du code client | `js/config.js:4` | llm | likely |
 | 10 | 🟠 high | Accessibilité | [A11Y-002](#a11y-002) | Six champs de saisie dépourvus d'étiquette &lt;label> dans le formulaire d'inscription | `inscription.html:33` | llm | likely |
+
+## Correctifs proposés
+
+**6 correctifs proposés** : 0 vérifiés par un outil, 0 toujours signalés, 6 non vérifiés automatiquement.
+Ils ont été écrits par l'agent `fixer` sur une **copie** du projet (`.fixes/audit-01-vitrine`, branche `fix/audit-01-vitrine`, un commit par finding). **Le code de `projets/audit-01-vitrine` n'est pas modifié.**
+Pour appliquer un correctif : `git apply --directory=projets/audit-01-vitrine results/audit-01-vitrine/fixes/<ID>.diff` (ou `all.patch` pour tous).
+
+| Finding | Gravité | Correctif | Vérification | Fichiers | Diff |
+|---|---|---|---|---|---|
+| SEC-002 | critical | retire la clé API Brevo de la configuration publique (`7a412d4`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `js/config.js` (+0/−1) | [SEC-002.diff](fixes/SEC-002.diff) |
+| A11Y-001 | critical | remplace les div cliquables par des boutons accessibles au clavier (`a44bedf`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `css/style.css` (+4/−0), `index.html` (+3/−3), `js/main.js` (+2/−1) | [A11Y-001.diff](fixes/A11Y-001.diff) |
+| SEC-003 | high | affiche le terme recherché avec textContent au lieu de innerHTML (`609c8dc`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `js/main.js` (+5/−2) | [SEC-003.diff](fixes/SEC-003.diff) |
+| SEC-004 | high | construit le carrousel avec le DOM au lieu de jQuery .html() (`9b49914`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `js/main.js` (+6/−4) | [SEC-004.diff](fixes/SEC-004.diff) |
+| GREEN-005 | high | espace le polling des scores à 30 s et le suspend en arrière-plan (`6082d02`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `js/config.js` (+1/−1), `js/main.js` (+11/−2) | [GREEN-005.diff](fixes/GREEN-005.diff) |
+| A11Y-002 | high | associe une étiquette à chaque champ du formulaire d'inscription (`341394a`) | ⚪ non vérifié (à relire) : pas de vérification automatique (source llm, code non exécuté) : correctif à relire | `inscription.html` (+12/−6) | [A11Y-002.diff](fixes/A11Y-002.diff) |
+
+Détail et diffs : [`fixes/FIXES.md`](fixes/FIXES.md).
 
 ## Détail par axe
 
@@ -98,6 +115,8 @@ Ce fichier est inclus publiquement par index.html:96, inscription.html:70 et adm
 
 **Références** : CWE-798, CWE-200, OWASP A05:2021, OWASP A07:2021
 
+**Correctif proposé** : retire la clé API Brevo de la configuration publique · [diff](fixes/SEC-002.diff) · ⚪ non vérifié (à relire)
+
 <a id="sec-003"></a>
 
 #### 🟠 SEC-003 : XSS DOM-based via innerHTML sur le paramètre d'URL de recherche q
@@ -122,6 +141,8 @@ Appelé au chargement des actualités (js/main.js:44), ce code injecte la valeur
 
 **Références** : CWE-79, OWASP A03:2021
 
+**Correctif proposé** : affiche le terme recherché avec textContent au lieu de innerHTML · [diff](fixes/SEC-003.diff) · ⚪ non vérifié (à relire)
+
 <a id="sec-004"></a>
 
 #### 🟠 SEC-004 : XSS via jQuery .html() dans le carrousel à partir des champs image et titre de l'API
@@ -144,6 +165,8 @@ Contrairement à afficherActualites() (lignes 52-60, qui utilise textContent), a
 **Remédiation** : Construire les éléments avec document.createElement("img") (en vérifiant que a.image est une URL https: ou un chemin relatif autorisé) et document.createElement("p") alimenté via textContent, puis remplacer le contenu de #carrousel-contenu avec replaceChildren(img, p).
 
 **Références** : CWE-79, OWASP A03:2021
+
+**Correctif proposé** : construit le carrousel avec le DOM au lieu de jQuery .html() · [diff](fixes/SEC-004.diff) · ⚪ non vérifié (à relire)
 
 <a id="sec-005"></a>
 
@@ -388,6 +411,8 @@ Mettre à jour aria-expanded="true"/"false" dans basculerMenu().
 
 **Références** : WCAG 2.2 — 2.1.1 Clavier (A), WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A), RGAA 4.1 — 7.1, RGAA 4.1 — 7.3
 
+**Correctif proposé** : remplace les div cliquables par des boutons accessibles au clavier · [diff](fixes/A11Y-001.diff) · ⚪ non vérifié (à relire)
+
 <a id="a11y-002"></a>
 
 #### 🟠 A11Y-002 : Six champs de saisie dépourvus d'étiquette &lt;label> dans le formulaire d'inscription
@@ -414,6 +439,8 @@ Autres occurrences dans inscription.html (aucun <label>, id ni aria-label ; seul
 Appliquer le même patron aux champs prenom, naissance (« Date de naissance (JJ/MM/AAAA) »), email, telephone et adresse.
 
 **Références** : WCAG 2.2 — 1.3.1 Info et relations (A), WCAG 2.2 — 3.3.2 Étiquettes ou instructions (A), WCAG 2.2 — 4.1.2 Nom, rôle et valeur (A), RGAA 4.1 — 11.1
+
+**Correctif proposé** : associe une étiquette à chaque champ du formulaire d'inscription · [diff](fixes/A11Y-002.diff) · ⚪ non vérifié (à relire)
 
 <a id="a11y-003"></a>
 
@@ -846,6 +873,8 @@ Déclenche 30 requêtes/minute (1 800/heure par onglet) en continu, même lorsqu
 
 **Références** : RGESN (référentiel général d'écoconception de services numériques) — Frontend : éviter le polling fréquent et suspendre les traitements en arrière-plan, https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API
 
+**Correctif proposé** : espace le polling des scores à 30 s et le suspend en arrière-plan · [diff](fixes/GREEN-005.diff) · ⚪ non vérifié (à relire)
+
 <a id="green-006"></a>
 
 #### 🟠 GREEN-006 : Cache HTTP interdit sur les images (no-store) et compression gzip désactivée dans Nginx
@@ -1012,7 +1041,7 @@ index.html:97 : <script src="js/ancien-carrousel.js"></script> charge js/ancien-
 
 1. **Scanners déterministes** (`scripts/scan.sh`) : Trivy, Semgrep, OSV-Scanner, API OSV (package.json sans lockfile), inventaires a11y et green → [`raw/audit-01-vitrine/`](../../raw/audit-01-vitrine/).
 2. **Sous-agents LLM** (`.claude/agents/`) : trient les sorties d'outils, éliminent les faux positifs, vérifient l'exploitabilité dans le code et complètent par une lecture ciblée → `results/audit-01-vitrine/<axe>.json`.
-3. **Validation et fusion** (`scripts/report.py`) : schéma (contrôle minimal (jsonschema absent)), fichier et ligne cités vérifiés dans la cible, findings invalides écartés → ce rapport.
+3. **Validation et fusion** (`scripts/report.py`) : schéma (jsonschema), fichier et ligne cités vérifiés dans la cible, findings invalides écartés → ce rapport.
 
 **Confiance** : `confirmed` = signalé par un outil et vérifié ; `likely` = très probable ; `possible` = à vérifier. Un finding issu uniquement de la lecture du code (`source: llm`) ne dépasse jamais `likely`.
 Périmètre exclu : .git, node_modules, vendor, bower_components, test, tests, __tests__, spec, e2e, cypress, coverage, .venv, venv, __pycache__, devDependencies (sauf justification).

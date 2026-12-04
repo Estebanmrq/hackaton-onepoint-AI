@@ -1,0 +1,25 @@
+{
+  "id": "20261204-150922-audit-01-vitrine-fix",
+  "kind": "fix",
+  "project": "projets/audit-01-vitrine",
+  "audit": "audit-01-vitrine",
+  "model": "sonnet",
+  "replay": false,
+  "started_at": "2026-12-04T14:09:22Z",
+  "status": "done",
+  "based_on_scanned_at": "2026-12-04T13:48:21Z",
+  "exit_code": 0,
+  "ended_at": "2026-12-04T14:10:41.827Z",
+  "cost_usd": 0.4013776,
+  "model_id": "claude-sonnet-5-5",
+  "permission_denials": 3,
+  "agents": {
+    "fixer": "completed"
+  },
+  "fixes": {
+    "verified": 0,
+    "not_fixed": 0,
+    "untested": 6,
+    "total": 6
+  }
+}

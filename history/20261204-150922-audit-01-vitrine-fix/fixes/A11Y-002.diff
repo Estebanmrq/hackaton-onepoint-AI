@@ -1,0 +1,36 @@
+diff --git a/inscription.html b/inscription.html
+index feb8912..51fcbe4 100644
+--- a/inscription.html
++++ b/inscription.html
+@@ -30,9 +30,12 @@
+     <form id="form-inscription">
+       <fieldset>
+         <legend>L'adhérent</legend>
+-        <input type="text" name="nom" placeholder="Nom" class="obligatoire">
+-        <input type="text" name="prenom" placeholder="Prénom" class="obligatoire">
+-        <input type="text" name="naissance" placeholder="Date de naissance (JJ/MM/AAAA)" class="obligatoire">
++        <label for="nom">Nom</label>
++        <input type="text" id="nom" name="nom" placeholder="Nom" class="obligatoire" autocomplete="family-name">
++        <label for="prenom">Prénom</label>
++        <input type="text" id="prenom" name="prenom" placeholder="Prénom" class="obligatoire" autocomplete="given-name">
++        <label for="naissance">Date de naissance (JJ/MM/AAAA)</label>
++        <input type="text" id="naissance" name="naissance" placeholder="Date de naissance (JJ/MM/AAAA)" class="obligatoire" autocomplete="bday">
+         <label for="section">Section</label>
+         <select id="section" name="section">
+           <option>Basket</option>
+@@ -44,9 +47,12 @@
+ 
+       <fieldset>
+         <legend>Contact</legend>
+-        <input type="email" name="email" placeholder="E-mail" class="obligatoire">
+-        <input type="tel" name="telephone" placeholder="Téléphone">
+-        <input type="text" name="adresse" placeholder="Adresse postale">
++        <label for="email">E-mail</label>
++        <input type="email" id="email" name="email" placeholder="E-mail" class="obligatoire" autocomplete="email">
++        <label for="telephone">Téléphone</label>
++        <input type="tel" id="telephone" name="telephone" placeholder="Téléphone" autocomplete="tel">
++        <label for="adresse">Adresse postale</label>
++        <input type="text" id="adresse" name="adresse" placeholder="Adresse postale" autocomplete="street-address">
+       </fieldset>
+ 
+       <fieldset>

@@ -1,0 +1,159 @@
+{
+  "audit": "audit-01-vitrine",
+  "project": "projets/audit-01-vitrine",
+  "workdir": ".fixes/audit-01-vitrine",
+  "branch": "fix/audit-01-vitrine",
+  "base_commit": "88d863b",
+  "created_at": "2026-12-04T14:09:26Z",
+  "model": "Claude Sonnet",
+  "fixes": [
+    {
+      "finding_id": "SEC-002",
+      "axe": "security",
+      "severity": "critical",
+      "title": "Clé API serveur Brevo exposée en clair dans la configuration JavaScript publique",
+      "source": "llm",
+      "message": "retire la clé API Brevo de la configuration publique",
+      "commit": "7a412d4",
+      "committed_at": "2026-12-04T14:09:55Z",
+      "files": [
+        {
+          "file": "js/config.js",
+          "added": 0,
+          "removed": 1
+        }
+      ],
+      "diff": "SEC-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-001",
+      "axe": "a11y",
+      "severity": "critical",
+      "title": "Contrôles interactifs (<div> avec onclick) inaccessibles au clavier et aux lecteurs d'écran",
+      "source": "llm",
+      "message": "remplace les div cliquables par des boutons accessibles au clavier",
+      "commit": "a44bedf",
+      "committed_at": "2026-12-04T14:10:03Z",
+      "files": [
+        {
+          "file": "css/style.css",
+          "added": 4,
+          "removed": 0
+        },
+        {
+          "file": "index.html",
+          "added": 3,
+          "removed": 3
+        },
+        {
+          "file": "js/main.js",
+          "added": 2,
+          "removed": 1
+        }
+      ],
+      "diff": "A11Y-001.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-003",
+      "axe": "security",
+      "severity": "high",
+      "title": "XSS DOM-based via innerHTML sur le paramètre d'URL de recherche q",
+      "source": "llm",
+      "message": "affiche le terme recherché avec textContent au lieu de innerHTML",
+      "commit": "609c8dc",
+      "committed_at": "2026-12-04T14:10:07Z",
+      "files": [
+        {
+          "file": "js/main.js",
+          "added": 5,
+          "removed": 2
+        }
+      ],
+      "diff": "SEC-003.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "SEC-004",
+      "axe": "security",
+      "severity": "high",
+      "title": "XSS via jQuery .html() dans le carrousel à partir des champs image et titre de l'API",
+      "source": "llm",
+      "message": "construit le carrousel avec le DOM au lieu de jQuery .html()",
+      "commit": "9b49914",
+      "committed_at": "2026-12-04T14:10:10Z",
+      "files": [
+        {
+          "file": "js/main.js",
+          "added": 6,
+          "removed": 4
+        }
+      ],
+      "diff": "SEC-004.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "GREEN-005",
+      "axe": "green",
+      "severity": "high",
+      "title": "Polling HTTP toutes les 2 secondes sur /scores/direct sans arrêt en arrière-plan",
+      "source": "llm",
+      "message": "espace le polling des scores à 30 s et le suspend en arrière-plan",
+      "commit": "6082d02",
+      "committed_at": "2026-12-04T14:10:15Z",
+      "files": [
+        {
+          "file": "js/config.js",
+          "added": 1,
+          "removed": 1
+        },
+        {
+          "file": "js/main.js",
+          "added": 11,
+          "removed": 2
+        }
+      ],
+      "diff": "GREEN-005.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    },
+    {
+      "finding_id": "A11Y-002",
+      "axe": "a11y",
+      "severity": "high",
+      "title": "Six champs de saisie dépourvus d'étiquette <label> dans le formulaire d'inscription",
+      "source": "llm",
+      "message": "associe une étiquette à chaque champ du formulaire d'inscription",
+      "commit": "341394a",
+      "committed_at": "2026-12-04T14:10:21Z",
+      "files": [
+        {
+          "file": "inscription.html",
+          "added": 12,
+          "removed": 6
+        }
+      ],
+      "diff": "A11Y-002.diff",
+      "verification": {
+        "status": "untested",
+        "detail": "pas de vérification automatique (source llm, code non exécuté) : correctif à relire"
+      }
+    }
+  ],
+  "finalized_at": "2026-12-04T14:10:25Z"
+}

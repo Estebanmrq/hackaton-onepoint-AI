@@ -1,0 +1,21 @@
+diff --git a/js/main.js b/js/main.js
+index e7771aa..3d201ab 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -68,10 +68,12 @@ function afficherActualites() {
+ function afficherCarrousel() {
+   var a = actualites[indexCarrousel];
+   if (!a) return;
+-  $("#carrousel-contenu").html(
+-    '<img src="' + a.image + '" alt="">' +
+-    "<p>" + a.titre + " — " + formaterDate(a.date) + "</p>"
+-  );
++  var image = document.createElement("img");
++  image.src = a.image;
++  image.alt = "";
++  var legende = document.createElement("p");
++  legende.textContent = a.titre + " — " + formaterDate(a.date);
++  document.getElementById("carrousel-contenu").replaceChildren(image, legende);
+ }
+ 
+ function carrouselPrecedent() {

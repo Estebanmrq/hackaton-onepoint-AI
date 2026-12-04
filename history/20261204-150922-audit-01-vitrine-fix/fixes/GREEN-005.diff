@@ -1,0 +1,35 @@
+diff --git a/js/config.js b/js/config.js
+index 963ef7d..0119f3c 100644
+--- a/js/config.js
++++ b/js/config.js
+@@ -3,7 +3,7 @@ var CONFIG = {
+   apiUrl: "http://api.club-tilleuls.example",
+   googleMapsKey: "AIzaSyB7c2Wq9Kd0Lm4Np8Rt1Xv6Yz3Hj5Fg2Ds",
+   analyticsId: "G-7Q2LMB4KZP",
+-  rafraichissementScores: 2000,
++  rafraichissementScores: 30000,
+   categories: ["basket", "handball", "volley", "badminton", "vie-du-club"],
+   motDePasseBenevoles: "Tilleuls93!",
+ };
+diff --git a/js/main.js b/js/main.js
+index 3d201ab..9795ddd 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -106,6 +106,15 @@ window.addEventListener("scroll", function () {
+   });
+ });
+ 
++// Pas de requêtes tant que l'onglet est masqué
++var minuterieScores;
++function suivreScores() {
++  clearInterval(minuterieScores);
++  if (document.hidden) return;
++  rafraichirScores();
++  minuterieScores = setInterval(rafraichirScores, CONFIG.rafraichissementScores);
++}
++
+ chargerActualites();
+-rafraichirScores();
+-setInterval(rafraichirScores, CONFIG.rafraichissementScores);
++document.addEventListener("visibilitychange", suivreScores);
++suivreScores();
