@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent d'audit</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef1f5; --text: #1f2933; --muted: #52606d;
+    --border: #d9e2ec; --accent: #1d4ed8; --on-accent: #ffffff; --ok: #15803d; --err: #b91c1c;
+    --critical: #b91c1c; --high: #c2410c; --medium: #a16207; --low: #1d4ed8; --info: #4b5563;
+    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1419; --surface: #182028; --surface-2: #1f2933; --text: #e6edf3; --muted: #9aa7b4;
+      --border: #2b3642; --accent: #60a5fa; --on-accent: #0f1419; --ok: #4ade80; --err: #fca5a5;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 6px 10px; z-index: 10; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
+           padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 18px; margin: 0; } header h1 a { color: inherit; text-decoration: none; }
+  header nav a { margin-right: 14px; }
+  #status { font-size: 14px; color: var(--muted); }
+  #status.running { color: var(--text); font-weight: 600; }
+  .layout { display: grid; grid-template-columns: 290px 1fr; min-height: calc(100vh - 58px); }
+  aside { border-right: 1px solid var(--border); padding: 16px; background: var(--surface); }
+  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 8px 0; }
+  .plist { list-style: none; margin: 0 0 16px; padding: 0; }
+  .plist a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
+  .plist a:hover { background: var(--surface-2); }
+  .plist a[aria-current="page"] { background: var(--surface-2); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+  .plist small { display: block; color: var(--muted); }
+  main { padding: 20px 24px; max-width: 1150px; width: 100%; }
+  h2 { font-size: 22px; margin: 0 0 4px; } h3 { font-size: 17px; margin: 24px 0 10px; }
+  .muted { color: var(--muted); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .grid .card h3 { margin: 0 0 4px; font-size: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .sev { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12.5px; font-weight: 600; color: #fff; white-space: nowrap; }
+  .sev.critical { background: var(--critical); } .sev.high { background: var(--high); } .sev.medium { background: var(--medium); }
+  .sev.low { background: var(--low); } .sev.info { background: var(--info); }
+  .tag { display: inline-block; border: 1px solid var(--border); border-radius: 6px; padding: 0 7px; font-size: 12.5px; color: var(--muted); }
+  button, select { font: inherit; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 12px; }
+  button { cursor: pointer; } button:disabled { opacity: .55; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+  button.danger { color: var(--err); border-color: var(--err); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-wrap { overflow-x: auto; }
+  .summary { line-height: 1.6; } .summary p { margin: 0 0 10px; }
+  code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
+  details.finding { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); margin: 8px 0; }
+  details.finding > summary { cursor: pointer; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+  details.finding > div { padding: 0 12px 12px; }
+  .loc { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  pre { font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); padding: 10px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .filters [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .phases { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+  .phases li { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface); }
+  .st { font-weight: 700; } .st.done { color: var(--ok); } .st.failed { color: var(--err); } .st.running { color: var(--accent); }
+  .agents { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 10px; }
+  .log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 13.5px; }
+  .log li { display: grid; grid-template-columns: 64px 110px 1fr; gap: 8px; padding: 5px 10px; border-bottom: 1px solid var(--border); }
+  .log li.error { color: var(--err); } .log li.text { background: var(--surface-2); }
+  .log time { font-family: var(--mono); color: var(--muted); }
+  .notice { border-left: 4px solid var(--accent); background: var(--surface); padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
+  .notice.warn { border-left-color: var(--high); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--border); }
+    main { padding: 16px; } .log li { grid-template-columns: 56px 1fr; } .log li .who { display: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .pulse { animation: pulse 1.6s ease-in-out infinite; } }
+  @keyframes pulse { 50% { opacity: .45; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header>
+  <h1><a href="#/">Agent d'audit : sécurité · accessibilité · green IT</a></h1>
+  <nav aria-label="Navigation principale"><a href="#/">Projets</a><a href="#/history">Historique des audits</a></nav>
+  <p id="status" role="status" aria-live="polite">Chargement…</p>
+</header>
+<div class="layout">
+  <aside aria-label="Projets">
+    <h2 id="plist-projets">projets/</h2><ul class="plist" id="list-projets" aria-labelledby="plist-projets"></ul>
+    <h2 id="plist-target">target/ (clones externes)</h2><ul class="plist" id="list-target" aria-labelledby="plist-target"></ul>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<script>
+"use strict";
+const SEVS = ["critical", "high", "medium", "low", "info"];
+const SUBJECT = { critical: "critique", high: "majeure", medium: "majeure", low: "mineure", info: "mineure" };
+const AXES = { security: "Sécurité", a11y: "Accessibilité", green: "Green IT" };
+const WHO = { orchestrateur: "Orchestrateur", ...AXES };
+const PHASES = { scan: "Scanners (Trivy, Semgrep, OSV, inventaires)", agents: "Sous-agents en parallèle", report: "Validation et rapport", summary: "Résumé exécutif" };
+const ST = { todo: ["○", "à venir"], running: ["◐", "en cours"], done: ["✓", "terminé"], failed: ["✕", "échec"], completed: ["✓", "terminé"] };
+const RUN_ST = { running: "En cours", done: "Terminé", failed: "Échec", cancelled: "Arrêté", interrupted: "Interrompu" };
+
+let state = { projects: [], running: null, models: {}, replay: false };
+let pollTimer = null, lastRunStatus = null;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+function fmtDate(iso) { return iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "–"; }
+function fmtTime(iso) { return iso ? new Date(iso).toLocaleTimeString("fr-FR") : ""; }
+function fmtDur(a, b) {
+  if (!a) return "–";
+  const s = Math.max(0, Math.round(((b ? new Date(b) : new Date()) - new Date(a)) / 1000));
+  return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`;
+}
+function fmtCost(c) { return typeof c === "number" ? `≈ ${c.toFixed(2)} $` : "–"; }
+function md(src) {
+  let html = "", list = null;
+  const close = () => { if (list) { html += `</${list}>`; list = null; } };
+  const inline = (s) => s.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[\s(])_([^_]+)_(?=[\s).,;:]|$)/g, "$1<em>$2</em>");
+  for (const l of esc(src).split("\n")) {
+    let m;
+    if ((m = l.match(/^\s*[-*] (.*)/))) { if (list !== "ul") { close(); html += "<ul>"; list = "ul"; } html += `<li>${inline(m[1])}</li>`; }
+    else if ((m = l.match(/^\s*\d+\. (.*)/))) { if (list !== "ol") { close(); html += "<ol>"; list = "ol"; } html += `<li>${inline(m[1])}</li>`; }
+    else { close(); if (l.trim()) html += `<p>${inline(l)}</p>`; }
+  }
+  close();
+  return html;
+}
+const inl = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+const sevChip = (s, n) => `<span class="sev ${s}">${n !== undefined ? `${n} ` : ""}${s}<span class="sr"> (${SUBJECT[s]})</span></span>`;
+function countChips(counts) {
+  if (!counts) return `<span class="muted">Jamais audité</span>`;
+  const chips = SEVS.filter((s) => counts[s]).map((s) => sevChip(s, counts[s]));
+  return chips.length ? chips.join("") : `<span class="muted">Aucun finding</span>`;
+}
+
+// ------------------------------------------------------------------ état global & suivi en direct
+async function loadState() {
+  state = await api("/api/state");
+  renderSidebar();
+  renderStatus();
+  managePolling();
+}
+function renderStatus() {
+  const el = $("#status"), r = state.running;
+  if (!r) { el.className = ""; el.textContent = state.replay ? "Mode rejeu (aucun appel à claude) · aucun audit en cours" : "Aucun audit en cours"; return; }
+  el.className = "running";
+  el.innerHTML = `<span class="pulse" aria-hidden="true">●</span> Audit en cours : <a href="#/run/${encodeURIComponent(r.id)}">${esc(r.project)}</a> · ${esc(r.model || "")} · ${fmtDur(r.started_at)}`;
+}
+function renderSidebar() {
+  for (const base of ["projets", "target"]) {
+    const items = state.projects.filter((p) => p.path.startsWith(base + "/"));
+    $(`#list-${base}`).innerHTML = items.length ? items.map((p) => {
+      const running = state.running && state.running.project === p.path;
+      return `<li><a href="#/p/${encodeURIComponent(p.path)}" data-path="${esc(p.path)}">${esc(p.name)}
+        <small>${running ? "⏳ audit en cours" : p.last ? `${p.last.total} findings · ${fmtDate(p.last.scanned_at)}` : "jamais audité"}</small></a></li>`;
+    }).join("") : `<li class="muted">Aucun dossier</li>`;
+  }
+  markCurrent();
+}
+function markCurrent() {
+  const m = location.hash.match(/^#\/p\/(.+)/), cur = m ? decodeURIComponent(m[1]) : null;
+  document.querySelectorAll(".plist a").forEach((a) => {
+    if (a.dataset.path === cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+}
+function managePolling() {
+  const need = state.running && document.visibilityState === "visible";
+  if (need && !pollTimer) pollTimer = setInterval(poll, 3000);
+  if (!need && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+async function poll() {
+  if (!state.running) return managePolling();
+  const id = state.running.id;
+  try {
+    const run = await api(`/api/runs/${encodeURIComponent(id)}`);
+    state.running = run.meta.status === "running" ? run.meta : null;
+    renderStatus();
+    const live = document.getElementById("live");
+    if (live && live.dataset.id === id) renderRunInto(live, run);
+    if (run.meta.status !== "running") { await loadState(); route(); }
+  } catch (e) { /* serveur momentanément indisponible : on réessaie au prochain tour */ }
+}
+document.addEventListener("visibilitychange", () => { managePolling(); if (document.visibilityState === "visible" && state.running) poll(); });
+
+// ------------------------------------------------------------------ vues
+async function route() {
+  markCurrent();
+  const h = location.hash;
+  let m;
+  try {
+    if ((m = h.match(/^#\/p\/(.+)/))) return await showProject(decodeURIComponent(m[1]));
+    if ((m = h.match(/^#\/run\/(.+)/))) return await showRun(decodeURIComponent(m[1]));
+    if (h === "#/history") return await showHistory();
+    showOverview();
+  } catch (e) {
+    $("#main").innerHTML = `<div class="notice warn" role="alert">Erreur : ${esc(e.message)}</div>`;
+  }
+}
+function setMain(html, title) { $("#main").innerHTML = html; document.title = `${title} · Agent d'audit`; }
+
+function showOverview() {
+  const cards = state.projects.map((p) => `
+    <article class="card">
+      <h3><a href="#/p/${encodeURIComponent(p.path)}">${esc(p.name)}</a></h3>
+      <p class="muted" style="margin:0">${esc(p.description || p.path)}</p>
+      <div class="chips">${countChips(p.last && p.last.counts)}</div>
+      <p class="muted" style="margin:0;font-size:13px">${p.stats.files} fichiers · ${p.stats.size_kb} Ko · ${esc(p.stats.top_ext.join(", "))}
+        ${p.last ? `<br>Dernier audit : ${fmtDate(p.last.scanned_at)}` : ""}</p>
+    </article>`).join("");
+  setMain(`<h2>Projets</h2>
+    <p class="muted">Chaque dossier de <code>projets/</code> (et de <code>target/</code>) peut être audité. Ouvre un projet pour voir son dernier rapport, lancer un audit ou suivre un audit en direct.</p>
+    <div class="grid">${cards}</div>`, "Projets");
+}
+
+async function showProject(path) {
+  const p = await api(`/api/projects/${encodeURIComponent(path)}`);
+  const busy = !!state.running, mine = busy && state.running.project === p.path;
+  const models = Object.entries(state.models).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  const last = p.last;
+  let html = `<h2>${esc(p.name)}</h2>
+    <p class="muted" style="margin:0">${esc(p.description)}</p>
+    <p class="row muted" style="font-size:14px"><code>${esc(p.path)}</code><span>${p.stats.files} fichiers · ${p.stats.size_kb} Ko</span>
+      <span>${esc(p.stats.top_ext.join(", "))}</span>${p.committed ? "" : `<span class="tag">non commité</span>`}</p>
+    <div class="card row" style="margin:14px 0">
+      <label for="model">Modèle</label><select id="model">${models}</select>
+      <button class="primary" id="launch" ${busy ? "disabled" : ""}>Lancer l'audit</button>
+      <span class="muted" style="font-size:13.5px">${busy ? (mine ? "Un audit de ce projet est en cours." : `Un audit est déjà en cours (${esc(state.running.project)}) : un seul à la fois.`)
+        : state.replay ? "Mode rejeu : simule un audit sans appeler claude." : "Lance <code>claude -p \"/audit " + esc(p.path) + "\"</code> : consomme du quota."}</span>
+    </div>`;
+  if (mine) html += `<section aria-labelledby="live-title"><h3 id="live-title">Audit en cours</h3><div id="live" data-id="${esc(state.running.id)}"><p class="muted">Chargement…</p></div></section>`;
+  html += last ? renderLastAudit(p, last) : `<div class="notice">Ce projet n'a jamais été audité.</div>`;
+  html += `<h3>Historique des audits de ce projet</h3>${runsTable(p.runs, false)}`;
+  setMain(html, p.name);
+  $("#launch").addEventListener("click", () => launch(p.path));
+  if (mine) poll();
+  bindFindingFilters(last);
+}
+
+function renderLastAudit(p, last) {
+  const rows = Object.entries(AXES).map(([k, label]) => {
+    const a = last.axes[k];
+    if (!a || a.status !== "ok") return `<tr><th scope="row">${label}</th><td colspan="6" class="muted">non couvert (${esc(a ? a.status : "absent")})</td></tr>`;
+    return `<tr><th scope="row">${label}</th>${SEVS.map((s) => `<td class="num">${a.by_severity[s] || 0}</td>`).join("")}<td class="num"><strong>${a.count}</strong></td></tr>`;
+  }).join("");
+  const tools = Object.entries(last.tools || {}).map(([n, t]) => `<span class="tag">${t.status === "ok" ? "✓" : t.status === "missing" ? "✕" : "!"} ${esc(n)} : ${esc(t.status)}</span>`).join(" ");
+  return `<h3>Dernier audit · ${fmtDate(last.scanned_at)}</h3>
+    <p class="row" style="font-size:14px">${tools} ${last.has_report ? `<a href="/api/report/${encodeURIComponent(last.audit)}" target="_blank" rel="noopener">REPORT.md complet</a>` : ""}</p>
+    ${last.summary_md ? `<section class="card summary" aria-label="Résumé exécutif">${md(last.summary_md)}</section>` : ""}
+    <div class="table-wrap" style="margin-top:14px"><table>
+      <caption class="sr">Findings validés par axe et par gravité</caption>
+      <thead><tr><th scope="col">Axe</th>${SEVS.map((s) => `<th scope="col" class="num">${sevChip(s)}</th>`).join("")}<th scope="col" class="num">Total</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <p class="muted" style="font-size:13px">Échelle du sujet : critical = critique · high et medium = majeure · low et info = mineure. Seuls les findings validés (fichier et ligne vérifiés) sont comptés.</p>
+    <h3 id="findings-title">Findings (${last.total})</h3>
+    <div class="filters" role="group" aria-labelledby="findings-title">
+      <button type="button" data-axe="all" aria-pressed="true">Tous</button>
+      ${Object.entries(AXES).map(([k, l]) => `<button type="button" data-axe="${k}" aria-pressed="false">${l} (${last.axes[k] ? last.axes[k].count : 0})</button>`).join("")}
+      <label for="sevfilter" style="margin-left:8px">Gravité minimale</label>
+      <select id="sevfilter">${SEVS.map((s) => `<option value="${s}" ${s === "info" ? "selected" : ""}>${s}</option>`).join("")}</select>
+    </div>
+    <div id="findings"></div>`;
+}
+
+function bindFindingFilters(last) {
+  if (!last) return;
+  let axe = "all";
+  const draw = () => {
+    const min = SEVS.indexOf($("#sevfilter").value);
+    const items = Object.entries(last.axes).filter(([k]) => axe === "all" || k === axe)
+      .flatMap(([k, a]) => (a.findings || []).map((f) => ({ ...f, axeLabel: AXES[k] })))
+      .filter((f) => SEVS.indexOf(f.severity) <= min)
+      .sort((a, b) => SEVS.indexOf(a.severity) - SEVS.indexOf(b.severity));
+    const notes = axe !== "all" && last.axes[axe] && last.axes[axe].notes ? `<div class="notice"><strong>Périmètre :</strong> ${esc(last.axes[axe].notes)}</div>` : "";
+    $("#findings").innerHTML = notes + (items.length ? items.map((f) => `
+      <details class="finding"><summary>${sevChip(f.severity)} <strong>${esc(f.id)}</strong> ${esc(f.title)}
+        <span class="loc">${esc(f.file)}${f.line ? ":" + f.line : ""}</span>
+        <span class="tag">${esc(f.source)}</span><span class="tag">${esc(f.confidence)}</span></summary>
+        <div><pre>${esc(f.evidence)}</pre><p><strong>Remédiation :</strong> ${esc(f.remediation)}</p>
+        ${f.references.length ? `<p class="muted"><strong>Références :</strong> ${f.references.map(esc).join(" · ")}</p>` : ""}</div></details>`).join("")
+      : `<p class="muted">Aucun finding pour ce filtre.</p>`);
+  };
+  document.querySelectorAll(".filters [data-axe]").forEach((b) => b.addEventListener("click", () => {
+    axe = b.dataset.axe;
+    document.querySelectorAll(".filters [data-axe]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    draw();
+  }));
+  $("#sevfilter").addEventListener("change", draw);
+  draw();
+}
+
+function runsTable(runs, withProject) {
+  if (!runs.length) return `<p class="muted">Aucun audit enregistré.</p>`;
+  return `<div class="table-wrap"><table><thead><tr><th scope="col">Date</th>${withProject ? `<th scope="col">Projet</th>` : ""}<th scope="col">Modèle</th>
+    <th scope="col">Statut</th><th scope="col" class="num">Durée</th><th scope="col" class="num">Coût estimé</th><th scope="col">Findings</th><th scope="col">Détails</th></tr></thead><tbody>
+    ${runs.map((r) => `<tr><td>${fmtDate(r.started_at)}</td>${withProject ? `<td><a href="#/p/${encodeURIComponent(r.project)}">${esc(r.project)}</a></td>` : ""}
+      <td>${esc(r.model || r.model_id || "–")}${r.replay ? " (rejeu)" : ""}</td><td>${esc(RUN_ST[r.status] || r.status)}</td>
+      <td class="num">${r.status === "running" ? fmtDur(r.started_at) : fmtDur(r.started_at, r.ended_at)}</td><td class="num">${fmtCost(r.cost_usd)}</td>
+      <td>${r.counts ? countChips(r.counts) : "–"}</td>
+      <td><a href="#/run/${encodeURIComponent(r.id)}">déroulé</a>${r.counts ? ` · <a href="/api/runs/${encodeURIComponent(r.id)}/report" target="_blank" rel="noopener">rapport</a>` : ""}</td></tr>`).join("")}
+    </tbody></table></div><p class="muted" style="font-size:13px">Coût estimé : équivalent tarif API calculé par Claude Code. Avec un abonnement claude.ai, il est décompté du quota, pas facturé.</p>`;
+}
+
+async function showHistory() {
+  const runs = await api("/api/runs");
+  setMain(`<h2>Historique des audits</h2><p class="muted">Chaque audit lancé depuis cette interface est enregistré dans <code>history/</code>, avec une copie de ses résultats.</p>${runsTable(runs, true)}`, "Historique");
+}
+
+async function showRun(id) {
+  const run = await api(`/api/runs/${encodeURIComponent(id)}`);
+  setMain(`<p><a href="#/p/${encodeURIComponent(run.meta.project)}">← ${esc(run.meta.project)}</a></p>
+    <h2>Audit ${esc(run.meta.project)} · ${fmtDate(run.meta.started_at)}</h2><div id="live" data-id="${esc(id)}"></div>`, "Déroulé de l'audit");
+  renderRunInto($("#live"), run);
+}
+
+function renderRunInto(el, run) {
+  const m = run.meta, running = m.status === "running";
+  const logEl = el.querySelector(".log");
+  const stick = !logEl || logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 40;
+  const phases = Object.entries(PHASES).map(([k, label]) => {
+    const s = run.phases[k] || "todo";
+    return `<li><span class="st ${s}" aria-hidden="true">${ST[s][0]}</span> ${label}<br><span class="muted" style="font-size:13px">${ST[s][1]}</span></li>`;
+  }).join("");
+  const agents = run.agents.length ? run.agents.map((a) => `
+    <div class="card"><div class="row" style="justify-content:space-between"><strong>${esc(WHO[a.type] || a.type)}</strong>
+      <span class="st ${a.state === "completed" ? "done" : a.state}">${(ST[a.state] || ST.running)[0]} ${(ST[a.state] || ["", a.state])[1]}</span></div>
+      <p class="muted" style="margin:4px 0;font-size:13px">${a.calls} actions · ${Math.round((a.tokens || 0) / 1000)}k tokens · ${fmtDur(a.started_at, a.ended_at || (running ? null : m.ended_at))}</p>
+      <p style="margin:0;font-size:13.5px">${inl(a.state === "running" ? a.last : a.summary || a.last)}</p></div>`).join("")
+    : `<p class="muted">Les sous-agents démarrent après les scanners.</p>`;
+  const events = run.events.length ? run.events.map((e) => `<li class="${e.kind}"><time>${fmtTime(e.ts)}</time><span class="who">${esc(WHO[e.who] || e.who)}</span><span>${inl(e.text)}</span></li>`).join("")
+    : `<li><span></span><span></span><span class="muted">${run.meta.imported ? "Journal non disponible." : "En attente des premiers événements…"}</span></li>`;
+  el.innerHTML = `
+    <p class="row" style="font-size:14px"><span><strong>${esc(RUN_ST[m.status] || m.status)}</strong></span>
+      <span>Durée : ${running ? fmtDur(m.started_at) : fmtDur(m.started_at, m.ended_at)}</span>
+      <span>Modèle : ${esc(m.model || run.model || "–")}</span><span>Coût estimé : ${fmtCost(run.cost_usd ?? m.cost_usd)}</span>
+      ${run.denials ? `<span>${run.denials} permission(s) refusée(s)</span>` : ""}
+      ${m.counts ? `<a href="/api/runs/${encodeURIComponent(m.id)}/report" target="_blank" rel="noopener">Rapport de cet audit</a>` : ""}
+      ${running ? `<button class="danger" id="cancel">Arrêter l'audit</button>` : ""}</p>
+    <ol class="phases" aria-label="Étapes">${phases}</ol>
+    <div class="agents">${agents}</div>
+    <h3>Journal</h3><ol class="log" aria-label="Journal de l'audit">${events}</ol>`;
+  const newLog = el.querySelector(".log");
+  if (stick) newLog.scrollTop = newLog.scrollHeight;
+  const c = el.querySelector("#cancel");
+  if (c) c.addEventListener("click", async () => {
+    if (!confirm("Arrêter l'audit en cours ? Les sous-agents seront interrompus.")) return;
+    await api(`/api/runs/${encodeURIComponent(m.id)}/cancel`, { method: "POST" });
+    poll();
+  });
+}
+
+async function launch(path) {
+  const model = $("#model").value;
+  const msg = state.replay ? `Simuler un audit de ${path} (mode rejeu, aucun appel à claude) ?`
+    : `Lancer l'audit de ${path} avec ${model} ?\n\nCela exécute claude -p "/audit ${path}" (environ 4 à 10 minutes) et consomme du quota de ton abonnement (Opus : environ 2 à 5 $ en équivalent API).`;
+  if (!confirm(msg)) return;
+  try {
+    const run = await api("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project: path, model }) });
+    await loadState();
+    location.hash = `#/run/${encodeURIComponent(run.id)}`;
+  } catch (e) { alert("Impossible de lancer l'audit : " + e.message); }
+}
+
+window.addEventListener("hashchange", () => { route(); $("#main").focus({ preventScroll: true }); });
+loadState().then(route).catch((e) => { $("#main").innerHTML = `<div class="notice warn" role="alert">Serveur injoignable : ${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>

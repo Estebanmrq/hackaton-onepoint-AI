@@ -12,3 +12,7 @@ __pycache__/
 # Outils locaux au projet (scripts/setup.sh) : jamais installés sur le système
 .venv/
 .tools/
+
+# Interface : journaux complets des audits (volumineux, locaux) ; meta.json et résultats sont commités
+history/*/events.jsonl
+history/*/stderr.log

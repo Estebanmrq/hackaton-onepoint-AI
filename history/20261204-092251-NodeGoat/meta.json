@@ -1,0 +1,27 @@
+{
+  "id": "20261204-092251-NodeGoat",
+  "project": "target/NodeGoat",
+  "audit": "NodeGoat",
+  "model": null,
+  "imported": true,
+  "started_at": "2026-12-04T09:22:51.622Z",
+  "status": "done",
+  "exit_code": 0,
+  "ended_at": "2026-12-04T09:31:02.574Z",
+  "cost_usd": 5.453113999999999,
+  "model_id": "claude-opus-5-5",
+  "permission_denials": 10,
+  "agents": {
+    "security": "completed",
+    "a11y": "completed",
+    "green": "completed"
+  },
+  "counts": {
+    "critical": 1,
+    "high": 13,
+    "medium": 20,
+    "low": 10,
+    "info": 0
+  },
+  "total": 44
+}

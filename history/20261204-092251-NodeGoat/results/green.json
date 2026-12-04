@@ -1,0 +1,228 @@
+{
+  "axe": "green",
+  "target": "target/NodeGoat",
+  "notes": "Mesuré : inventaire scan.sh (images > 200 Ko, JS/CSS > 100 Ko, dépendances npm de production avec tailles du registre). Le dossier app/assets/vendor/ est exclu par scan.sh mais servi en production par express.static (server.js:121) : ses fichiers ont été mesurés à part (wc -c, lecture seule). Code lu : server.js, config/, app/data/*, app/routes/*, app/views/* (layout.html, login, signup, tutorial/layout.html et pages du tutoriel), app/assets/js/*, Dockerfile, docker-compose.yml, app.json. Aucun polling ni timer réseau trouvé (setInterval/setTimeout n'apparaissent que dans le texte du tutoriel). Limites : aucune mesure à l'exécution (serveur non lancé, pas de Lighthouse ni de mesure réseau réelle), configuration de l'hébergement et d'un éventuel reverse proxy inconnue (compression ou cache possibles en amont), volumétrie MongoDB inconnue, tailles npm issues du registre (paquet seul, hors dépendances transitives). Dossiers test/ et devDependencies écartés.",
+  "findings": [
+    {
+      "id": "GREEN-001",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Aucune compression HTTP (gzip/brotli) des réponses du serveur Express",
+      "file": "server.js",
+      "line": 15,
+      "evidence": "server.js, middlewares enregistrés :\n15: const app = express(); // Web framework to handle routing requests\n68:     app.use(favicon(__dirname + \"/app/assets/favicon.ico\"));\n71:     app.use(bodyParser.json());\n78:     app.use(session({\n121:    app.use(express.static(`${__dirname}/app/assets`));\ngrep -iE \"compression|gzip|brotli\" sur server.js, package.json, config/ et app/routes/ : aucune occurrence. Le paquet compression ne figure pas dans les dependencies.\nTexte servi non compressé sur chaque page du layout (wc -c) : bootstrap.css 125094 o, jquery.min.js 93099 o, raphael-min.js 92133 o, morris-0.4.3.min.js 32156 o, bootstrap.js 27913 o, bootstrap-tour.js 24020 o, font-awesome.min.css 18079 o, soit environ 412 Ko de JS/CSS, plus le HTML rendu par swig à chaque requête.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter le middleware compression juste après la création de l'app : `const compression = require(\"compression\"); app.use(compression());` (avant favicon, static et les routes). Autre solution : activer gzip/brotli sur le reverse proxy (nginx : `gzip on; gzip_types text/css application/javascript image/svg+xml;`). Pour les assets statiques, servir des versions pré-compressées (.br/.gz) produites au build.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Backend",
+        "https://web.dev/articles/reduce-network-payloads-using-text-compression"
+      ]
+    },
+    {
+      "id": "GREEN-002",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Assets statiques servis sans durée de cache (express.static sans maxAge)",
+      "file": "server.js",
+      "line": 121,
+      "evidence": "121:    app.use(express.static(`${__dirname}/app/assets`));\nAucune option maxAge/immutable ni en-tête Cache-Control dans server.js. La seule occurrence de maxAge est le commentaire ligne 94 `        // TODO: Add \"maxAge\"`, qui concerne le cookie de session. Par défaut serve-static envoie `Cache-Control: public, max-age=0`, donc chaque vue d'une page du layout (app/views/layout.html) revalide 11 ressources (4 CSS lignes 13-18, 7 JS lignes 111-122) plus la police Font Awesome, soit une douzaine de requêtes conditionnelles par page.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Déclarer une durée de cache longue pour les assets versionnés : `app.use(express.static(`${__dirname}/app/assets`, { maxAge: \"365d\", immutable: true }));` et versionner les URL (nom de fichier avec empreinte ou `?v=` dans les vues) pour invalider le cache lors d'une mise à jour. Sans versionnement, `maxAge: \"7d\"` supprime déjà les revalidations à chaque page.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Frontend",
+        "https://web.dev/articles/http-cache"
+      ]
+    },
+    {
+      "id": "GREEN-003",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Raphael, Morris et Bootstrap Tour chargés sur toutes les pages alors qu'ils servent à une page ou à aucune",
+      "file": "app/views/layout.html",
+      "line": 116,
+      "evidence": "app/views/layout.html, hérité par 7 vues (dashboard, contributions, allocations, memos, profile, research, benefits) :\n113:    <script src=\"/vendor/bootstrap/bootstrap-tour.js\"></script>\n116:    <script src=\"/vendor/chart/raphael-min.js\"></script>\n117:    <script src=\"/vendor/chart/morris-0.4.3.min.js\"></script>\n119:    <script src=\"/js/chart/chart-data-morris.js\"></script>\n122:    <script src=\"/js/tour/redirects-steps.js\"></script>\nLe graphique n'existe que dans app/views/dashboard.html:110 `<div id=\"morris-chart-area\"></div>`, et app/assets/js/chart/chart-data-morris.js:6 teste `if ($(\"#morris-chart-area\").length > 0) {`. app/assets/js/tour/redirects-steps.js:25 écoute `$(\"#redirects-tour\")`, un id absent de toutes les vues (grep \"redirects-tour\" app/views : 0 résultat).\nTailles (wc -c) : raphael-min.js 92133 o + morris-0.4.3.min.js 32156 o + chart-data-morris.js 3718 o, soit 128 Ko inutiles sur 6 pages sur 7. bootstrap-tour.js 24020 o + bootstrap-tour.css 1888 o (ligne 18) + redirects-steps.js 648 o, soit 26 Ko inutiles sur toutes les pages. Fichiers de vendor/ inclus malgré l'exclusion par défaut, car servis en production par express.static.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Retirer raphael-min.js, morris-0.4.3.min.js et chart-data-morris.js du layout et les charger uniquement depuis dashboard.html, via un bloc dédié (`{% block scripts %}{% endblock %}` dans layout.html, rempli par dashboard.html seulement). Supprimer bootstrap-tour.js, bootstrap-tour.css et redirects-steps.js tant qu'aucun élément #redirects-tour n'existe. À terme, remplacer Raphael+Morris par un graphique SVG natif ou une bibliothèque légère.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Frontend",
+        "https://web.dev/articles/remove-unused-code"
+      ]
+    },
+    {
+      "id": "GREEN-004",
+      "axe": "green",
+      "severity": "medium",
+      "title": "favicon.ico de 326 Ko servi à tous les visiteurs (format ICO > 50 Ko)",
+      "file": "app/assets/favicon.ico",
+      "evidence": "raw/green_inventory.json heavy_images : {\"file\": \"app/assets/favicon.ico\", \"size_bytes\": 334342, \"size_kb\": 326, \"format\": \"ico\"}.\nServi sur toutes les pages : server.js:68 `    app.use(favicon(__dirname + \"/app/assets/favicon.ico\"));`. Les navigateurs demandent /favicon.ico par défaut (aucune balise <link rel=\"icon\"> dans les vues). serve-favicon fixe par défaut un cache d'un an : le coût est payé une fois par navigateur, mais il s'agit de 326 Ko pour une icône affichée en 16 à 32 px.",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Régénérer favicon.ico avec uniquement les tailles 16x16, 32x32 et 48x48 (ex. `magick logo.png -define icon:auto-resize=48,32,16 favicon.ico`), visez moins de 10 Ko. Ajouter si besoin une icône vectorielle via `<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">`.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Contenus",
+        "https://web.dev/articles/choose-the-right-image-format"
+      ]
+    },
+    {
+      "id": "GREEN-005",
+      "axe": "green",
+      "severity": "medium",
+      "title": "Page Memos : tous les mémos chargés sans limite ni pagination, Markdown re-rendu à chaque affichage",
+      "file": "app/data/memos-dao.js",
+      "line": 28,
+      "evidence": "app/data/memos-dao.js:28-30 :\n        memosCol.find({}).sort({\n            timestamp: -1\n        }).toArray((err, memos) => {\napp/views/memos.html:28 et 31 :\n        {% for doc in memosList %}\n                {{ marked(doc.memo) }}\nLa collection memos est partagée par tous les utilisateurs et croît sans borne. Aucun limit()/skip() ni index sur timestamp dans le code (grep \"limit(|createIndex\" sur app/, artifacts/, config/ : 0 résultat). La route POST /memos relit et re-rend toute la liste après chaque insertion (app/routes/memos.js:15 `            this.displayMemos(req, res, next);`).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Paginer et limiter : `memosCol.find({}).sort({ timestamp: -1 }).skip(page * 20).limit(20)` avec un index `memosCol.createIndex({ timestamp: -1 })`. Convertir le Markdown une seule fois à l'insertion (stocker `html: marked(memo)` à côté de `memo` dans MemosDAO.insert) plutôt qu'à chaque rendu de la liste.",
+      "references": [
+        "creedengo GCI13 — Prefer API collections with pagination",
+        "creedengo GCI24 — Limit the number of returns for a SQL query"
+      ]
+    },
+    {
+      "id": "GREEN-006",
+      "axe": "green",
+      "severity": "medium",
+      "title": "9 vidéos YouTube intégrées dans le tutoriel sans loading=\"lazy\" ni façade",
+      "file": "app/views/tutorial/a1.html",
+      "line": 79,
+      "evidence": "app/views/tutorial/a1.html:79 :\n                        <iframe width=\"560\" height=\"315\" src=\"//www.youtube.com/embed/krOx9QWwcYw?rel=0\" frameborder=\"0\" allowfullscreen></iframe>\nAutres occurrences, même motif sans attribut loading : a1.html:98, a3.html:157, a4.html:32, a5.html:86, a7.html:30, a8.html:42, a10.html:31, ssrf.html:23 (dossier app/views/tutorial/). Chaque iframe charge le lecteur YouTube complet (JS, CSS et polices tiers) dès l'ouverture de la page, même si la vidéo n'est jamais lue. a1.html en charge deux.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Ajouter `loading=\"lazy\"` à chaque iframe, ex. `<iframe loading=\"lazy\" width=\"560\" height=\"315\" src=\"https://www.youtube-nocookie.com/embed/krOx9QWwcYw?rel=0\" frameborder=\"0\" allowfullscreen></iframe>`. Mieux : remplacer l'iframe par une façade (miniature et bouton de lecture, ou composant lite-youtube-embed) qui n'injecte le lecteur qu'au clic.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Contenus",
+        "https://web.dev/articles/iframe-lazy-loading",
+        "https://web.dev/articles/third-party-facades"
+      ]
+    },
+    {
+      "id": "GREEN-007",
+      "axe": "green",
+      "severity": "low",
+      "title": "Requête utilisateur répétée pour chaque allocation (N+1) dans getByUserIdAndThreshold",
+      "file": "app/data/allocations-dao.js",
+      "line": 93,
+      "evidence": "app/data/allocations-dao.js:86 et 93-94 :\n        allocationsCol.find(searchCriteria()).toArray((err, allocations) => {\n            allocations.forEach( alloc => {\n                userDAO.getUserById(alloc.userId, (err, user) => {\nUn findOne sur users par allocation, alors que toutes les allocations retournées ont le même userId (critère `userId: parsedUserId` ou `this.userId == ${parsedUserId}`). En usage normal, il n'y a qu'une allocation par utilisateur (upsert lignes 29-33), d'où la gravité faible. Le coût croît linéairement si la collection contient plusieurs documents par utilisateur. getUserById (app/data/user-dao.js:98) renvoie le document complet (mot de passe, ssn, coordonnées bancaires) alors que seuls userName, firstName et lastName sont utilisés.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Charger l'utilisateur une seule fois avant la boucle : `userDAO.getUserById(parsedUserId, (err, user) => { allocations.forEach(a => Object.assign(a, { userName: user.userName, firstName: user.firstName, lastName: user.lastName })); callback(null, allocations); });`. Si plusieurs userId sont possibles, faire une seule requête groupée avec projection : `usersCol.find({ _id: { $in: ids } }, { userName: 1, firstName: 1, lastName: 1 })` (signature find(query, fields) du driver mongodb 2.x).",
+      "references": [
+        "creedengo GCI72 — Avoid SQL request in loop"
+      ]
+    },
+    {
+      "id": "GREEN-008",
+      "axe": "green",
+      "severity": "low",
+      "title": "Page Benefits : tous les utilisateurs chargés sans projection ni pagination",
+      "file": "app/data/benefits-dao.js",
+      "line": 16,
+      "evidence": "app/data/benefits-dao.js:16-20 :\n        usersCol.find({\n            \"isAdmin\": {\n                $ne: true\n            }\n        }).toArray((err, users) => callback(null, users));\napp/views/benefits.html (lignes 50-57) n'affiche que user._id, user.firstName, user.lastName et user.benefitStartDate, mais les documents complets (password, ssn, dob, address, bankAcc, bankRouting) sont transférés depuis MongoDB. La liste entière est rechargée après chaque mise à jour (app/routes/benefits.js:39). Page d'administration peu fréquentée, d'où la gravité faible.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Projeter les seuls champs affichés et paginer : `usersCol.find({ isAdmin: { $ne: true } }, { firstName: 1, lastName: 1, benefitStartDate: 1 }).sort({ _id: 1 }).skip(page * 50).limit(50)` (signature find(query, fields) du driver mongodb 2.x).",
+      "references": [
+        "creedengo GCI74 — Avoid SELECT * FROM",
+        "creedengo GCI13 — Prefer API collections with pagination",
+        "creedengo GCI24 — Limit the number of returns for a SQL query"
+      ]
+    },
+    {
+      "id": "GREEN-009",
+      "axe": "green",
+      "severity": "low",
+      "title": "bootstrap.css (125 Ko) servie non minifiée sur toutes les pages",
+      "file": "app/assets/vendor/bootstrap/bootstrap.css",
+      "line": 2,
+      "evidence": "wc -lc app/assets/vendor/bootstrap/bootstrap.css : 5909 lignes, 125094 octets, environ 21 caractères par ligne, donc non minifiée. Ligne 2 : ` * Bootstrap v3.0.0`. Chargée par app/views/layout.html:13, login.html:13, signup.html:13 et tutorial/layout.html:13. Même constat pour bootstrap-tour.js (694 lignes, 24020 octets), traité dans GREEN-003. Fichier hors inventaire scan.sh (dossier vendor/ exclu) mais servi en production par express.static (server.js:121).",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Servir bootstrap.min.css (fournie dans la distribution officielle de Bootstrap 3.0.0) ou minifier au build (cssnano, lightningcss). Idéalement, purger les règles inutilisées (PurgeCSS sur app/views/**/*.html), car l'application n'utilise qu'une partie des composants.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Frontend",
+        "https://web.dev/articles/minify-css"
+      ]
+    },
+    {
+      "id": "GREEN-010",
+      "axe": "green",
+      "severity": "low",
+      "title": "Police d'icônes Font Awesome 4.0.1 complète (WOFF, sans WOFF2) chargée pour 18 icônes",
+      "file": "app/views/layout.html",
+      "line": 17,
+      "evidence": "app/views/layout.html:17 :\n    <link rel=\"stylesheet\" href=\"/vendor/theme/font-awesome/css/font-awesome.min.css\">\nAussi dans login.html:17, signup.html:17 et tutorial/layout.html:17. font-awesome.min.css (18079 o) déclare un @font-face avec fontawesome-webfont.woff?v=4.0.1 (44476 o), sans WOFF2. `grep -rhoE \"fa-[a-z0-9-]+\" app/views app/assets/js` trouve 18 icônes distinctes (fa-wrench, fa-user, fa-table, fa-power-off, fa-bullseye, fa-bar-chart-o, fa-chevron-down…) sur environ 370 dans la police. Les variantes .eot/.svg/.ttf/.otf (384494 o au total) ne sont pas téléchargées par les navigateurs récents, mais alourdissent le dépôt.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Remplacer la police par un sprite SVG ou des SVG inline des 18 icônes utilisées. Sinon, générer un sous-ensemble WOFF2 (fontello, pyftsubset) et supprimer les variantes eot/svg/ttf/otf.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Frontend",
+        "https://web.dev/articles/reduce-webfont-size"
+      ]
+    },
+    {
+      "id": "GREEN-011",
+      "axe": "green",
+      "severity": "low",
+      "title": "Middleware de session exécuté, et session ré-enregistrée, pour chaque asset statique",
+      "file": "server.js",
+      "line": 78,
+      "evidence": "server.js:78 et 82-85 :\n    app.use(session({\n        secret: cookieSecret,\n        // Both mandatory in Express v4\n        saveUninitialized: true,\n        resave: true\nserver.js:119-121 :\n    // Fix for A5 - Security MisConfig\n    // TODO: make sure assets are declared before app.use(session())\n    app.use(express.static(`${__dirname}/app/assets`));\nexpress.static est déclaré après session. Les requêtes d'assets de chaque page (une douzaine) passent donc toutes par express-session, qui réécrit la session dans le store à chaque requête (resave: true). saveUninitialized: true crée en plus une session pour tout visiteur anonyme.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Déplacer `app.use(express.static(...))` avant `app.use(session(...))`, et passer `resave: false, saveUninitialized: false` pour n'écrire la session que lorsqu'elle est modifiée.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Backend"
+      ]
+    },
+    {
+      "id": "GREEN-012",
+      "axe": "green",
+      "severity": "low",
+      "title": "Script livereload injecté sur chaque page quand NODE_ENV est vide (déploiement docker-compose)",
+      "file": "config/env/development.js",
+      "line": 11,
+      "evidence": "config/env/development.js:11 :\n      `<script>document.write(\"<script src='http://\" + (location.host || \"localhost\").split(\":\")[0] + \":35729/livereload.js'></\" + \"script>\");</script>`\nconfig/config.js:5 : `const finalEnv = process.env.NODE_ENV || \"development\";`\ndocker-compose.yml:7 : `      NODE_ENV:` (valeur vide). Le Dockerfile ne définit pas NODE_ENV (app.json le fixe à production pour Heroku seulement). Le script est rendu par layout.html:125, login.html:145, signup.html:125 et tutorial/layout.html:95 : chaque page tente un chargement synchrone (document.write, qui bloque le parseur) de livereload.js sur le port 35729, alors qu'aucun serveur livereload ne tourne en déploiement.",
+      "source": "llm",
+      "confidence": "likely",
+      "remediation": "Fixer `NODE_ENV: production` dans docker-compose.yml et `ENV NODE_ENV=production` dans le Dockerfile. Faire de production la valeur par défaut dans config/config.js (`process.env.NODE_ENV || \"production\"`), et réserver le script livereload au lancement via `npm run dev`.",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Frontend"
+      ]
+    },
+    {
+      "id": "GREEN-013",
+      "axe": "green",
+      "severity": "low",
+      "title": "Image nodegoat_logo.png de 598 Ko jamais référencée (poids du dépôt et de l'image Docker)",
+      "file": "app/assets/images/nodegoat_logo.png",
+      "evidence": "raw/green_inventory.json heavy_images : {\"file\": \"app/assets/images/nodegoat_logo.png\", \"size_bytes\": 613270, \"size_kb\": 598, \"format\": \"png\"}. `grep -rn \"nodegoat_logo\"` sur la cible (hors node_modules, .git, vendor) : 0 résultat. Le fichier reste exposé par express.static (server.js:121) et copié dans l'image par `COPY --chown=node . $WORKDIR` (Dockerfile:13), que .dockerignore n'exclut pas. Il représente environ 19 % du poids du dépôt (repo.total_kb = 3180).",
+      "source": "scan.sh",
+      "confidence": "confirmed",
+      "remediation": "Supprimer le fichier s'il est inutile. Sinon, le convertir en WebP ou AVIF redimensionné à sa taille d'affichage (ex. `cwebp -q 80 -resize 400 0 nodegoat_logo.png -o nodegoat_logo.webp`).",
+      "references": [
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Contenus",
+        "https://web.dev/articles/choose-the-right-image-format"
+      ]
+    },
+    {
+      "id": "GREEN-014",
+      "axe": "green",
+      "severity": "low",
+      "title": "Dépendances superflues : underscore importé sans usage, needle (194 Ko) pour un seul GET",
+      "file": "config/config.js",
+      "line": 1,
+      "evidence": "raw/green_inventory.json dependencies.heaviest : underscore 1.9.1, size_kb 108, known_heavy_alternative \"fonctions natives\" ; needle 2.2.4, size_kb 194.\nconfig/config.js:1 : `const _ = require(\"underscore\");`, puis aucune référence à `_`. La fusion utilise déjà le spread natif, ligne 10 : `const config = { ...allConf, ...envConf };`. C'est le seul import d'underscore (grep \"underscore\" sur app/, config/, server.js, artifacts/).\napp/routes/research.js:2 : `const needle = require(\"needle\");`, avec un unique usage ligne 16 : `            return needle.get(url, (error, newResponse, body) => {`.",
+      "source": "scan.sh",
+      "confidence": "likely",
+      "remediation": "Supprimer `require(\"underscore\")` de config/config.js et retirer underscore de package.json. Remplacer needle par le module natif (`require(\"https\").get(url, res => ...)` sous le Node 12 du Dockerfile, ou `fetch` natif à partir de Node 18), puis retirer la dépendance. Gain : environ 300 Ko de dépendances de production en moins à installer et à charger en mémoire.",
+      "references": [
+        "creedengo GCI9 — No import all from library",
+        "RGESN (référentiel général d'écoconception de services numériques) — thème Backend"
+      ]
+    }
+  ]
+}

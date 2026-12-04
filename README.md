@@ -37,6 +37,18 @@ claude -p "/audit target/NodeGoat"
 
 La cible doit se trouver sous le dossier du projet pour que les agents puissent la lire sans demander de permission.
 
+## Interface web
+
+```bash
+uv run ui/server.py     # → http://127.0.0.1:8765 (local uniquement)
+```
+
+- Liste les dépôts de `projets/` (et de `target/`), avec leur dernier audit : résumé exécutif, compteurs, findings validés filtrables par axe et par gravité.
+- **Lancer l'audit** : choix du modèle (Sonnet, économe, ou Opus), puis `claude -p "/audit <dépôt>"` en arrière-plan. Un seul audit à la fois, avec un bouton d'arrêt.
+- **Suivi en direct** : étapes (scanners → sous-agents → validation → résumé), activité de chaque sous-agent (actions, tokens, dernière action) et journal horodaté, lus dans le flux `stream-json` de Claude Code.
+- **Historique** dans [`history/`](history/) : un dossier par audit, avec `meta.json` (modèle, durée, coût estimé, compteurs) et une copie des résultats. Le journal complet `events.jsonl` reste local.
+- Test sans consommer de quota : `AUDIT_UI_REPLAY=<journal.jsonl> uv run ui/server.py` rejoue un audit enregistré au lieu d'appeler claude.
+
 ## Architecture
 
 ```
@@ -81,6 +93,8 @@ Les règles communes à tous les agents sont dans [`CLAUDE.md`](CLAUDE.md).
 | `.claude/agents/{security,a11y,green}.md` | Sous-agents LLM |
 | `.claude/commands/audit.md` | Orchestrateur `/audit` |
 | `.claude/settings.json` | Permissions pour un `claude -p` sans confirmation |
+| `ui/server.py`, `ui/index.html` | Interface web : projets, lancement, suivi en direct, historique |
+| `history/` | Historique des audits (meta + copie des résultats) |
 
 ## Répartition par personne
 
